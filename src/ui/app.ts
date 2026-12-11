@@ -206,7 +206,7 @@ function clientsTable(): HTMLElement {
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
   return h('div', {}, h('table', { class: 'data clients' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' ', termChip('range')), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' (', termChip('range'), ')'), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
     h('tbody', {}, ...rows)),
     h('p', { class: 'muted small' }, t('legendMark'), ' ', t('course_on'), ': ', t('course_on_help'), ' ', t('course_at_risk'), ': ', t('course_at_risk_help'), ' ', t('course_off'), ': ', t('course_off_help'), ' ', t('course_unknown'), ': ', t('course_unknown_help')));
 }

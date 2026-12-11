@@ -38,19 +38,20 @@ export const UI: Record<string, T> = {
   handoverTo: { en: 'Send to', bg: 'Изпрати на' }, copy: { en: 'Copy the message', bg: 'Копирай съобщението' }, copied: { en: 'Copied', bg: 'Копирано' },
   more: { en: 'More: how to say it to the client, what changes, how to undo, how it is checked', bg: 'Още: как да го кажеш на клиента, какво се променя, как се връща, как се проверява' },
   progress: { en: '{done} of {all} decided', bg: 'Решени {done} от {all}' },
-  inMotion: { en: 'In motion: {a} approved, change not yet seen in the account · {b} being measured', bg: 'В ход: {a} одобрени, промяната още не се вижда в акаунта · {b} се измерват' },
+  inMotion: { en: 'In motion — approved, change not yet seen in the account: {a} · being measured: {b}', bg: 'В ход — одобрени, промяната още не се вижда в акаунта: {a} · в измерване: {b}' },
   practice: { en: 'Practice data — invented accounts', bg: 'Учебни данни — измислени акаунти' },
   checkedAt: { en: 'Accounts checked this morning, {d}.', bg: 'Акаунтите са проверени тази сутрин, {d}.' },
   shortcuts: { en: 'Keyboard shortcuts', bg: 'Клавишни комбинации' },
-  overPlan: { en: '{pct}% over plan', bg: '{pct}% над плана' }, legendMark: { en: 'A marked cell is one that needs someone\'s attention.', bg: 'Отбелязана клетка е тази, която има нужда от нечие внимание.' },
+  overPlan: { en: '{pct}% over plan', bg: '{pct}% над плана' }, legendMark: { en: 'Blue cell: a decision waits for you — open the client. Amber cell: spend is heading over the agreed budget; if no decision waits there, tell the account lead.', bg: 'Синя клетка: чака те решение — отвори клиента. Кехлибарена клетка: разходът върви над договорения бюджет; ако там не те чака решение, кажи на отговорника за акаунта.' },
   colDecided: { en: 'You decided', bg: 'Ти реши' }, colDue: { en: 'Result due', bg: 'Резултат на' },
   heldShow: { en: 'Show them', bg: 'Покажи ги' }, goalHelp: { en: 'The goal comes from the client\'s media plan.', bg: 'Целта идва от медия плана на клиента.' },
   storeWarn: { en: '{n} lines in the decision log could not be read or trusted and were set aside. Nothing from them was applied. Tell the team lead.', bg: '{n} реда от дневника на решенията не можаха да се прочетат или не са надеждни и са оставени настрана. Нищо от тях не е приложено. Кажи на ръководителя на екипа.' },
   perMonth: { en: '+{v} a month', bg: '+{v} на месец' }, noMoney: { en: 'no money estimate', bg: 'без оценка в пари' },
   staleApproval: { en: 'Not seen for {n} days. If you made the change, tell the account lead; if not, make it or press "Undo my decision".', bg: 'Не се вижда от {n} дни. Ако си направил промяната, кажи на отговорника за акаунта; ако не — направи я или натисни „Отмени решението ми“.' },
   nothingForYou: { en: 'Nothing for you to do.', bg: 'Няма какво да правиш.' },
-  rangeOnly: { en: 'Too early to tell: somewhere between {a} and {b} a month.', bg: 'Рано е да се каже: някъде между {a} и {b} на месец.' },
+  rangeOnly: { en: 'Cannot tell: somewhere between {a} and {b} a month. This reading is final.', bg: 'Не може да се каже: някъде между {a} и {b} на месец. Това отчитане е окончателно.' },
   goalCpaShort: { en: 'at most {t} per {x}', bg: 'до {t} на {x}' }, goalRoasShort: { en: 'at least {t} of sales per €1 of ads', bg: 'поне {t} продажби на 1 € реклама' }, close: { en: 'Close the list of reasons', bg: 'Затвори списъка с причини' },
+  mayLose: { en: 'It could lose a little: the evidence is that the campaign beats its goal, not how large the gain will be.', bg: 'Възможно е леко да загуби: доказателството е, че кампанията е по-добра от целта, а не колко голяма ще е ползата.' },
   appName: { en: 'Decision desk', bg: 'Бюро за решения' },
   navToday: { en: 'Today', bg: 'Днес' }, navClients: { en: 'Clients', bg: 'Клиенти' },
   navFollowed: { en: 'Followed actions', bg: 'Проследени действия' }, navSettings: { en: 'Settings', bg: 'Настройки' },
@@ -83,7 +84,7 @@ export const UI: Record<string, T> = {
   stStrongHelp: { en: 'If nothing were wrong, numbers like these would appear by chance less than once in a thousand times.', bg: 'Ако всичко беше наред, такива числа биха се появили случайно по-рядко от веднъж на хиляда пъти.' },
   stModerateHelp: { en: 'If nothing were wrong, numbers like these would appear by chance less than once in a hundred times.', bg: 'Ако всичко беше наред, такива числа биха се появили случайно по-рядко от веднъж на сто пъти.' },
   status_open: { en: 'Waits for your decision', bg: 'Чака твоето решение' }, status_approved: { en: 'You said yes — the desk is waiting to see your change', bg: 'Каза „да“ — бюрото чака да види промяната ти' },
-  status_change_seen: { en: 'Change found in the account — measuring', bg: 'Промяната е открита в акаунта — измерваме' }, status_measured: { en: 'Read', bg: 'Отчетено' },
+  status_change_seen: { en: 'Change found in the account — measuring', bg: 'Промяната е открита в акаунта — измерваме' }, status_measured: { en: 'Result read', bg: 'Резултатът е отчетен' },
   status_refused: { en: 'You said no', bg: 'Каза „не“' }, status_deferred: { en: 'Postponed', bg: 'Отложено' }, status_withdrawn: { en: 'No longer needed', bg: 'Вече не е нужно' },
   colClient: { en: 'Client', bg: 'Клиент' }, colGoal: { en: 'Goal', bg: 'Цел' }, colNow: { en: 'Last 4 weeks', bg: 'Последните 4 седмици' }, colCourse: { en: 'Meeting the goal?', bg: 'По план ли е?' },
   colMonth: { en: 'Spend this month vs plan', bg: 'Разход този месец спрямо плана' }, colOpen: { en: 'Waiting for you', bg: 'Чакат теб' }, colProgress: { en: 'In motion', bg: 'В ход' },
@@ -94,7 +95,7 @@ export const UI: Record<string, T> = {
   course_unknown_help: { en: 'Too few results in the last 4 weeks to say anything honest.', bg: 'Твърде малко резултати за последните 4 седмици, за да кажем нещо честно.' },
   goalCpa: { en: 'Each {x} should cost at most {t}', bg: '{x} да струва най-много {t}' }, goalRoas: { en: 'Every €1 of ads should bring at least {t} of sales', bg: 'Всяко 1 € реклама да носи поне {t} продажби' },
   nowCpa: { en: '{a} per {x} (between {l} and {h})', bg: '{a} на {x} (между {l} и {h})' }, nowRoas: { en: '{a} of sales per €1 (between {l} and {h})', bg: '{a} продажби на 1 € (между {l} и {h})' },
-  provisional: { en: 'Provisional goal — please confirm', bg: 'Временна цел — моля, потвърди' },
+  provisional: { en: 'Provisional goal — the account lead confirms it', bg: 'Временна цел — отговорникът за акаунта я потвърждава' },
   whyNothing: { en: 'Why nothing is proposed', bg: 'Защо няма предложение' }, noRefusals: { en: 'Nothing was held back for this client.', bg: 'Нищо не е задържано за този клиент.' },
   projected: { en: 'heading for {p} of {plan}', bg: 'върви към {p} от {plan}' },
   trackTitle: { en: 'Track record of each kind of proposal', bg: 'Досегашни резултати по вид предложение' },
@@ -111,7 +112,7 @@ export const UI: Record<string, T> = {
   measuring: { en: 'Change found on {d}. The result will be read on {r}, once late conversions have arrived.', bg: 'Промяната е открита на {d}. Резултатът ще се отчете на {r}, когато пристигнат закъснелите конверсии.' },
   colItem: { en: 'What', bg: 'Какво' }, colStatus: { en: 'Where it stands', bg: 'Докъде е стигнало' }, colResult: { en: 'Result', bg: 'Резултат' },
   sourceFail: { en: 'Data for {c} could not be read this morning ({s}). Nothing is proposed for this client until it can.', bg: 'Данните за {c} не можаха да се прочетат тази сутрин ({s}). Няма предложения за този клиент, докато това не се оправи.' },
-  valueAssumption: { en: 'Money values assume a result is worth exactly what the goal allows us to pay for it. Enter the real value in the client\'s goal to sharpen them.', bg: 'Стойностите в пари приемат, че един резултат струва точно толкова, колкото целта позволява да платим за него. Въведи реалната стойност в целта на клиента, за да станат по-точни.' },
+  valueAssumption: { en: 'Money values assume a result is worth exactly what the goal allows us to pay for it. Ask the account lead to add the client\'s real value per result to the goal to sharpen them.', bg: 'Стойностите в пари приемат, че един резултат струва точно толкова, колкото целта позволява да платим за него. Помоли отговорника за акаунта да добави реалната стойност на резултат в целта, за да станат по-точни.' },
 };
 
 export const REFUSE_REASONS: Record<string, T> = {
@@ -182,11 +183,12 @@ const METRIC: Record<string, T> = {
   lost_to_budget: { en: 'Searches missed for lack of budget', bg: 'Търсения, изпуснати заради бюджета' }, cost_per_conversion: { en: 'Cost per result', bg: 'Цена на резултат' }, revenue_per_cost: { en: 'Sales per €1 of ads', bg: 'Продажби на 1 € реклама' },
   term_clicks: { en: 'Clicks from this search', bg: 'Кликове от това търсене' }, term_cost: { en: 'Money spent on this search', bg: 'Пари, похарчени за това търсене' }, term_conversions: { en: 'Results from this search', bg: 'Резултати от това търсене' },
   month_run_rate_after: { en: 'Whole account per month after the raise', bg: 'Целият акаунт на месец след увеличението' },
+  new_bid_target: { en: 'New price to aim for', bg: 'Нова цена, към която да се стреми' },
   usual_conversion_rate: { en: 'Usual share of clicks that become results', bg: 'Обичаен дял кликове, които стават резултати' }, conversions_needed_at_goal: { en: 'Results needed to meet the goal', bg: 'Резултати, нужни за покриване на целта' },
 };
 export function evidenceRow(t: Trace, lang: Lang): { metric: string; value: string; period: string; how: string; from: string } {
   const F = formatters(lang);
-  const value = typeof t.value === 'string' ? t.value : t.unit === 'eur' ? F.money(t.value) : t.unit === 'share' ? `${F.num(t.value * 100)}%` : F.num(t.value);
+  const value = typeof t.value === 'string' ? t.value : t.unit === 'eur' ? F.moneyExact(t.value) : t.unit === 'share' ? `${F.num(t.value * 100)}%` : F.num(t.value);
   return { metric: METRIC[t.metric] ? pick(METRIC[t.metric]!, lang) : t.metric, value, period: t.from === t.to ? F.date(t.from) : `${F.dateShort(t.from)} – ${F.dateShort(t.to)}`, how: t.formula, from: t.query };
 }
 
@@ -213,6 +215,8 @@ export function refusalText(r: Refusal, names: Record<string, string>, lang: Lan
     case 'brand_needs_lead': return en ? `${what} — ${camp}: this is the campaign for the client's own name and it costs about ${F.num(Number(f.timesOver))} times what the goal allows. That is unusual and usually means something else is wrong. Tell the account lead; there is no simple step for this one.` : `${what} — ${camp}: това е кампанията за собственото име на клиента и струва около ${F.num(Number(f.timesOver))} пъти повече, отколкото целта позволява. Това е необичайно и обикновено значи, че нещо друго не е наред. Кажи на отговорника за акаунта; за това няма проста стъпка.`;
     case 'too_few_for_target': return en ? `${what} — ${camp}: clearly over the goal, but with only ${F.int(Number(f.conversions))} results a bid target would starve it (at least ${F.int(Number(f.need))} are needed). Tell the account lead: the keywords, the search terms or the page need a look.` : `${what} — ${camp}: явно над целта, но само с ${F.int(Number(f.conversions))} резултата цел на наддаването би я спряла (нужни са поне ${F.int(Number(f.need))}). Кажи на отговорника за акаунта: ключовите думи, търсените фрази или страницата имат нужда от преглед.`;
     case 'buying_intent': return en ? `Search "${String(f.term)}" — ${camp}: ${F.int(Number(f.clicks))} clicks and no results, but these people want to buy. Do not block it. The page, the price or the stock is the likelier problem — tell the account lead.` : `Търсене „${String(f.term)}“ — ${camp}: ${F.int(Number(f.clicks))} клика и нито един резултат, но тези хора искат да купят. Не го спирай. По-вероятният проблем е в страницата, цената или наличността — кажи на отговорника за акаунта.`;
+    case 'one_change_at_a_time': return en ? `${what} — ${camp}: also over the goal, but a wasted search is being fixed there first. One change at a time, so each effect can be measured.` : `${what} — ${camp}: също е над целта, но там първо се оправя изхабено търсене. По една промяна наведнъж, за да може всеки ефект да се измери.`;
+    case 'own_raise': return '';
     case 'over_plan_but_efficient': return en ? `Spending is above the plan, but within normal week-to-week variation.` : `Разходът е над плана, но в рамките на обичайните колебания между седмиците.`;
   }
 }

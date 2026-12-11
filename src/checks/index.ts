@@ -69,7 +69,7 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     if (removed || statFire) {
       out.candidates.push({
         id: `tracking_stopped:${c.id}`, kind: 'tracking_stopped', cls: 'broken', clientId: c.id, campaignId: null, term: null,
-        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
+        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, veryLong: zeroDays >= 14 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
         evidence, strength: removed ? 'fact' : 'strong', pValue: removed ? null : Math.min(pBase, pGa),
         action: { type: 'fix_tracking', clientId: c.id }, value: null, valueReasonKey: 'value_unknown_tracking',
         effortMin: 30, readOn: addDays(ctx.snap.asOf, 3), method: 'fact_restored', restartsLearning: false, gateOk: true,
@@ -94,13 +94,14 @@ export function adsDisapproved(ctx: Ctx): CheckOut {
     const usual = base.impressions / base.days, drop = Math.max(0, 1 - recent.impressions / usual);
     if (drop < 0.3) continue; // the other ads still carry the campaign
     const ci = poissonInterval(base.conversions, ctx.params.intervalLevel), vpc = ctx.valuePerConv(ad.clientId, base);
-    const perMonth = (conv: number) => r2((conv * vpc - base.cost) / base.days * M * drop);
+    const allRejected = ctx.snap.ads.filter((a) => a.campaignId === ad.campaignId).every((a) => a.approval === 'disapproved'), lostShare = allRejected ? 1 : drop;
+    const perMonth = (conv: number) => r2((conv * vpc - base.cost) / base.days * M * lostShare);
     const v = widen({ low: perMonth(ci.low), mid: perMonth(base.conversions), high: perMonth(ci.high) }, ctx.params.rangeWidth);
     const ads = ctx.snap.ads.filter((a) => a.campaignId === ad.campaignId);
     out.candidates.push({
       id: `ads_disapproved:${ad.campaignId}`, kind: 'ads_disapproved', cls: 'broken', clientId: ad.clientId, campaignId: ad.campaignId, term: null,
-      facts: { topic: ad.topic ?? '', impressionsRecent: recent.impressions, impressionsUsual: r2(usual), dropPct: Math.round(drop * 100), stopped: drop >= 0.95 ? 1 : 0,
-        conversionsLost: r2(base.conversions / base.days * M * drop), adsTotal: ads.length, adsRejected: ads.filter((a) => a.approval === 'disapproved').length },
+      facts: { topic: ad.topic ?? '', impressionsRecent: recent.impressions, impressionsUsual: r2(usual), dropPct: Math.round(drop * 100), stopped: drop >= 0.95 || ads.every((a) => a.approval === 'disapproved') ? 1 : 0,
+        conversionsLost: r2(base.conversions / base.days * M * lostShare), adsTotal: ads.length, adsRejected: ads.filter((a) => a.approval === 'disapproved').length },
       evidence: [
         tr('ad_approval', 'disapproved', 'text', 'ads', ctx.snap.asOf, ctx.snap.asOf, 'approval status of the ad'),
         tr('impressions_per_day', recent.impressions, 'count', 'daily rows, this campaign', y, y, 'impressions yesterday'),
@@ -131,6 +132,7 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     const camps = ctx.campaignsByClient.get(c.id) ?? [];
     let best: { id: string; jump: number; before: number; now: number } | null = null;
     for (const k of camps) {
+      if (ctx.ownRaises.has(k.id)) continue; // never undo the desk's own approved raise: look for the weakest place to trim instead
       const now = ctx.agg(k.id, addDays(y, -6), y, true).cost / 7, b = ctx.agg(k.id, addDays(y, -41), addDays(y, -14), true);
       const before = b.days ? b.cost / b.days : 0;
       if (!best || now - before > best.jump) best = { id: k.id, jump: now - before, before, now };
@@ -203,10 +205,11 @@ export function budgetLimitedWinner(ctx: Ctx): CheckOut {
     const breakEvenConv = a.cost / vpc;
     const p = 1 - poissonTailLE(a.conversions - 1, breakEvenConv); out.tests++;
     const step = Math.min(ctx.params.budgetStepMax, a.lostIsBudget / (1 - a.lostIsBudget));
-    const newBudget = Math.max(k.dailyBudget + 1, Math.round(k.dailyBudget * (1 + step)));
+    const raised = k.dailyBudget * (1 + step), newBudget = k.dailyBudget < 20 ? Math.round(raised * 10) / 10 : Math.round(raised);
+    if (newBudget <= k.dailyBudget) continue;
     const extraCost = (newBudget - k.dailyBudget) * M;
     const y = addDays(ctx.snap.asOf, -1), runRate = ctx.aggClient(k.clientId, addDays(y, -6), y, true).cost / 7 * M;
-    if (runRate + extraCost > g.monthlyBudget) {
+    if (runRate + extraCost > g.monthlyBudget * 0.95) { // keep a twentieth of the plan free: a week of run-rate is only a forecast
       out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'budget_limited_winner', reasonKey: 'would_exceed_plan', facts: { runRate: r2(runRate), extra: r2(extraCost), plan: g.monthlyBudget } });
       continue;
     }

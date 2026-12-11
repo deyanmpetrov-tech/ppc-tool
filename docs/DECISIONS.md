@@ -109,3 +109,11 @@ Now: quotes, brackets, links, invisible characters and identifier-like strings a
 the schema; every event goes to disk before it takes effect, through the desk itself; each stored
 line is validated against a strict per-type schema on reload and set aside (with a visible
 warning) if it fails; settings changes replay with their recorded author.
+
+## D17 — The desk never undoes its own advice; one change per campaign at a time (2026-12-11)
+Round-3 PPC review (88%): an overspend card reverted a raise the desk itself had proposed, and a
+bid-target card sat on a campaign whose wasted search term was already flagged. Now the overspend
+check skips campaigns raised on an approved proposal; raises are capped at 30% and must leave 5%
+of the plan free; a campaign with a wasted-term proposal gets no bid-target proposal until that
+is resolved. Tried 10% headroom: winner recall in the fixture fell to 25% because the synthetic
+plan has exactly 10% slack; kept 5%. Rejected: letting both cards show (unmeasurable, refused).

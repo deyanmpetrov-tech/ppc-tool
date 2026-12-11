@@ -19,12 +19,14 @@ export interface Ctx {
   netValue(clientId: string, a: { cost: number; conversions: number; convValue: number }): number;
   valuePerConv(clientId: string, a: Agg): number;
   sourceOk(clientId: string): boolean;
+  /** campaigns whose budget was raised on the desk's own approved proposal */
+  ownRaises: ReadonlySet<string>;
 }
 
 /** Date ranges per client during which results were not being counted; performance is not judged on those days. */
 export type Masks = Record<string, [string, string][]>;
 
-export function buildContext(snap: Snapshot, goals: Goal[], params: Params, masks: Masks = {}): Ctx {
+export function buildContext(snap: Snapshot, goals: Goal[], params: Params, masks: Masks = {}, ownRaises: ReadonlySet<string> = new Set()): Ctx {
   const rowsByCampaign = new Map<string, DailyRow[]>();
   for (const r of snap.daily) { let a = rowsByCampaign.get(r.campaignId); if (!a) rowsByCampaign.set(r.campaignId, a = []); a.push(r); }
   const campaignsByClient = new Map<string, Campaign[]>();
@@ -45,7 +47,7 @@ export function buildContext(snap: Snapshot, goals: Goal[], params: Params, mask
   const lagDays = (clientId: string) => clients.get(clientId)!.vertical === 'leadgen' ? params.lagDaysLeadgen : params.lagDaysEcommerce;
   const aovCache = new Map<string, number>();
   const ctx: Ctx = {
-    snap, params, goals: goalMap, rowsByCampaign, campaignsByClient,
+    snap, params, goals: goalMap, rowsByCampaign, campaignsByClient, ownRaises,
     client: (id) => clients.get(id)!,
     lagDays,
     safeEnd: (clientId) => addDays(snap.asOf, -1 - lagDays(clientId)),

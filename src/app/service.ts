@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { Snapshot, Goal, IsoDate, addDays, dayDiff } from '../schema/index';
 import { runEngine } from '../engine/run';
-import { planDay, detectChanges, reduce, outageMasks, REFUSE_REASON_KEYS, type LogEvent, type Item } from '../engine/desk';
+import { planDay, detectChanges, reduce, outageMasks, ownRaises, REFUSE_REASON_KEYS, type LogEvent, type Item } from '../engine/desk';
 import { measureDue } from '../engine/measure';
 import { defaultParams, setParam, PARAM_DEFS, type Params, type ParamName } from '../engine/params';
 import type { Proposal, Refusal, ClientSummary } from '../engine/types';
@@ -113,7 +113,7 @@ export class Desk {
     const seen = detectChanges(snap, this.#log); this.#append(seen);
     const masks = outageMasks(this.#log, snap.asOf);
     const measured = measureDue(snap, this.#goals, this.#log, this.#params, masks); this.#append(measured);
-    const res = runEngine(snap, this.#goals, this.#params, masks);
+    const res = runEngine(snap, this.#goals, this.#params, masks, ownRaises(this.#log));
     const before = reduce(this.#log);
     const plan = planDay(res, this.#log, this.#params);
     const prevIds = already ? this.#last!.todayIds : [];

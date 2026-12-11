@@ -9,10 +9,10 @@ import { buildContext, monthStart, type Masks } from './context';
 import { PARAMS_VERSION, type Params } from './params';
 import type { EngineResult, Proposal, Refusal, ClientSummary } from './types';
 
-export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params, masks: Masks = {}): EngineResult {
+export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params, masks: Masks = {}, ownRaises: ReadonlySet<string> = new Set()): EngineResult {
   const snap = Snapshot.parse(snapshotIn);
   const goals = Goal.array().parse(goalsIn);
-  const ctx = buildContext(snap, goals, params, masks);
+  const ctx = buildContext(snap, goals, params, masks, ownRaises);
   const refusals: Refusal[] = []; let tests = 0; const raw: Proposal[] = [];
   for (const s of snap.sources) if (!s.ok) refusals.push({ clientId: s.clientId, campaignId: null, check: 'source', reasonKey: 'source_failed', facts: { source: s.source, note: s.note } });
   for (const c of snap.clients) if (!ctx.goals.get(c.id)) refusals.push({ clientId: c.id, campaignId: null, check: 'goal', reasonKey: 'no_goal', facts: {} });
@@ -59,6 +59,8 @@ export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params,
   const passedKeys = new Set(candidates.map((p) => `${p.kind}:${p.campaignId}`));
   const cleanRefusals = refusals.filter((r) => !(r.reasonKey === 'within_noise' && passedKeys.has(`${r.check}:${r.campaignId}`)));
 
+  const withTerm = new Set(candidates.filter((p) => p.kind === 'wasted_search_term').map((p) => p.campaignId));
+  for (let i = candidates.length - 1; i >= 0; i--) { const p = candidates[i]!; if (p.kind === 'campaign_over_target' && withTerm.has(p.campaignId)) { candidates.splice(i, 1); cleanRefusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'one_change_at_a_time', facts: {} }); } }
   candidates.sort(rank);
   return { asOf: snap.asOf, paramsVersion: PARAMS_VERSION, candidates, refusals: cleanRefusals, clients: summarise(ctx), stats: { tests, rows: snap.daily.length } };
 }

@@ -37,3 +37,16 @@ PPC: exact-only negatives; "saves" wording under automated bidding; pacing forec
 1. Noise matches the engine's own model (no week-to-week conversion-rate variation, no trends or promotions).
 2. Quiet accounts sit far inside every null; planted cases are very large.
 3. Budget response, valuation and lag tables are shared with the engine.
+
+# Rounds 2 and 3 — fresh reviewers each time
+
+| Reviewer | Round 2 | Round 3 | Target |
+|---|---|---|---|
+| Senior PPC — precision | 77% (36/47): bid target at goal refused 5/5; removed tracking re-enabled without asking; one raise over plan; one buying-intent negative | **88% (38/43)**: desk undid its own raise; two cards on one campaign; site-silent case mis-headlined; 47-day outage needs the lead | ≥ 90% |
+| Junior — unsure screens / unexplained / tasks not unaided | 2 / 16 / 3 (none failed) | **2 / 7 / 2** (none failed) | 0 / 0 / 0, twice |
+| Designer | 3 high (200% zoom, dark increased contrast, button border 2.63:1), 8 medium | not re-run | 0 high/medium |
+| Security | 0 high, 6 medium (quote break-out in recipes, store wiring, server crash, cleaning order, stored events, raw decisions only) | not re-run | 0 high/medium |
+| Statistician | report not received (interrupted by the request limit) | — | 0 high/medium |
+
+All round-2 and round-3 findings marked high or as the cause of a refusal have a fix in the
+code (D14–D17); none of those fixes has yet been confirmed by a fresh reviewer.

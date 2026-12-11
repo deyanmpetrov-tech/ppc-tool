@@ -138,3 +138,10 @@ export function outageMasks(log: readonly LogEvent[], asOf: string): Record<stri
   }
   return out;
 }
+
+/** Campaigns whose budget the human raised on an approved proposal of the desk (so the overspend check does not blame them). */
+export function ownRaises(log: readonly LogEvent[]): Set<string> {
+  const out = new Set<string>();
+  for (const it of reduce(log).values()) if (it.proposal.kind === 'budget_limited_winner' && it.proposal.campaignId && ['approved', 'change_seen', 'measured'].includes(it.status)) out.add(it.proposal.campaignId);
+  return out;
+}
