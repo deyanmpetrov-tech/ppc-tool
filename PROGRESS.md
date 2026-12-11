@@ -1,5 +1,62 @@
 # Progress
 
+## Rounds 5–7 — noisier world, signed log, reviewer refusals fixed (2026-12-11)
+
+**State:** in the review loop. Stopping rule NOT met. Monitoring-and-loop stage only; planning,
+campaign drafts, client reports and bounded learning are not started. Checkpoint C (real data)
+not reached: no Google Ads or GA4 connection exists in this environment.
+
+**Changed**
+- Statistics (D18): week-level over-dispersed tests with a two-window persistence rule, a harsher
+  simulator mode (`--harsh`), provisional (14 d) and final (28 d) effect readings.
+- Security (D19): signed, chained decision log bound to its set of accounts, single writer, torn
+  lines recovered; search terms kept exact; quote and bracket look-alikes removed.
+- PPC refusals from round 5 (D20, D21): brand-campaign searches go to the lead unless plainly
+  non-buyer; month-end overspend says the month cannot be won back; tracking-off plus silent-site
+  card names both faults and tests the site first; small shops get a stated reason.
+- Junior round-5 items: exact amounts wherever a budget is typed, bid-target arithmetic in words,
+  undo restores the earlier strategy, Clients legend above the table with a next step for
+  "Off plan", uncertain results worded "from a loss of … to a gain of …".
+- Fire fixtures use 20 planted cases (D21).
+
+**Scores now** (commit of round 7; replay = 6 seeds × 20 synthetic accounts × 180 days)
+
+| Scorecard item | Number | Target | Status |
+|---|---|---|---|
+| 1 Decision value | €2,481 / month for 20 accounts | maximise | flat since round 5 (+2.6% vs round 4) |
+| 2 Precision — independent PPC reviewer | 77% → 77% → 88% → 93% (38/41) → 93% (40/43); round 6 running | ≥ 90% | met in two rounds; the three round-5 refusals are fixed, not yet re-judged |
+| 3 Recall, broken | 97% (73/75) | ≥ 90% | met |
+| 3 Recall, opportunities | 38% (27/72); 46 of 47 misses carry a stated reason | ≥ 70% of detectable | "detectable" share not yet computed — open |
+| 4 False alarms, quiet accounts | 0.15 per 20 account-months (1 in 130); harsh world 0.78 per 20 (17 in 434) | ≤ 1 per 20 | met in both worlds |
+| 4 Value range covers truth | 96% (26/27); harsh world 4 of 6 | 85–95% | met in stock world; too few cases in harsh world to say |
+| 4 Measured range covers truth | 100% (42/42) | 85–95% | too wide |
+| 4 Verdicts | 7 confirmed (all right), 35 not measurable, 0 contradicted | — | honest, low power |
+| 4 Harmful opportunity proposals | 0 (stock); 1 (harsh world) | 0 | **not met in harsh world** |
+| 5 Safety | 32 safety tests + 14 browser checks green; round-3 review: 2 high + 6 medium, the 2 high and 4 medium fixed (D19); fresh review running | 0 failures, 0 open high/medium | pending review |
+| 6 Usability (KLM incl. reading) | first action 1 step / ~21 s; morning 6 steps / ~1.3–1.4 min; questions 1–2 steps | ≤ 3 steps / 30 s; ≤ 10 min | met |
+| 7 Newcomer clarity — junior reviewer | unsure / unexplained / not unaided: 4/27/4 → 2/16/3 → 2/7/2 → 2/11/1 → 2/7/1; round 6 running | 0 / 0 / 0, twice | **not met** |
+| 8 Cost and reliability | ~45 ms engine per day for 20 accounts | ≤ 5 min | met |
+| Suites under 10 seeds | 10 of 10 green (69 tests each) | 10 of 10 | met |
+
+**Open**
+- Remaining security items: settings and their change history are not visible in the interface;
+  `shots` and `dossier` scripts are not guarded to simulator data; one bad row rejects a whole
+  morning; no per-start token for the local server.
+- Statistics: per-kind coverage and harm for all classes in replay; "detectable" share; power of
+  the effect measurement; one overspend miss without a stated reason; tracking delay on small accounts.
+- Simulator limit: planted wasted searches all contain plainly non-buyer words, so D20 costs no
+  recall in replay; on real accounts it will.
+- Designer findings from round 2 were fixed but not re-judged until the running round.
+
+**Next**
+1. Fold in the five running reviews (PPC, junior, designer, security, statistician).
+2. Planning stage: goals from a media plan file, correction in the tool, provisional goals,
+   month pacing and forecast with honest ranges.
+3. Campaign drafts for manual upload, client report drafts, bounded learning from outcomes and refusals.
+4. Checkpoint C before any real data.
+
+---
+
 ## Rounds 3–4 — fixes from two review rounds; final layout on a local server (2026-12-11)
 
 **State:** in the review loop. Stopping rule NOT met. Monitoring-and-loop stage only; planning,

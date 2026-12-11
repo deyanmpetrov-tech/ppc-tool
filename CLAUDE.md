@@ -46,8 +46,10 @@ first: it decides every trade-off. `PROGRESS.md` says where the work stands.
 ## Commands
 
 - `npm start` — build the interface and serve the desk on practice data at http://localhost:4173
-  (decisions are kept outside the repo; `PPC_DESK_DATA` overrides the folder).
+  (decisions are kept outside the repo; `PPC_DESK_DATA` overrides the folder, `PPC_DESK_KEYS` the
+  folder of the log-signing key).
+- `node scripts/seeds.mjs 10` — every suite under 10 seeds. Do not edit code while it runs.
 - `npm test` — all suites (SEED=n picks the seed). `npm run typecheck`.
-- `npm run replay -- --seeds 10 [--quiet] [--small] [--cv 0.3] [--detail]` — scorecard numbers on synthetic accounts.
+- `npm run replay -- --seeds 10 [--quiet] [--small] [--cv 0.3] [--harsh] [--detail]` — scorecard numbers on synthetic accounts (`--harsh` = noisier world).
 - `npm run tasks -- docs/task-times.json` — task steps/time and browser behaviour checks.
 - `npm run shots -- docs/screens 2` — screenshots. `npx tsx scripts/dossier.ts` — reviewer dossiers.
