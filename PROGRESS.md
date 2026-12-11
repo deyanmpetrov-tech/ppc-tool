@@ -1,5 +1,31 @@
 # Progress
 
+## Round 2 — interface alternatives and first independent reviews (2026-12-11)
+
+**State:** at checkpoint B (waiting for the owner's choice of interface).
+
+**Built:** interface texts EN/BG with recipes and glossary (`src/ui/text.ts`); shared components and
+five home layouts (`src/ui/app.ts`, `prototypes/ui-a..e.html`); desk service and demo state
+(`src/app`); task-timing script with real input events (`scripts/tasks.mjs`); screenshots
+(`docs/checkpoint-b`); safety tests (`test/safety.test.ts`). 54 tests green.
+
+**Measured**
+- Tasks (KLM estimate incl. reading): first correct action 1–3 steps, 23–26 s in every layout;
+  finish a 4-decision morning 8–13 steps, 109–120 s; common questions 0–2 steps. Reading the same
+  text dominates, so layouts differ by orientation and error risk, not speed.
+- Replay after making shop economics realistic (10 seeds): decision value €2,543/month; recall
+  broken 95%, opportunities 41%; quiet alarms 0.1 per 20 account-months; value range covers truth 85%.
+- Reviewers: see `docs/review/ROUND1-FINDINGS.md`. **Precision 77% (target 90%). Junior: 4 unsure
+  screens, 27 unexplained items, 4 of 5 tasks not unaided. 12 open high findings.** Stopping rule
+  is far from met.
+
+**Decisions:** none new until checkpoint B is answered. Recommendation: layout A (list + detail)
+with B's progress and end state, D's lifecycle counts as one line, E's ordinal numbers.
+
+**Next:** apply the chosen layout; fix the high findings (PPC action choice, measurement verdict
+and baseline, ROAS tests, small-account overspend check, persistence and parameter log, recipes a
+junior can finish); harden the simulator with the three realism gaps; re-review with fresh reviewers.
+
 ## Round 1 — foundation and first measured numbers (2026-12-11)
 
 **State:** engine, simulator and replay work end to end; interface not started.
