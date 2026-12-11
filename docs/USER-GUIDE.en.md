@@ -19,8 +19,9 @@ change anything. Later the desk sees your change in the account and tells you wh
 3. Click an item on the left. On the right you see, in this order: what is happening, why we
    think so, what to check first, and the steps.
 4. Choose one of three buttons at the bottom:
-   - **I will do this** — then follow the steps in Google Ads.
-   - **Ask me again in a week** — if you need to ask someone first.
+   - **I will do this** — then follow the steps: make the change in Google Ads, or send the
+     message the card gives you. Press it once your part is done or you are about to do it.
+   - **Ask me again in a week** — only if you cannot act yet (for example the account lead is away).
    - **No — with a reason** — pick the reason. Your reason teaches the desk.
 5. Changed your mind? **Undo my decision** is on the card. Nothing is ever lost.
 
@@ -31,7 +32,10 @@ change anything. Later the desk sees your change in the account and tells you wh
 - "If something looks different" tells you what can go wrong and what to do then. If you are
   still unsure, stop and ask — the card tells you whom.
 - Some fixes are not yours to make (for example a broken website). The card then gives you a
-  message to copy and send.
+  message to copy and send. After sending, press **I will do this**: the desk watches for the fix.
+- The **account lead** is the colleague responsible for that client. If you do not know who it
+  is, ask your team lead once and write it down.
+- If a search contains the client's own name, never block it. Tell the account lead.
 
 ## Words and numbers
 
@@ -45,18 +49,24 @@ change anything. Later the desk sees your change in the account and tells you wh
 
 ## The other two pages
 
-- **Clients** — one row per client: the goal, the last four weeks, whether the client is on
-  course, and this month's spend against the agreed budget. A marked cell needs attention.
-  Click a client to see its cards and why nothing else is proposed.
+- **Clients** — one row per client: the goal, the last four weeks, whether the client meets the
+  goal, and this month's spend against the agreed budget. The legend above the table says what
+  each label means and what to do. Click a client to see its cards, where this month is heading
+  (spend and results as ranges), its goal, and why nothing else is proposed.
+- **A client without a goal** gets no proposals. Its page suggests a provisional goal — what the
+  account achieved over the last 12 weeks. Use it only as a start; the account lead confirms or
+  corrects it under "Enter or correct the goal". Every change of a goal is recorded with its date.
 - **Followed actions** — everything you said yes to: waiting for your change, being measured,
-  or measured. "Worked" means the gain is clear. "Change made — effect not measurable yet" is
-  normal for small accounts and needs nothing from you.
+  or measured. The desk gives its verdict once, four weeks after the change. "Worked" means the
+  gain is clear. "Effect too small to measure" is normal for small accounts, is not a failure and
+  needs nothing from you. A line on Today tells you when a change you approved more than a week
+  ago still cannot be seen in the account.
 
 ## Keyboard
 
-↑ ↓ move between items · A yes · L later · N no (then 1–5 for the reason) · U undo ·
-E show the numbers · 1 2 3 switch pages · ? shows this list. The keys work on a Bulgarian
-keyboard layout too.
+J K move between items (↑ ↓ too, when the list has focus) · A yes · L later · N no (then 1–5 for the reason) · U undo ·
+E show the numbers · 1 2 3 switch pages · ? shows this list and a switch to turn the single
+keys off. Esc closes an explanation. The keys work on a Bulgarian keyboard layout too.
 
 ## What the desk will never do
 

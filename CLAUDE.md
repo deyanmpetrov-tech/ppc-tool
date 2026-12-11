@@ -38,14 +38,16 @@ first: it decides every trade-off. `PROGRESS.md` says where the work stands.
   dossiers and findings), `screens/` (current screenshots), `checkpoint-b/` (the five layouts judged).
 - `src/schema` — one schema per concept + the read-only `Collector` interface.
 - `src/stats` — statistics core and seeded RNG. `src/checks` — the checks. `src/engine` — run,
-  desk (log, plan, change detection), measure, params (bounds).
+  desk (log, plan of the day, change detection), measure, params (bounds), plan (media plan file,
+  provisional goals, month forecast).
 - `src/sim` — synthetic world with planted cases, replay harness.
 - `src/app` — desk service, append-only store (outside the repo), loopback server, demo state.
 - `src/ui` — texts (`text.ts`, `cards.ts`, EN + BG) and the interface (`app.ts`). `web/` — shell + CSS.
 
 ## Commands
 
-- `npm start` — build the interface and serve the desk on practice data at http://localhost:4173
+- `npm start` — build the interface and serve the desk on practice data; open the link it prints
+  (`http://localhost:4173/?k=<key for this start>`)
   (decisions are kept outside the repo; `PPC_DESK_DATA` overrides the folder, `PPC_DESK_KEYS` the
   folder of the log-signing key).
 - `node scripts/seeds.mjs 10` — every suite under 10 seeds. Do not edit code while it runs.

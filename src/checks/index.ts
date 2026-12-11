@@ -86,14 +86,18 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     // only part of a day's results has arrived by now: 50% for yesterday, rising to 85% after three days (cautious, not account-specific)
     const arrived = (d: string) => { const age = dayDiff(yesterday, d); return age <= 0 ? 0.5 : age === 1 ? 0.65 : age === 2 ? 0.75 : 0.85; };
     const expected = sum(dates.filter((d) => d >= zeroFrom).map((d) => byDate.get(d)!.clicks * rate * arrived(d)));
-    const pBase = Math.exp(-expected); out.tests++;
+    // Chance of seeing nothing if all were well. Not exp(−expected): the usual rate is itself an estimate from a
+    // limited number of results, and the rate swings from week to week, so "nothing" is likelier than a plain
+    // Poisson says (gamma–Poisson mixture; Greenwood & Yule 1920). v = week-to-week variation² + 1 ÷ results in the baseline.
+    const zeroProb = (mu: number, n: number) => { const v = ctx.params.minWeeklyCv ** 2 + 1 / Math.max(1, n); return Math.pow(1 + mu * v, -1 / v); };
+    const pBase = zeroProb(expected, base.conversions); out.tests++;
     // Route 2 — the website's own counter (GA4) as a second witness: it saw results in the silent days.
     const ga = (from: string, to: string) => sum(ctx.snap.ga4Daily.filter((g) => g.clientId === c.id && g.date >= from && g.date <= to).map((g) => g.keyEvents));
     const hasGa4 = ctx.snap.ga4Daily.some((g) => g.clientId === c.id);
     const ga4 = ga(zeroFrom, yesterday), ga4Base = ga(bFrom, bTo);
     const ratio = ga4Base > 0 ? Math.min(1, base.conversions / ga4Base) : 0; // Google Ads results per website result, usually
     const expectedGa = ga4 * ratio * 0.5;
-    const pGa = Math.exp(-expectedGa);
+    const pGa = zeroProb(expectedGa, Math.min(base.conversions, ga4Base));
     const strict = ctx.params.maxP / 10;
     // with a second witness: it must agree (results on the site, none in Ads), or both must be silent with very strong evidence
     const statFire = hasGa4 ? (ga4 > 0 ? pGa < strict || pBase < strict || (pBase < ctx.params.maxP && pGa < ctx.params.maxP) : pBase < strict / 10) : pBase < strict;

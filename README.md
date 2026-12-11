@@ -20,7 +20,10 @@ npm install
 npm start
 ```
 
-Open http://localhost:4173. The interface is in Bulgarian by default; the switch is top right.
+Open the link that `npm start` prints (it looks like `http://localhost:4173/?k=…`). The part after
+`k=` is a one-time key for this start: without it the desk shows nothing, so other programs and
+users on the same computer can neither read it nor decide in it. The interface is in Bulgarian by
+default; the switch is top right.
 Your decisions are kept in a folder outside this repository
 (`~/Library/Application Support/ppc-decision-desk` on a Mac; set `PPC_DESK_DATA` to change it).
 

@@ -575,64 +575,6 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 ---
 
 # Proposal 11
-Account context: lead generation; goal: cost per enquiry at most €24.12; agreed monthly budget €170; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
-
-**[Broken — fix first] Synthetic Services 6**
-(title in the list: No enquiries counted for 21 days)
-## The ads still get clicks, but no enquiries have been counted for 21 days (since 5 October).
-No money estimate: everything else we measure depends on this.
-
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
-- In these 21 days the ads were clicked 77 times. That many clicks normally bring at least 7 enquiries, even at a slow pace. Getting none by chance is very unlikely.
-- The website's own counter (Google Analytics, all visitors) still recorded 6 enquiries in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
-
-**Check first**
-- This has lasted 21 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
-
-**What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
-1. Open Google Ads and choose the account "Synthetic Services 6" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
-2. In the left menu click "Goals", then "Conversions", then "Summary".
-3. Find the row "Lead form sent" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", ask the account lead whether it was removed on purpose (it may have been replaced by a new one). Only if the lead says it should count: tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
-5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. If the status says anything else that you do not recognise, or the row looks normal, change nothing: copy the exact words and send them to the account lead. (Two causes only the lead can check: the row was changed from "Primary" to "Secondary", or it was taken out of the campaign's goals.)
-7. When counting works again, tell the account lead that results were not counted from 5 October until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
-8. Do not change budgets or ads while the counting is broken.
-
-**What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
-
-**If something looks different**
-- If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
-
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
-> Hello, since 5 October Google Ads has not recorded any enquiries from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an enquiry is completed (the "thank you" page), and tell me when it is fixed? Thank you.
-
-_Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
-**How to say it to the client**
-> Google Ads has stopped counting your enquiries. The ads are still running, but until this is fixed we cannot see what works, and Google's automatic bidding has nothing to learn from.
-
-**What will change** New enquiries are counted again from the moment it is fixed.
-**What stays the same** Budgets and ads are not touched. The days already missed cannot be recovered.
-**If nothing is done** Each further day, automatic bidding has less to learn from and this month's report shows fewer results than really happened.
-
-**How to undo it** Nothing to undo: you only switch the counting back on.
-
-**How we will check it worked** The desk looks again on 29 October: "fixed" means new enquiries are being counted.
-
-Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
-(The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
-
-**Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
-|---|---|---|---|
-| Results counted | 0 | 5 Oct – 25 Oct | sum(conversions) |
-| Clicks | 77 | 5 Oct – 25 Oct | sum(clicks) |
-| Results we would expect, cautiously | 7 | 10 Aug – 27 Sept | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
-| Results counted by the website (Google Analytics) | 6 | 5 Oct – 25 Oct | sum(keyEvents) |
-
----
-
-# Proposal 12
 Account context: lead generation; goal: cost per enquiry at most €29.97; agreed monthly budget €2,330; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Opportunity] Synthetic Services 3 · Competitors 3**
@@ -686,7 +628,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 13
+# Proposal 12
 Account context: online shop; goal: at least €6.48 of sales per €1; agreed monthly budget €22,130; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Opportunity] Synthetic Shop 5 · Competitors 3**
@@ -740,7 +682,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 14
+# Proposal 13
 Account context: online shop; goal: at least €3.50 of sales per €1; agreed monthly budget €7,010; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 10 · Brand 1**
@@ -796,7 +738,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 15
+# Proposal 14
 Account context: online shop; goal: at least €3.50 of sales per €1; agreed monthly budget €7,010; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Opportunity] Synthetic Shop 10 · Generic 2**
@@ -850,7 +792,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 16
+# Proposal 15
 Account context: lead generation; goal: cost per enquiry at most €24.63; agreed monthly budget €170; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 11 · Generic 2**
@@ -906,7 +848,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 17
+# Proposal 16
 Account context: online shop; goal: at least €5.46 of sales per €1; agreed monthly budget €750; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 14 · Generic 2**
@@ -964,7 +906,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 18
+# Proposal 17
 Account context: lead generation; goal: cost per enquiry at most €6.98; agreed monthly budget €1,910; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 16**
@@ -1018,7 +960,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 19
+# Proposal 18
 Account context: lead generation; goal: cost per enquiry at most €18.24; agreed monthly budget €780; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 12 · Competitors 3**
@@ -1073,7 +1015,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 20
+# Proposal 19
 Account context: online shop; goal: at least €3.53 of sales per €1; agreed monthly budget €950; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 4 · Remarketing 4**
@@ -1131,7 +1073,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 21
+# Proposal 20
 Account context: online shop; goal: at least €6.48 of sales per €1; agreed monthly budget €22,130; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 5 · Generic 2**
@@ -1189,7 +1131,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 22
+# Proposal 21
 Account context: lead generation; goal: cost per enquiry at most €29.97; agreed monthly budget €2,330; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 3 · Brand 1**
@@ -1247,16 +1189,16 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 23
+# Proposal 22
 Account context: lead generation; goal: cost per enquiry at most €37.13; agreed monthly budget €2,130; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 13**
-(title in the list: No enquiries counted for 7 days)
-## The ads still get clicks, but no enquiries have been counted for 7 days (since 11 September).
+(title in the list: No enquiries counted for 8 days)
+## The ads still get clicks, but no enquiries have been counted for 8 days (since 11 September).
 No money estimate: everything else we measure depends on this.
 
 **Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
-- In these 7 days the ads were clicked 222 times. That many clicks normally bring at least 8 enquiries, even at a slow pace. Getting none by chance is very unlikely.
+- In these 8 days the ads were clicked 257 times. That many clicks normally bring at least 9 enquiries, even at a slow pace. Getting none by chance is very unlikely.
 - The website's own counter (Google Analytics, all visitors) still recorded 11 enquiries in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
 
 **What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
@@ -1287,7 +1229,7 @@ _Behind the link "More: how to say it to the client, what changes, how to undo, 
 
 **How to undo it** Nothing to undo: you only switch the counting back on.
 
-**How we will check it worked** The desk looks again on 21 September: "fixed" means new enquiries are being counted.
+**How we will check it worked** The desk looks again on 22 September: "fixed" means new enquiries are being counted.
 
 Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
@@ -1295,14 +1237,14 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 **Show the numbers behind this** (one click)
 | What was measured | Value | Period | How it was calculated (second click) |
 |---|---|---|---|
-| Results counted | 0 | 11 Sept – 17 Sept | sum(conversions) |
-| Clicks | 222 | 11 Sept – 17 Sept | sum(clicks) |
-| Results we would expect, cautiously | 7.8 | 17 Jul – 3 Sept | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
-| Results counted by the website (Google Analytics) | 11 | 11 Sept – 17 Sept | sum(keyEvents) |
+| Results counted | 0 | 11 Sept – 18 Sept | sum(conversions) |
+| Clicks | 257 | 11 Sept – 18 Sept | sum(clicks) |
+| Results we would expect, cautiously | 9.4 | 17 Jul – 3 Sept | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
+| Results counted by the website (Google Analytics) | 11 | 11 Sept – 18 Sept | sum(keyEvents) |
 
 ---
 
-# Proposal 24
+# Proposal 23
 Account context: online shop; goal: at least €4.69 of sales per €1; agreed monthly budget €500; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 20 · Brand 1**
@@ -1358,7 +1300,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 25
+# Proposal 24
 Account context: online shop; goal: at least €7.02 of sales per €1; agreed monthly budget €120; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 7 · Generic 2**
@@ -1416,7 +1358,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 26
+# Proposal 25
 Account context: lead generation; goal: cost per enquiry at most €26.48; agreed monthly budget €1,150; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Opportunity] Synthetic Services 1 · Competitors 3**
@@ -1470,7 +1412,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 27
+# Proposal 26
 Account context: online shop; goal: at least €6.95 of sales per €1; agreed monthly budget €210; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 20 · Generic 2**
@@ -1528,7 +1470,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 28
+# Proposal 27
 Account context: lead generation; goal: cost per enquiry at most €15.85; agreed monthly budget €180; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 5 · Brand 1**
@@ -1586,65 +1528,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 29
-Account context: online shop; goal: at least €3.33 of sales per €1; agreed monthly budget €390; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
-
-**[Broken — fix first] Synthetic Shop 3**
-(title in the list: No orders counted for 27 days)
-## The ads still get clicks, but no orders have been counted for 27 days (since 26 August).
-No money estimate: everything else we measure depends on this.
-
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
-- In these 27 days the ads were clicked 301 times. That many clicks normally bring at least 7 orders, even at a slow pace. Getting none by chance is very unlikely.
-- The website's own counter (Google Analytics, all visitors) still recorded 6 orders in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
-
-**Check first**
-- This has lasted 27 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
-
-**What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
-1. Open Google Ads and choose the account "Synthetic Shop 3" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
-2. In the left menu click "Goals", then "Conversions", then "Summary".
-3. Find the row "Purchase" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", ask the account lead whether it was removed on purpose (it may have been replaced by a new one). Only if the lead says it should count: tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
-5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. If the status says anything else that you do not recognise, or the row looks normal, change nothing: copy the exact words and send them to the account lead. (Two causes only the lead can check: the row was changed from "Primary" to "Secondary", or it was taken out of the campaign's goals.)
-7. When counting works again, tell the account lead that results were not counted from 26 August until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
-8. Do not change budgets or ads while the counting is broken.
-
-**What you should see afterwards** Within a day the "Status" of "Purchase" shows no warning and today's "Conversions" figure is above zero.
-
-**If something looks different**
-- If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
-
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
-> Hello, since 26 August Google Ads has not recorded any orders from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an order is completed (the "thank you" page), and tell me when it is fixed? Thank you.
-
-_Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
-**How to say it to the client**
-> Google Ads has stopped counting your orders. The ads are still running, but until this is fixed we cannot see what works, and Google's automatic bidding has nothing to learn from.
-
-**What will change** New orders are counted again from the moment it is fixed.
-**What stays the same** Budgets and ads are not touched. The days already missed cannot be recovered.
-**If nothing is done** Each further day, automatic bidding has less to learn from and this month's report shows fewer results than really happened.
-
-**How to undo it** Nothing to undo: you only switch the counting back on.
-
-**How we will check it worked** The desk looks again on 25 September: "fixed" means new orders are being counted.
-
-Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
-(The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
-
-**Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
-|---|---|---|---|
-| Results counted | 0 | 26 Aug – 21 Sept | sum(conversions) |
-| Clicks | 301 | 26 Aug – 21 Sept | sum(clicks) |
-| Results we would expect, cautiously | 7.3 | 1 Jul – 11 Aug | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
-| Results counted by the website (Google Analytics) | 6 | 26 Aug – 21 Sept | sum(keyEvents) |
-
----
-
-# Proposal 30
+# Proposal 28
 Account context: lead generation; goal: cost per enquiry at most €23.19; agreed monthly budget €1,470; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 18**
@@ -1702,7 +1586,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 31
+# Proposal 29
 Account context: lead generation; goal: cost per enquiry at most €26.48; agreed monthly budget €1,150; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 1 · Brand 1**
@@ -1760,7 +1644,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 32
+# Proposal 30
 Account context: lead generation; goal: cost per enquiry at most €27.96; agreed monthly budget €230; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 16 · Brand 1**
@@ -1815,7 +1699,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 33
+# Proposal 31
 Account context: online shop; goal: at least €5.27 of sales per €1; agreed monthly budget €400; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 19 · Generic 2**
@@ -1871,7 +1755,65 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 34
+# Proposal 32
+Account context: online shop; goal: at least €3.33 of sales per €1; agreed monthly budget €390; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
+
+**[Broken — fix first] Synthetic Shop 3**
+(title in the list: No orders counted for 40 days)
+## The ads still get clicks, but no orders have been counted for 40 days (since 26 August).
+No money estimate: everything else we measure depends on this.
+
+**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+- In these 40 days the ads were clicked 448 times. That many clicks normally bring at least 11 orders, even at a slow pace. Getting none by chance is very unlikely.
+- The website's own counter (Google Analytics, all visitors) still recorded 10 orders in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
+
+**Check first**
+- This has lasted 40 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
+
+**What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
+1. Open Google Ads and choose the account "Synthetic Shop 3" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
+2. In the left menu click "Goals", then "Conversions", then "Summary".
+3. Find the row "Purchase" and read its "Status" column.
+4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", ask the account lead whether it was removed on purpose (it may have been replaced by a new one). Only if the lead says it should count: tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
+5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
+6. If the status says anything else that you do not recognise, or the row looks normal, change nothing: copy the exact words and send them to the account lead. (Two causes only the lead can check: the row was changed from "Primary" to "Secondary", or it was taken out of the campaign's goals.)
+7. When counting works again, tell the account lead that results were not counted from 26 August until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
+8. Do not change budgets or ads while the counting is broken.
+
+**What you should see afterwards** Within a day the "Status" of "Purchase" shows no warning and today's "Conversions" figure is above zero.
+
+**If something looks different**
+- If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
+
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+> Hello, since 26 August Google Ads has not recorded any orders from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an order is completed (the "thank you" page), and tell me when it is fixed? Thank you.
+
+_Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
+**How to say it to the client**
+> Google Ads has stopped counting your orders. The ads are still running, but until this is fixed we cannot see what works, and Google's automatic bidding has nothing to learn from.
+
+**What will change** New orders are counted again from the moment it is fixed.
+**What stays the same** Budgets and ads are not touched. The days already missed cannot be recovered.
+**If nothing is done** Each further day, automatic bidding has less to learn from and this month's report shows fewer results than really happened.
+
+**How to undo it** Nothing to undo: you only switch the counting back on.
+
+**How we will check it worked** The desk looks again on 8 October: "fixed" means new orders are being counted.
+
+Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
+(The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
+
+**Show the numbers behind this** (one click)
+| What was measured | Value | Period | How it was calculated (second click) |
+|---|---|---|---|
+| Results counted | 0 | 26 Aug – 4 Oct | sum(conversions) |
+| Clicks | 448 | 26 Aug – 4 Oct | sum(clicks) |
+| Results we would expect, cautiously | 11.2 | 1 Jul – 11 Aug | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
+| Results counted by the website (Google Analytics) | 10 | 26 Aug – 4 Oct | sum(keyEvents) |
+
+---
+
+# Proposal 33
 Account context: online shop; goal: at least €4.71 of sales per €1; agreed monthly budget €2,890; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 6**
@@ -1929,65 +1871,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 35
-Account context: lead generation; goal: cost per enquiry at most €18.02; agreed monthly budget €200; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
-
-**[Broken — fix first] Synthetic Services 11**
-(title in the list: No enquiries counted for 23 days)
-## The ads still get clicks, but no enquiries have been counted for 23 days (since 27 September).
-No money estimate: everything else we measure depends on this.
-
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
-- In these 23 days the ads were clicked 138 times. That many clicks normally bring at least 7 enquiries, even at a slow pace. Getting none by chance is very unlikely.
-- The website's own counter (Google Analytics, all visitors) still recorded 6 enquiries in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
-
-**Check first**
-- This has lasted 23 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
-
-**What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
-1. Open Google Ads and choose the account "Synthetic Services 11" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
-2. In the left menu click "Goals", then "Conversions", then "Summary".
-3. Find the row "Lead form sent" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", ask the account lead whether it was removed on purpose (it may have been replaced by a new one). Only if the lead says it should count: tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
-5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. If the status says anything else that you do not recognise, or the row looks normal, change nothing: copy the exact words and send them to the account lead. (Two causes only the lead can check: the row was changed from "Primary" to "Secondary", or it was taken out of the campaign's goals.)
-7. When counting works again, tell the account lead that results were not counted from 27 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
-8. Do not change budgets or ads while the counting is broken.
-
-**What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
-
-**If something looks different**
-- If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
-
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
-> Hello, since 27 September Google Ads has not recorded any enquiries from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an enquiry is completed (the "thank you" page), and tell me when it is fixed? Thank you.
-
-_Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
-**How to say it to the client**
-> Google Ads has stopped counting your enquiries. The ads are still running, but until this is fixed we cannot see what works, and Google's automatic bidding has nothing to learn from.
-
-**What will change** New enquiries are counted again from the moment it is fixed.
-**What stays the same** Budgets and ads are not touched. The days already missed cannot be recovered.
-**If nothing is done** Each further day, automatic bidding has less to learn from and this month's report shows fewer results than really happened.
-
-**How to undo it** Nothing to undo: you only switch the counting back on.
-
-**How we will check it worked** The desk looks again on 23 October: "fixed" means new enquiries are being counted.
-
-Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
-(The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
-
-**Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
-|---|---|---|---|
-| Results counted | 0 | 27 Sept – 19 Oct | sum(conversions) |
-| Clicks | 138 | 27 Sept – 19 Oct | sum(clicks) |
-| Results we would expect, cautiously | 7.1 | 2 Aug – 19 Sept | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
-| Results counted by the website (Google Analytics) | 6 | 27 Sept – 19 Oct | sum(keyEvents) |
-
----
-
-# Proposal 36
+# Proposal 34
 Account context: online shop; goal: at least €4.97 of sales per €1; agreed monthly budget €2,550; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 15 · Generic 2**
@@ -2045,7 +1929,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 37
+# Proposal 35
 Account context: lead generation; goal: cost per enquiry at most €18.02; agreed monthly budget €200; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 11 · Generic 2**
@@ -2097,11 +1981,11 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 | Agreed monthly budget | €200 | 1 October | monthly budget in the plan |
 | Spend per day, now | €8.62 | 21 Oct – 24 Oct | sum(cost) ÷ days |
 | Spend per day, before | €2.95 | 13 Sept – 10 Oct | sum(cost) ÷ days |
-| Results counted | 1 | 21 Oct – 23 Oct | sum(conversions) |
+| Results counted | 0 | 21 Oct – 23 Oct | sum(conversions) |
 
 ---
 
-# Proposal 38
+# Proposal 36
 Account context: online shop; goal: at least €4.71 of sales per €1; agreed monthly budget €2,890; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 6 · Competitors 3**
@@ -2156,5 +2040,63 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 | Times shown per day, now | 0 | 26 October | impressions yesterday |
 | Times shown per day, usually | 470.9 | 1 Sept – 28 Sept | sum(impressions) ÷ days |
 | Results counted | 6 | 1 Sept – 28 Sept | sum(conversions) |
+
+---
+
+# Proposal 37
+Account context: lead generation; goal: cost per enquiry at most €18.02; agreed monthly budget €200; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
+
+**[Broken — fix first] Synthetic Services 11**
+(title in the list: No enquiries counted for 30 days)
+## The ads still get clicks, but no enquiries have been counted for 30 days (since 27 September).
+No money estimate: everything else we measure depends on this.
+
+**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+- In these 30 days the ads were clicked 205 times. That many clicks normally bring at least 11 enquiries, even at a slow pace. Getting none by chance is very unlikely.
+- The website's own counter (Google Analytics, all visitors) still recorded 7 enquiries in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
+
+**Check first**
+- This has lasted 30 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
+
+**What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
+1. Open Google Ads and choose the account "Synthetic Services 11" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
+2. In the left menu click "Goals", then "Conversions", then "Summary".
+3. Find the row "Lead form sent" and read its "Status" column.
+4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", ask the account lead whether it was removed on purpose (it may have been replaced by a new one). Only if the lead says it should count: tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
+5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
+6. If the status says anything else that you do not recognise, or the row looks normal, change nothing: copy the exact words and send them to the account lead. (Two causes only the lead can check: the row was changed from "Primary" to "Secondary", or it was taken out of the campaign's goals.)
+7. When counting works again, tell the account lead that results were not counted from 27 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
+8. Do not change budgets or ads while the counting is broken.
+
+**What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
+
+**If something looks different**
+- If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
+
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+> Hello, since 27 September Google Ads has not recorded any enquiries from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an enquiry is completed (the "thank you" page), and tell me when it is fixed? Thank you.
+
+_Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
+**How to say it to the client**
+> Google Ads has stopped counting your enquiries. The ads are still running, but until this is fixed we cannot see what works, and Google's automatic bidding has nothing to learn from.
+
+**What will change** New enquiries are counted again from the moment it is fixed.
+**What stays the same** Budgets and ads are not touched. The days already missed cannot be recovered.
+**If nothing is done** Each further day, automatic bidding has less to learn from and this month's report shows fewer results than really happened.
+
+**How to undo it** Nothing to undo: you only switch the counting back on.
+
+**How we will check it worked** The desk looks again on 30 October: "fixed" means new enquiries are being counted.
+
+Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
+(The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
+
+**Show the numbers behind this** (one click)
+| What was measured | Value | Period | How it was calculated (second click) |
+|---|---|---|---|
+| Results counted | 0 | 27 Sept – 26 Oct | sum(conversions) |
+| Clicks | 205 | 27 Sept – 26 Oct | sum(clicks) |
+| Results we would expect, cautiously | 10.6 | 2 Aug – 19 Sept | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
+| Results counted by the website (Google Analytics) | 7 | 27 Sept – 26 Oct | sum(keyEvents) |
 
 ---

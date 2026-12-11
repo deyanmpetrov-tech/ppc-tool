@@ -1,5 +1,77 @@
 # Progress
 
+## Round 8 — five fresh reviews folded in; planning slice; harder simulator (2026-12-11)
+
+**State:** in the review loop. Stopping rule NOT met. Built: daily monitoring with the full
+approve → change → measure loop, and the first slice of planning. Not started: campaign drafts,
+client report drafts, bounded learning. Checkpoint C (real data) not reached: no Google Ads or
+GA4 connection exists in this environment.
+
+**Reviews of round 7 (fresh reviewers, commit 9d4f84e)** — details and per-finding status in
+`docs/review/ROUND7-FINDINGS.md`.
+
+| Reviewer | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | 38 of 42 signed (90.5%); 2 high, 6 medium | both high and 5 medium fixed (D22); lateness on small accounts open |
+| Junior | 2 unsure screens / 30 unexplained / 3 of 5 tasks not unaided | worse than round 5 (2 / 7 / 1), partly from stale and overlaid screenshots; wording and material fixed, bid-target card and formula column open |
+| Designer | 4 high, 10 medium | all 4 high and 9 medium fixed, 1 medium partly (card length) |
+| Security | 2 high, 8 medium, 9 low | both high and all 8 medium fixed with tests (D24); 5 low open |
+| Statistician | 3 high, 5 medium | 2 high fixed, 1 partly (D25); 4 medium open |
+
+None of these fixes has been re-judged by a fresh reviewer yet.
+
+**Changed**
+- Brand words from the plan; searches for the client by name always go to the lead (D22).
+- Cards know about each other inside one account; month-end figure is a labelled projection (D22).
+- Planning (D23): media plan file parser, provisional goal, month forecast with ranges, goal entry
+  and correction in the desk, recorded in the signed log.
+- Text cleaning is an allow-list; log cannot be shortened unnoticed; per-start access key (D24).
+- Effect measurement on whole weeks, one verdict at the final reading, placebo test; budget raises
+  must pay at half efficiency; default simulator is noisier and less kind (D25).
+- Tracking alarm allows for week-to-week swings and an uncertain usual rate (gamma–Poisson zero
+  probability): the noisier default world had produced a false alarm under one seed.
+- Interface: shortcuts can be switched off, focus follows navigation, Escape closes explanations,
+  failed saves shown beside the buttons, long lists scroll, decided rows are quiet, overdue
+  approvals named on Today, client pages in the screenshots.
+
+**Scores now** (replay = 6 seeds × 20 synthetic accounts × 180 days; "harsh" = the noisier world)
+
+| Scorecard item | Default world | Harsh world | Target | Status |
+|---|---|---|---|---|
+| 1 Decision value | €2,319 / month | €1,612 / month (before the tracking fix) | maximise | −6.5% vs round 7, deliberately (D22, D25) |
+| 2 Precision — independent PPC reviewer | 90.5% (38/42) in round 7; earlier 77 → 77 → 88 → 93 → 93% | — | ≥ 90% | met three rounds running; the 4 refusals are fixed, not re-judged |
+| 3 Recall, broken | 96% (72/75); small accounts only 94% (73/78) | 92% (69/75) | ≥ 90% | met |
+| 3 Recall, opportunities (all planted) | 22% (16/72); 58 of 59 misses carry a stated reason; small accounts only 1% (1/71), all 75 misses with a reason | 29% (21/72) | — | low by design: brand searches and under-powered raises are hand-offs; small accounts are nearly silent |
+| 3 Recall, detectable opportunities (reviewer's measure, round-7 code) | 98% (82/84) | 93% (81/87) | ≥ 70% | met on round-7 code; not re-measured after D25 |
+| 4 False alarms, quiet accounts | 0 in 130 account-months of the mixed run (0.18 per 20 on 434 before the tracking fix) | 0.74 per 20 (16 in 434); the reviewer measured 1.13 on 724 before the fixes | ≤ 1 per 20 | met in default; borderline in harsh |
+| 4 Value range covers truth | 94% (15/16) | 63% (17/27) | 85–95% | **not met in harsh** |
+| 4 Measured range covers truth | 97% (31/32) | 95% (41/43) | 85–95% | slightly wide |
+| 4 Placebo "worked" rate | 0.9% | 3.7% | ≤ 5% | met (was 10–20%) |
+| 4 Verdicts | 4 confirmed, all real; 28 not measurable | 3 confirmed, 2 real | never confirmed when not real | **1 false in harsh** |
+| 4 Harmful opportunity proposals | 0 | 1 | 0 | **not met in harsh** |
+| 5 Safety | 37 safety tests + 17 browser checks green | — | 0 failures, 0 open high/medium | fixes not yet re-reviewed |
+| 6 Usability (KLM incl. reading) | first action 1 step / ~21 s; morning 6 steps / ~1.4 min; questions 1–2 steps | — | ≤ 3 steps / 30 s; ≤ 10 min | met |
+| 7 Newcomer clarity | 2 / 30 / 3 in round 7 | — | 0 / 0 / 0, twice | **not met** |
+| 8 Cost and reliability | ~45 ms engine per day for 20 accounts | — | ≤ 5 min | met |
+| Suites under 10 seeds | 10 of 10 green (84 tests each) | — | 10 of 10 | met |
+
+**Open, in order of weight**
+1. Junior clarity: bid-target card can be followed but not understood; "How it was calculated"
+   column is formulas in English; Followed order; several Bulgarian wordings.
+2. Statistics: week tests assume independent weeks; tracking alarm still looks every day; value
+   ranges per kind in the harsh world; silent exits; small accounts nearly silent on opportunities;
+   simulator still shares response formulas with the engine; runs are 110 scored days.
+3. Security lows: non-finite numbers in the view model, no recovery after an altered log line,
+   regenerated practice history after a deleted key.
+4. Not built: campaign drafts, client report drafts, bounded learning, settings page, real collector.
+
+**Next**
+1. Fresh reviewer round on this commit (all five), with the regenerated screenshots and dossiers.
+2. Junior items above; statistics items 2.
+3. Remaining stages, then checkpoint C before any real data.
+
+---
+
 ## Rounds 5–7 — noisier world, signed log, reviewer refusals fixed (2026-12-11)
 
 **State:** in the review loop. Stopping rule NOT met. Monitoring-and-loop stage only; planning,
