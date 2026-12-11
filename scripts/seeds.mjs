@@ -4,7 +4,8 @@ const count = Number(process.argv[2] ?? 10), first = Number(process.argv[3] ?? 1
 for (let seed = first; seed < first + count; seed++) {
   const r = spawnSync('npx', ['vitest', 'run'], { env: { ...process.env, SEED: String(seed) }, encoding: 'utf8' });
   const line = (r.stdout.match(/Tests\s+.*/) ?? ['no result'])[0].trim();
-  const failed = [...r.stdout.matchAll(/FAIL\s+(.*)/g)].map((m) => m[1]);
+  const failed = [...new Set([...r.stdout.matchAll(/FAIL\s+(.*)/g)].map((m) => m[1]))], why = [...r.stdout.matchAll(/AssertionError: (.*)/g)].map((m) => m[1]);
+  if (why.length) failed.push(...why.map((w) => '  ' + w));
   console.log(`seed ${seed}: ${line}${failed.length ? '\n  ' + failed.join('\n  ') : ''}`);
   if (r.status !== 0) bad++;
 }

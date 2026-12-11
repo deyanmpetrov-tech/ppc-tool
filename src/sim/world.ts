@@ -30,7 +30,7 @@ export type Action =
 interface TermSim { term: string; share: number; cvrMult: number; negative: boolean }
 interface CampSim {
   camp: Campaign; demand: number; ctr: number; cpc: number; cvr: number; aov: number;
-  terms: TermSim[]; adsDisapproved: boolean; servedFactorWhenDisapproved: number;
+  terms: TermSim[]; baseBudget: number; adsDisapproved: boolean; servedFactorWhenDisapproved: number;
   /** effect of a bid target: bids and volume scale by this factor */
   targetMult: number; learningUntil: number;
 }
@@ -65,12 +65,26 @@ export interface WorldConfig {
   casesPerAccount: number;
   /** week-to-week variation of the conversion rate (coefficient of variation); real accounts are not constant */
   cvrWeeklyCv: number;
+  /** goal = true cost × this. 1.1 = accounts comfortably inside their goal; 1.0 = exactly on it (the hard case for every test) */
+  goalOffset: number;
+  /** persistent 4-week regimes of the conversion rate (coefficient of variation) */
+  regimeCv: number;
+  /** slow client-wide swing of demand over the year (amplitude, 0.25 = ±25%) */
+  seasonAmp: number;
+  /** share of weeks that are promotion weeks (demand × 1.8) */
+  promoShare: number;
+  /** how much campaigns of one shop differ in order value (log-sd), and how much single orders vary */
+  aovSpread: number; aovLogSd: number;
+  /** clicks bought with budget above the starting budget convert at this share of the usual rate (diminishing returns) */
+  marginalEff: number;
   /** restrict planted cases to these kinds (default: all) */
   kinds?: CaseKind[];
   /** force every account to one size (default: mixed) */
   size?: 'small' | 'mid' | 'large';
 }
-export const DEFAULT_CONFIG: WorldConfig = { seed: 1, startDate: '2026-06-01', accounts: 20, quietShare: 0.3, caseWindow: [70, 150], casesPerAccount: 2, cvrWeeklyCv: 0.15 };
+export const DEFAULT_CONFIG: WorldConfig = { seed: 1, startDate: '2026-06-01', accounts: 20, quietShare: 0.3, caseWindow: [70, 150], casesPerAccount: 2, cvrWeeklyCv: 0.15, goalOffset: 1.1, regimeCv: 0, seasonAmp: 0, promoShare: 0, aovSpread: 0, aovLogSd: 0.35, marginalEff: 1 };
+/** Harsher but plausible conditions: accounts exactly on goal, regimes, seasons, promotions, uneven order values, diminishing returns. */
+export const HARSH: Partial<WorldConfig> = { cvrWeeklyCv: 0.3, goalOffset: 1.0, regimeCv: 0.25, seasonAmp: 0.25, promoShare: 0.05, aovSpread: 0.35, aovLogSd: 0.9, marginalEff: 0.7 };
 
 export class World {
   readonly cfg: WorldConfig;
@@ -104,8 +118,8 @@ export class World {
       const aovDraw = r.next(); const aov = vertical === 'ecommerce' ? trueCpa * (3 + aovDraw * 5) : 0; // sales of 3–8 € per 1 € of ads
       const nCamp = size === 'small' ? 2 : 3 + r.int(2);
       const goal: Goal = vertical === 'leadgen'
-        ? { clientId: id, kind: 'cpa', target: round2(trueCpa * 1.1), monthlyBudget: Math.round(convPerMonth * trueCpa * 1.05 / 10) * 10, valuePerConversion: null, marginRate: null, status: 'confirmed', source: 'synthetic media plan' }
-        : { clientId: id, kind: 'roas', target: round2((aov / trueCpa) / 1.1), monthlyBudget: Math.round(convPerMonth * trueCpa * 1.05 / 10) * 10, valuePerConversion: null, marginRate: null, status: 'confirmed', source: 'synthetic media plan' };
+        ? { clientId: id, kind: 'cpa', target: round2(trueCpa * this.cfg.goalOffset), monthlyBudget: Math.round(convPerMonth * trueCpa * 1.05 / 10) * 10, valuePerConversion: null, marginRate: null, status: 'confirmed', source: 'synthetic media plan' }
+        : { clientId: id, kind: 'roas', target: round2((aov / trueCpa) / this.cfg.goalOffset), monthlyBudget: Math.round(convPerMonth * trueCpa * 1.05 / 10) * 10, valuePerConversion: null, marginRate: null, status: 'confirmed', source: 'synthetic media plan' };
       const camps: CampSim[] = [];
       const shares = Array.from({ length: nCamp }, () => 0.5 + r.next()); const st = shares.reduce((a, b) => a + b, 0);
       for (let k = 0; k < nCamp; k++) {
@@ -120,9 +134,10 @@ export class World {
         camps.push({
           camp: { id: `${id}-k${k + 1}`, clientId: id, name: `${['Brand', 'Generic', 'Competitors', 'Remarketing'][k % 4]} ${k + 1}`, channel: 'search', status: 'enabled',
             dailyBudget: Math.ceil(dailySpend * 1.6), bidStrategy: 'max_conversions', learning: false, bidTarget: null, role: k % 4 === 0 ? 'brand' : 'other' },
-          demand: clicksPerDay / ctr, ctr, cpc: cCpc, cvr: cCvr, aov, terms, adsDisapproved: false, servedFactorWhenDisapproved: 0, targetMult: 1, learningUntil: -1,
+          demand: clicksPerDay / ctr, ctr, cpc: cCpc, cvr: cCvr, aov: aov * (this.cfg.aovSpread > 0 ? Math.exp(this.cfg.aovSpread * this.root.fork(`aov:${id}:${k}`).normal()) : 1), terms, baseBudget: 0, adsDisapproved: false, servedFactorWhenDisapproved: 0, targetMult: 1, learningUntil: -1,
         });
       }
+      if (this.cfg.aovSpread > 0 && aov > 0) for (const c of camps) c.cvr *= aov / c.aov;
       this.clients.push({ client, goal, size, camps, trackingBroken: false, trackingBrokenSince: -1, lagCum: LAG[vertical], sessionsPerClick: 1.2 + r.next() * 0.6 });
       for (const c of camps) this.days.set(c.camp.id, []);
       this.ga4.set(id, []);
@@ -206,13 +221,19 @@ export class World {
         const noise = r.gamma(25) / 25;
         const blind = cs.trackingBroken && t - cs.trackingBrokenSince > 5 ? 0.8 : 1; // automated bidding without conversion data
         const wk = this.root.fork(`${c.camp.id}:w${Math.floor(t / 7)}`), sh = this.cfg.cvrWeeklyCv > 0 ? 1 / (this.cfg.cvrWeeklyCv * this.cfg.cvrWeeklyCv) : 0;
-        const weekCvr = sh > 0 ? wk.gamma(sh) / sh : 1; // this week's conversion rate relative to the long-run rate
+        const rg = this.root.fork(`${c.camp.id}:r${Math.floor(t / 28)}`), rsh = this.cfg.regimeCv > 0 ? 1 / (this.cfg.regimeCv * this.cfg.regimeCv) : 0;
+        const weekCvr = (sh > 0 ? wk.gamma(sh) / sh : 1) * (rsh > 0 ? rg.gamma(rsh) / rsh : 1); // this week's conversion rate relative to the long-run rate
+        const season = 1 + this.cfg.seasonAmp * Math.sin((2 * Math.PI * t) / 180 + (cs.sessionsPerClick * 10));
+        const promo = this.cfg.promoShare > 0 && this.root.fork(`${cs.client.id}:p${Math.floor(t / 7)}`).next() < this.cfg.promoShare ? 1.8 : 1;
         const cpcNow = c.cpc * c.targetMult;
         const serve = c.camp.status === 'paused' ? 0 : c.adsDisapproved ? c.servedFactorWhenDisapproved : 1;
         const negShare = c.terms.filter((x) => x.negative).reduce((a, x) => a + x.share, 0);
-        const wantClicks = c.demand * c.targetMult * WEEKDAY[weekday(date)]! * noise * c.ctr * serve * (1 - negShare);
+        const wantClicks = c.demand * season * promo * c.targetMult * WEEKDAY[weekday(date)]! * noise * c.ctr * serve * (1 - negShare);
         const wantCost = wantClicks * cpcNow;
         const f = wantCost > c.camp.dailyBudget && wantCost > 0 ? c.camp.dailyBudget / wantCost : 1;
+        if (c.baseBudget === 0) c.baseBudget = c.camp.dailyBudget;
+        const f0 = wantCost > c.baseBudget && wantCost > 0 ? c.baseBudget / wantCost : 1;
+        const extra = f > f0 ? (f - f0) / f : 0, eff = 1 - extra * (1 - this.cfg.marginalEff); // clicks bought beyond the starting budget are worth less
         const expClicks = wantClicks * f;
         const clicks = r.poisson(expClicks);
         const cost = round2(clicks * cpcNow * (0.95 + r.next() * 0.1));
@@ -222,15 +243,15 @@ export class World {
         for (const tm of live) {
           const k = leftShare > 0 ? r.binomial(left, Math.min(1, tm.share / leftShare)) : 0;
           left -= k; leftShare -= tm.share;
-          const cv = r.binomial(k, Math.min(1, c.cvr * blind * weekCvr * tm.cvrMult));
-          conv += cv; expConv += expClicks * (tm.share / liveShare) * c.cvr * blind * tm.cvrMult;
+          const cv = r.binomial(k, Math.min(1, c.cvr * eff * blind * weekCvr * tm.cvrMult));
+          conv += cv; expConv += expClicks * (tm.share / liveShare) * c.cvr * eff * blind * tm.cvrMult;
           if (k > 0) terms.set(tm.term, [k, round2(k * (clicks ? cost / clicks : 0)), cv]);
         }
         const maxLag = cs.lagCum.length;
         const convByLag = new Array<number>(maxLag).fill(0), valueByLag = new Array<number>(maxLag).fill(0);
         for (let j = 0; j < conv; j++) {
           const u = r.next(); let d = 0; while (d < maxLag - 1 && cs.lagCum[d]! < u) d++;
-          convByLag[d]!++; valueByLag[d]! += c.aov > 0 ? round2(c.aov * Math.exp(0.35 * r.normal() - 0.06)) : 0;
+          convByLag[d]!++; valueByLag[d]! += c.aov > 0 ? round2(c.aov * Math.exp(this.cfg.aovLogSd * r.normal() - this.cfg.aovLogSd * this.cfg.aovLogSd / 2)) : 0;
         }
         const expValue = cs.client.vertical === 'leadgen' ? expConv * this.valuePerConv(cs) : expConv * c.aov * this.marginRate(cs);
         this.days.get(c.camp.id)!.push({

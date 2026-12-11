@@ -4,7 +4,7 @@
  * Every number placed in `facts` or `evidence` is computed here from snapshot rows.
  */
 import { addDays, dayDiff, daysInMonth } from '../schema/index';
-import { cpaInterval, poissonInterval, poissonTailLE, wilson, shrinkRate, sum, median, mad } from '../stats/core';
+import { cpaInterval, poissonInterval, poissonTailLE, wilson, shrinkRate, sum, median, mad, normalCdf } from '../stats/core';
 import type { Ctx } from '../engine/context';
 import { monthStart } from '../engine/context';
 import type { Proposal, Refusal, Trace, ValueRange } from '../engine/types';
@@ -22,6 +22,43 @@ function windowOf(ctx: Ctx, clientId: string): [string, string] {
   const to = ctx.safeEnd(clientId); return [addDays(to, -ctx.params.windowDays + 1), to];
 }
 function readOn(ctx: Ctx, clientId: string, extra = 0): string { return addDays(ctx.snap.asOf, 1 + extra + ctx.params.postDays + ctx.lagDays(clientId)); }
+
+/**
+ * Is a campaign's result (count of results, or sales value for shops) below / above what its spend should
+ * have produced? Real accounts are not Poisson: the rate moves from week to week. So the test works on whole
+ * weeks and inflates the variance by the dispersion seen between weeks, with a floor (`minWeeklyCv`) because
+ * a handful of weeks under-estimates it. Returns the one-sided p-value for the given tail; never smaller than
+ * the plain Poisson p. (Quasi-Poisson / negative-binomial reasoning; see docs/RESEARCH.md §2.)
+ */
+function dispersedTest(ctx: Ctx, campaignId: string, to: string, weeks: number, expectedPerCost: number, useValue: boolean, tail: 'low' | 'high'): { p: number; obs: number; exp: number; cost: number; nWeeks: number } {
+  const obs: number[] = [], exp: number[] = []; let cost = 0;
+  for (let w = 0; w < weeks; w++) {
+    const a = ctx.agg(campaignId, addDays(to, -6 - 7 * w), addDays(to, -7 * w));
+    if (a.days < 5) continue; // weeks mostly masked or missing are left out
+    obs.push(useValue ? a.convValue : a.conversions); exp.push(a.cost * expectedPerCost); cost += a.cost;
+  }
+  const O = sum(obs), E = sum(exp), n = obs.length;
+  if (n < 6 || E <= 0) return { p: 1, obs: O, exp: E, cost, nWeeks: n };
+  // dispersion around the campaign's OWN level (so a truly different campaign does not look "noisy")
+  const scale = O / E; let pearson = 0;
+  for (let i = 0; i < n; i++) { const m = Math.max(exp[i]! * scale, 1e-9); pearson += (obs[i]! - m) ** 2 / m; }
+  const unit = useValue ? O / Math.max(1, n) : 1; // for values, variance is judged relative to a typical week
+  const meanWeek = E / n, floor = 1 + (useValue ? 0 : meanWeek * ctx.params.minWeeklyCv ** 2);
+  const phi = Math.max(1, pearson / (n - 1) / (useValue ? Math.max(unit / Math.max(meanWeek, 1e-9), 1e-9) * (meanWeek / Math.max(unit, 1e-9)) : 1), floor);
+  let z: number;
+  if (useValue) { // weekly values: a plain week-level t-like statistic on (observed − expected)
+    const d = obs.map((o, i) => o - exp[i]!), md = sum(d) / n, sd = Math.sqrt(sum(d.map((x) => (x - md) ** 2)) / (n - 1)), floorSd = ctx.params.minWeeklyCv * meanWeek;
+    z = (md / (Math.max(sd, floorSd, 1e-9) / Math.sqrt(n))) * Math.sqrt((n - 3) / (n - 1));
+  } else z = (O - E) / Math.sqrt(phi * E);
+  const pz = tail === 'low' ? normalCdf(z) : 1 - normalCdf(z);
+  const pp = useValue ? 0 : tail === 'low' ? poissonTailLE(O, E) : 1 - poissonTailLE(O - 1, E);
+  return { p: Math.min(1, Math.max(pz, pp)), obs: O, exp: E, cost, nWeeks: n };
+}
+/** The same test must hold on the window ending a week earlier too: one lucky or unlucky week never decides. */
+function persistentP(ctx: Ctx, campaignId: string, to: string, weeks: number, expectedPerCost: number, useValue: boolean, tail: 'low' | 'high') {
+  const now = dispersedTest(ctx, campaignId, to, weeks, expectedPerCost, useValue, tail), before = dispersedTest(ctx, campaignId, addDays(to, -7), weeks, expectedPerCost, useValue, tail);
+  return { ...now, p: Math.max(now.p, before.p) };
+}
 
 /** Broken: conversions are no longer being recorded. */
 export function trackingStopped(ctx: Ctx): CheckOut {
@@ -46,7 +83,9 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     const bFrom = addDays(zeroFrom, -56), bTo = addDays(zeroFrom, -1 - ctx.lagDays(c.id));
     const base = ctx.aggClient(c.id, bFrom, bTo);
     const rate = base.clicks > 0 ? base.conversions / base.clicks : 0;
-    const expected = clicksZero * rate * 0.5;
+    // only part of a day's results has arrived by now: 50% for yesterday, rising to 85% after three days (cautious, not account-specific)
+    const arrived = (d: string) => { const age = dayDiff(yesterday, d); return age <= 0 ? 0.5 : age === 1 ? 0.65 : age === 2 ? 0.75 : 0.85; };
+    const expected = sum(dates.filter((d) => d >= zeroFrom).map((d) => byDate.get(d)!.clicks * rate * arrived(d)));
     const pBase = Math.exp(-expected); out.tests++;
     // Route 2 — the website's own counter (GA4) as a second witness: it saw results in the silent days.
     const ga = (from: string, to: string) => sum(ctx.snap.ga4Daily.filter((g) => g.clientId === c.id && g.date >= from && g.date <= to).map((g) => g.keyEvents));
@@ -61,7 +100,7 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     const evidence = [
       tr('conversions', 0, 'count', 'daily rows, all campaigns', zeroFrom, yesterday, 'sum(conversions)'),
       tr('clicks', clicksZero, 'count', 'daily rows, all campaigns', zeroFrom, yesterday, 'sum(clicks)'),
-      tr('expected_conversions', expected, 'count', 'daily rows, all campaigns', bFrom, bTo, 'clicks in silent days × (conversions ÷ clicks in the 8 weeks before) × 0.5'),
+      tr('expected_conversions', expected, 'count', 'daily rows, all campaigns', bFrom, bTo, 'for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%)'),
       tr('site_key_events', ga4, 'count', 'GA4 daily rows (all traffic, not only ads)', zeroFrom, yesterday, 'sum(keyEvents)'),
     ];
     if (removed) evidence.unshift(tr('conversion_action_status', `${removed.name}: ${removed.status}`, 'text', 'conversion actions', ctx.snap.asOf, ctx.snap.asOf, 'name and status of the primary conversion action'));
@@ -153,13 +192,16 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     const spread = Math.max(1.4826 * mad(wClicks), Math.sqrt(mu * (1 + mu / 25)), 0.08 * mu, 1);
     const z = wClicks.length >= 4 ? (clicksNow - mu) / spread : 0; out.tests++;
     const savedDay = Math.max(0, spendNow - newBudget), share = spendNow > 0 ? savedDay / spendNow : 0;
-    const lag = ctx.lagDays(c.id), sFrom = addDays(y, -6 - lag), sTo = addDays(y, -lag), recent = ctx.agg(camp.id, sFrom, sTo);
+    const lag = ctx.lagDays(c.id), jumpFrom = raisedOnRecord ? change!.date : addDays(y, -13);
+    const sFrom = jumpFrom, sTo = addDays(y, -Math.min(lag, Math.max(0, dayDiff(y, jumpFrom) - 2))), recent = ctx.agg(camp.id, sFrom, sTo);
     const vpc = ctx.valuePerConv(c.id, recent);
     const ci = poissonInterval(recent.conversions, ctx.params.intervalLevel);
-    const net = (convRecent: number) => r2((savedDay - share * (convRecent / Math.max(1, recent.days)) * vpc) * M);
+    const spendRecent = recent.days ? recent.cost / recent.days : spendNow; // results are taken from the same days as the spend they belong to
+    const net = (convRecent: number) => r2((savedDay - share * (convRecent / Math.max(1, recent.days)) * (spendNow / Math.max(spendRecent, 1e-9)) * vpc) * M);
     const v = widen({ low: net(ci.high), mid: net(recent.conversions), high: net(ci.low) }, ctx.params.rangeWidth);
     // without a budget change on record, the jump must be large, far beyond chance, and the new budget must actually bind
-    const jumpOk = raisedOnRecord ? spendNow >= 1.3 * best.before : z >= ctx.params.spendJumpZ + 1 && best.now >= 1.5 * best.before && median(weeks) > 0;
+    const prevWeek = ctx.agg(camp.id, addDays(y, -13), addDays(y, -7), true).cost / 7; // a single busy week (a promotion) is not a broken budget
+    const jumpOk = raisedOnRecord ? spendNow >= 1.3 * best.before : prevWeek >= 1.3 * best.before && z >= ctx.params.spendJumpZ + 1 && best.now >= 1.5 * best.before && median(weeks) > 0;
     if (!jumpOk || savedDay <= 0 || newBudget >= spendNow) {
       out.refusals.push({ clientId: c.id, campaignId: camp.id, check: 'budget_overpace', reasonKey: 'over_plan_but_efficient', facts: { projected: r2(projected), plan: g.monthlyBudget } });
       continue;
@@ -202,8 +244,8 @@ export function budgetLimitedWinner(ctx: Ctx): CheckOut {
       continue;
     }
     // "beats the goal": chance of this many or more results if the campaign were exactly at the goal
-    const breakEvenConv = a.cost / vpc;
-    const p = 1 - poissonTailLE(a.conversions - 1, breakEvenConv); out.tests++;
+    const shop = g.kind === 'roas';
+    const p = persistentP(ctx, k.id, to, Math.max(8, Math.round(a.days / 7)), shop ? g.target : 1 / vpc, shop, 'high').p; out.tests++; // at least 8 weeks, so week-to-week variation can be seen
     const step = Math.min(ctx.params.budgetStepMax, a.lostIsBudget / (1 - a.lostIsBudget));
     const raised = k.dailyBudget * (1 + step), newBudget = k.dailyBudget < 20 ? Math.round(raised * 10) / 10 : Math.round(raised);
     if (newBudget <= k.dailyBudget) continue;
@@ -256,9 +298,9 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
     const cClicks = sum(clientTerms.map((t) => t.clicks)), cConv = sum(clientTerms.map((t) => t.conversions));
     if (cConv === 0) continue; // nothing to compare against (or tracking is down)
     const clientRate = cConv / cClicks;
-    // usual rate of the whole campaign (this term included, which keeps the comparison cautious), shrunk toward the client's rate
-    const p0 = shrinkRate(sum(terms.map((x) => x.conversions)), sum(terms.map((x) => x.clicks)), clientRate, 200);
+    // usual rate = the campaign's OTHER searches, shrunk toward the client's rate
     for (const t of terms) {
+      const rest = terms.filter((x) => x !== t), p0 = shrinkRate(sum(rest.map((x) => x.conversions)), sum(rest.map((x) => x.clicks)), clientRate, 200);
       out.tests++; // every term of the campaign is part of the family of comparisons
       if (t.conversions > 0 || t.clicks < 20) continue;
       if (BUYING.test(t.term)) { if (Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks) < ctx.params.termMaxP) out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'buying_intent', facts: { term: t.term, clicks: t.clicks } }); continue; }
@@ -279,7 +321,7 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
           tr('term_clicks', t.clicks, 'count', 'search terms, this campaign', t.from, t.to, 'sum(clicks) for this search term'),
           tr('term_cost', t.cost, 'eur', 'search terms, this campaign', t.from, t.to, 'sum(cost) for this search term'),
           tr('term_conversions', 0, 'count', 'search terms, this campaign', t.from, t.to, 'sum(conversions) for this search term'),
-          tr('usual_conversion_rate', p0, 'share', 'search terms, this campaign and client', t.from, t.to, '(conversions of the campaign + client rate × 200) ÷ (clicks of the campaign + 200)'),
+          tr('usual_conversion_rate', p0, 'share', 'search terms, this campaign and client', t.from, t.to, '(conversions of the campaign\'s other searches + client rate × 200) ÷ (their clicks + 200)'),
         ],
         strength: p < 0.001 ? 'strong' : 'moderate', pValue: p, action: { type: 'add_negative', campaignId: campId, term: t.term },
         value: v, valueReasonKey: null, effortMin: 3, readOn: readOn(ctx, clientId), method: 'pre_post_with_control', restartsLearning: false, gateOk: v.low > 0, maxP: ctx.params.termMaxP,
@@ -305,7 +347,9 @@ export function campaignOverTarget(ctx: Ctx): CheckOut {
       if (point > ctx.params.overTargetFactor) out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'too_few_conversions', facts: { conversions: a.conversions, need: ctx.params.minConvCompare } });
       continue;
     }
-    const p = poissonTailLE(a.conversions, allowed); out.tests++;
+    const shop = g.kind === 'roas';
+    const p = persistentP(ctx, k.id, to, Math.round(a.days / 7), shop ? g.target / ctx.params.overTargetFactor : 1 / (vpc * ctx.params.overTargetFactor), shop, 'low').p; out.tests++;
+    void allowed;
     if (k.learning) { if (point > ctx.params.overTargetFactor) out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'learning', facts: {} }); continue; }
     const ci = poissonInterval(a.conversions, ctx.params.intervalLevel);
     // A campaign picked for looking bad is partly unlucky (regression to the mean): add back the shrinkage toward the client's rate.
@@ -342,7 +386,7 @@ export function campaignOverTarget(ctx: Ctx): CheckOut {
     };
     const significant = p < ctx.params.maxP;
     if (significant && k.role === 'brand') { out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'brand_needs_lead', facts: { timesOver: r2(point) } }); continue; }
-    if (significant && a.conversions < ctx.params.minConvForTarget) { out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'too_few_for_target', facts: { conversions: a.conversions, need: ctx.params.minConvForTarget, timesOver: r2(point) } }); continue; }
+    if (significant && shouldHave < ctx.params.minConvForTarget) { out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'too_few_for_target', facts: { conversions: a.conversions, need: ctx.params.minConvForTarget, timesOver: r2(point) } }); continue; }
     out.candidates.push(cand);
     if (p >= ctx.params.maxP && point > ctx.params.overTargetFactor) {
       out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'within_noise', facts: { conversions: a.conversions, shouldHave: r2(shouldHave), days: a.days } });
