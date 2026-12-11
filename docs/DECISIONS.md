@@ -278,3 +278,18 @@ Consequences decided here:
   until the owner runs the probe on the Mac; nothing is reported as working before that.
 Rejected: attaching the Mac to this session (faster debugging, but real data would be visible
 to the session); pasting exports into the chat (client data in a transcript).
+
+## D27 — Round-9 PPC findings: where the month ends after the step; the second witness is a level (2026-12-11)
+A fresh senior reviewer signed 32 of 37 (86.5%, below the 90% target). All five refusals were on
+overspend and "no results counted" cards. Decided:
+- The saving of a budget step assumes the campaign returns to what it spent before the jump (a
+  budget is a ceiling, not a forecast). The card states where the month ends after the step, how
+  much is still over, and the daily amount that would land on the agreed budget; "too late" is
+  said only when the agreed budget is already spent.
+- The website counter is compared with what the ads alone should have brought. Below that level
+  the card says counting is broken AND the site may have a problem, and starts with a site test.
+- One wording on every card about budgets during a counting outage: do not judge or raise;
+  returning to the agreed amount is allowed. The overspend card recognises a silent week from
+  the data, not only from an open outage card.
+Rejected: proposing the deeper cut that would land on plan (it can switch a campaign off; that
+is the lead's decision and is offered as a number, not as the step).

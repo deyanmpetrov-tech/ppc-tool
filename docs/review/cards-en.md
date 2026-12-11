@@ -9,7 +9,7 @@ Expected gain: about €122 a month (most likely between €0 and €584)
 - In that time it spent €1,579 and brought 9 orders: €3.34 of sales for every €1. The goal is €7.27.
 - To meet the goal, that much money should have brought about 21 orders. A gap this large over this long is too unlikely to be bad luck.
 - We move one step at a time: the price we ask Google to aim for is 15% better than today's, not the full goal. Asking for the full goal at once would make Google stop showing the ads.
-- Today every €1 brings €3.34 of sales. The next step is €3.93 for every €1. Google Ads wants this written as a percentage: €3.93 for every €1 is 393%.
+- Over these 56 days every €1 brought €3.34 of sales. The next step is €3.93 for every €1. Google Ads wants this written as a percentage: €3.93 for every €1 is 393%.
 
 **Check first**
 - Open the campaign's search terms ("Campaigns" → "Insights and reports" → "Search terms", filtered to "Competitors 3"). If most of the money goes to searches the client does not sell, tell the account lead instead of continuing: the problem is the searches, not the price.
@@ -58,7 +58,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 **[Broken — fix first] Synthetic Services 2 · Brand 1**
 (title in the list: "Brand 1" is not shown: ad rejected)
 ## Google rejected an ad and the campaign "Brand 1" has stopped being shown.
-No money estimate. It was bringing about 23 enquiries a month that are now lost.
+No money estimate. It was bringing about 23 enquiries a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -72,7 +72,7 @@ No money estimate. It was bringing about 23 enquiries a month that are now lost.
 2. In the left menu click "Campaigns", then "Ads".
 3. In the table find the ad of the campaign "Brand 1" whose "Status" column says "Disapproved".
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
-5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. Whether or not it opens for you, send the message below to the person who looks after the website — Google's checker may be blocked even when the page opens for people. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
+5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
 7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
@@ -129,7 +129,7 @@ No money estimate: everything else we measure depends on this.
 4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", ask the account lead whether it was removed on purpose (it may have been replaced by a new one). Only if the lead says it should count: tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
 6. If the status says anything else that you do not recognise, or the row looks normal, change nothing: copy the exact words and send them to the account lead. (Two causes only the lead can check: the row was changed from "Primary" to "Secondary", or it was taken out of the campaign's goals.)
-7. Do not change budgets or ads while the counting is broken.
+7. While the counting is broken: do not judge performance, do not change ads and do not raise budgets. Bringing a budget back to the agreed amount is still allowed.
 
 **What you should see afterwards** Within a day the "Status" of "Purchase" shows no warning and today's "Conversions" figure is above zero.
 
@@ -174,6 +174,7 @@ About €306 over the agreed budget this month if nothing changes.
 - "Generic 2" now spends about €17 a day. Before, it spent about €5.28 a day.
 - On 30 September someone changed its daily budget from €10 to €40.
 - We cannot yet tell whether the extra money brings enough results — there are too few to judge. Going over the agreed budget is a fact either way.
+- After this step the month should end at about €294 (30 days left; this assumes the campaign goes back to what it spent before, and the others keep their pace). That is within the agreed budget.
 - The month-end figure is a projection from only 2 days at the new pace. It will move; the budget change itself is certain.
 
 **Check first**
@@ -221,7 +222,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 **[Opportunity] Synthetic Services 19 · Competitors 3**
 (title in the list: Search "category wiki": 1,727 clicks, no enquiries)
 ## People who searched "category wiki" clicked 1,727 times and cost €3,006 in 68 days. None of them sent an enquiry.
-Expected gain: up to about €1,324 a month (most likely between €1,251 and €1,398)
+Expected gain: up to about €1,324 a month
 
 **Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
 - In this campaign about 6.2 of every 100 clicks become enquiries. So 1,727 clicks would normally bring about 106 enquiries.
@@ -229,6 +230,7 @@ Expected gain: up to about €1,324 a month (most likely between €1,251 and �
 
 **Check first**
 - If the search contains the client's name or the name of one of their products, stop: do not block it, and tell the account lead. Blocking it would hide the client from people looking for them by name.
+- In the search terms report, look at all campaigns of this account, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
 - Read the search itself: "category wiki". If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
 
 **What to do — step by step** (Takes about 3 minutes. Menu names are written as Google Ads shows them in English.)
@@ -248,7 +250,7 @@ _Behind the link "More: how to say it to the client, what changes, how to undo, 
 **How to say it to the client**
 > In 68 days, 1,727 people who searched for "category wiki" clicked your ad and none of them sent an enquiry, so we will stop showing the ad for that search.
 
-**What will change** The ad is no longer shown to people who type exactly "category wiki". The money it used goes to other searches in the campaign; how much of it turns into enquiries depends on them, which is why the gain is given as "up to". Close variants of the search (a typo, a plural) are not blocked.
+**What will change** The ad is no longer shown to people who type exactly "category wiki". The money it used goes to other searches in the campaign; how much of it turns into enquiries depends on them, which is why the gain is given as "up to". Longer searches that contain these words are not blocked.
 **What stays the same** Every other search still shows the ads, including longer searches that contain these words. Budgets are not touched.
 **If nothing is done** We keep paying for clicks that have never brought a result.
 

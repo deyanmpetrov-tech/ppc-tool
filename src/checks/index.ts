@@ -112,7 +112,7 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     if (removed || statFire) {
       out.candidates.push({
         id: `tracking_stopped:${c.id}`, kind: 'tracking_stopped', cls: 'broken', clientId: c.id, campaignId: null, term: null,
-        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, veryLong: zeroDays >= 14 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
+        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, siteBelow: hasGa4 && ga4 > 0 && ga4 < expected ? 1 : 0, veryLong: zeroDays >= 14 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
         evidence, strength: removed ? 'fact' : 'strong', pValue: removed ? null : Math.min(pBase, pGa),
         action: { type: 'fix_tracking', clientId: c.id }, value: null, valueReasonKey: 'value_unknown_tracking',
         effortMin: 30, readOn: addDays(ctx.snap.asOf, 3), method: 'fact_restored', restartsLearning: false, gateOk: true,
@@ -197,7 +197,10 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     const clicksNow = ctx.agg(camp.id, addDays(y, -6), y, true).clicks, mu = wClicks.length ? sum(wClicks) / wClicks.length : 0;
     const spread = Math.max(1.4826 * mad(wClicks), Math.sqrt(mu * (1 + mu / 25)), 0.08 * mu, 1);
     const z = wClicks.length >= 4 ? (clicksNow - mu) / spread : 0; out.tests++;
-    const savedDay = Math.max(0, spendNow - newBudget), share = spendNow > 0 ? savedDay / spendNow : 0;
+    // After the step the campaign is expected to spend what it spent before the jump, or the new budget if that is lower:
+    // a budget is a ceiling, not a forecast (it spent less than this same ceiling before).
+    const afterDay = Math.min(newBudget, best.before > 0 ? best.before : newBudget);
+    const savedDay = Math.max(0, spendNow - afterDay), share = spendNow > 0 ? savedDay / spendNow : 0;
     const lag = ctx.lagDays(c.id), jumpFrom = raisedOnRecord ? change!.date : addDays(y, -13);
     const sFrom = jumpFrom, sTo = addDays(y, -Math.min(lag, Math.max(0, dayDiff(y, jumpFrom) - 2))), recent = ctx.agg(camp.id, sFrom, sTo);
     const vpc = ctx.valuePerConv(c.id, recent);
@@ -212,13 +215,23 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
       out.refusals.push({ clientId: c.id, campaignId: camp.id, check: 'budget_overpace', reasonKey: 'over_plan_but_efficient', facts: { projected: r2(projected), plan: g.monthlyBudget } });
       continue;
     }
-    const earning = !(vpc > 0) || v.low <= 0;
+    const spentSoFar = first ? 0 : mtd.cost, othersDay = Math.max(0, run.cost / 7 - best.now);
+    const wk = ctx.aggClient(c.id, addDays(y, -6), y, true), earlier = ctx.aggClient(c.id, addDays(y, -62), addDays(y, -7), true);
+    const silentWeek = wk.conversions === 0 && wk.clicks >= 20 && earlier.conversions > 0;
+    const earning = !(vpc > 0) || v.low <= 0 || silentWeek;
     out.candidates.push({
       id: `budget_overpace:${camp.id}`, kind: 'budget_overpace', cls: 'broken', clientId: c.id, campaignId: camp.id, term: null,
       facts: { projected: r2(projectedNow), plan: g.monthlyBudget, overBy: r2(projectedNow - g.monthlyBudget), overPct: Math.round((projectedNow / g.monthlyBudget - 1) * 100), daysSinceChange: raisedOnRecord ? dayDiff(y, change!.date) + 1 : 0, spendNow: r2(spendNow), spendBefore: r2(best.before),
         budgetNow: camp.dailyBudget, budgetNew: newBudget, changedOn: raisedOnRecord ? change!.date : '', budgetOld: raisedOnRecord ? Number(change!.oldValue) : 0, mayBeEarning: earning ? 1 : 0,
         // late in the month the overspend can no longer be won back: the card then says so and the step protects next month
-        daysLeft: remaining, canStillSave: r2(Math.min(projectedNow - g.monthlyBudget, savedDay * remaining)), tooLate: savedDay * remaining < 0.25 * (projectedNow - g.monthlyBudget) ? 1 : 0 },
+        daysLeft: remaining, canStillSave: r2(Math.min(projectedNow - g.monthlyBudget, savedDay * remaining)),
+        // where the month ends AFTER the step, and what daily spend of this campaign would land exactly on the agreed budget
+        monthAfter: r2(spentSoFar + (othersDay + afterDay) * remaining), stillOver: r2(Math.max(0, spentSoFar + (othersDay + afterDay) * remaining - g.monthlyBudget)),
+        landPerDay: r2(Math.max(0, (g.monthlyBudget - spentSoFar - othersDay * remaining) / remaining)), spentSoFar: r2(spentSoFar),
+        // "too late" is said only when it is true: the agreed budget is already spent
+        tooLate: spentSoFar >= g.monthlyBudget ? 1 : 0,
+        // no result counted for the whole client in the last week although earlier weeks had some: results cannot be read at all
+        ...(silentWeek ? { countingBroken: 1 } : {}) },
       evidence: [
         tr('month_projected_spend', projectedNow, 'eur', 'daily rows, all campaigns', first ? addDays(y, -6) : monthStart(ctx.snap.asOf), y, raisedOnRecord ? 'spend so far this month + (daily spend of the other campaigns + this campaign\'s daily spend since its budget change) × days left' : 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
         tr('month_plan', g.monthlyBudget, 'eur', 'media plan', monthStart(ctx.snap.asOf), monthStart(ctx.snap.asOf), 'monthly budget in the plan'),
