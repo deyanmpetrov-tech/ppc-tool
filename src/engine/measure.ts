@@ -6,16 +6,16 @@
  */
 import { addDays, dayDiff, type Snapshot, type Goal } from '../schema/index';
 import { rng } from '../stats/rng';
-import { quantile } from '../stats/core';
-import { buildContext } from './context';
+import { quantile, shrinkRate } from '../stats/core';
+import { buildContext, type Masks } from './context';
 import type { Params } from './params';
 import { reduce, type LogEvent, type Outcome } from './desk';
 
 const M = 30.4;
 function hash(s: string): number { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 
-export function measureDue(snap: Snapshot, goals: Goal[], log: LogEvent[], params: Params): LogEvent[] {
-  const ctx = buildContext(snap, goals, params), out: LogEvent[] = [];
+export function measureDue(snap: Snapshot, goals: Goal[], log: LogEvent[], params: Params, masks: Masks = {}): LogEvent[] {
+  const ctx = buildContext(snap, goals, params, masks), out: LogEvent[] = [];
   for (const it of reduce(log).values()) {
     if (it.status !== 'change_seen' || !it.changeDate) continue;
     const p = it.proposal, lag = ctx.lagDays(p.clientId);
@@ -28,12 +28,13 @@ export function measureDue(snap: Snapshot, goals: Goal[], log: LogEvent[], param
       out.push({ type: 'measured', id: it.id, date: snap.asOf, outcome: { kind: ok ? 'restored' : 'not_restored', low: null, mid: null, high: null, method: 'fact_restored', final: true, postFrom: from, postTo: to } });
       continue;
     }
-    const postFrom = it.changeDate, postTo = addDays(postFrom, params.postDays - 1);
+    // after a change that restarts automated bidding's learning, the first week is not a fair picture
+    const postFrom = p.restartsLearning ? addDays(it.changeDate, 7) : it.changeDate, postTo = addDays(postFrom, params.postDays - 1);
     if (dayDiff(snap.asOf, postTo) < lag + 1 || !p.campaignId) continue; // wait until late conversions have arrived
     // the "before" window never reaches back past an earlier change to the same campaign
-    const preTo = addDays(postFrom, -1); let preFrom = addDays(preTo, -params.windowDays + 1);
-    const earlier = snap.changes.filter((c) => c.campaignId === p.campaignId && c.date < postFrom && c.date > preFrom).map((c) => c.date).sort().pop();
-    const jumped = typeof p.facts.changedOn === 'string' && p.facts.changedOn > preFrom && p.facts.changedOn < postFrom ? p.facts.changedOn : null;
+    const preTo = addDays(it.changeDate, -1); let preFrom = addDays(preTo, -params.windowDays + 1);
+    const earlier = snap.changes.filter((c) => c.campaignId === p.campaignId && c.date < it.changeDate! && c.date > preFrom).map((c) => c.date).sort().pop();
+    const jumped = typeof p.facts.changedOn === 'string' && p.facts.changedOn > preFrom && p.facts.changedOn < it.changeDate ? p.facts.changedOn : null;
     const cut = [earlier, jumped].filter((x): x is string => !!x).sort().pop();
     if (cut) preFrom = cut;
     if (dayDiff(preTo, preFrom) < 6 && p.kind === 'budget_overpace') preFrom = addDays(preTo, -6);
@@ -46,11 +47,17 @@ export function measureDue(snap: Snapshot, goals: Goal[], log: LogEvent[], param
     type Day = { cost: number; conv: number; ctl: number };
     const dayRows = (from: string, to: string): Day[] => {
       const m = new Map<string, Day>();
-      for (const r of ctx.rowsByCampaign.get(p.campaignId!) ?? []) if (r.date >= from && r.date <= to) m.set(r.date, { cost: r.cost, conv: r.conversions, ctl: 0 });
+      for (const r of ctx.rowsByCampaign.get(p.campaignId!) ?? []) if (r.date >= from && r.date <= to && !ctx.masked(p.clientId, r.date)) m.set(r.date, { cost: r.cost, conv: r.conversions, ctl: 0 });
       for (const k of others) for (const r of ctx.rowsByCampaign.get(k.id) ?? []) { const d = m.get(r.date); if (d) d.ctl += r.clicks; }
       return [...m.values()];
     };
-    const preDays = dayRows(preFrom, preTo), postDays = dayRows(postFrom, postTo);
+    const preRaw = dayRows(preFrom, preTo), postDays = dayRows(postFrom, postTo);
+    if (preRaw.length < 7 || postDays.length < 7) continue;
+    // Regression to the mean: the campaign was picked because its "before" looked extreme. Pull the before-rate
+    // toward the client's usual rate (Barnett et al. 2005), so luck in the selection window is not read as effect.
+    const cl = ctx.aggClient(p.clientId, preFrom, preTo), clientRate = cl.clicks > 0 ? cl.conversions / cl.clicks : 0;
+    const shrinkF = pre.conversions > 0 && pre.clicks > 0 ? (shrinkRate(pre.conversions, pre.clicks, clientRate, params.shrinkClicks) * pre.clicks) / pre.conversions : 1;
+    const preDays = p.kind === 'wasted_search_term' || p.kind === 'budget_overpace' ? preRaw : preRaw.map((d) => ({ ...d, conv: d.conv * shrinkF }));
     const useControl = others.length > 0 && preDays.reduce((s, d) => s + d.ctl, 0) / preDays.length >= 5;
     const control = useControl ? `${others.length} other campaign(s) of this client` : 'none';
     const estimate = (a: Day[], b: Day[]): [number, number, number] => {
@@ -63,15 +70,14 @@ export function measureDue(snap: Snapshot, goals: Goal[], log: LogEvent[], param
     // bootstrap over days (keeps cost, conversions and control together) plus Poisson noise on small counts
     const r = rng(hash(it.id + postFrom)), draws: [number, number, number][] = [];
     const resample = (xs: Day[]): Day[] => xs.map(() => xs[r.int(xs.length)]!);
-    const smooth = (xs: Day[]): Day[] => { const total = xs.reduce((s, d) => s + d.conv, 0); const f = total > 0 ? r.gamma(total + 0.5) / total : 1; return xs.map((d) => ({ ...d, conv: d.conv * f })); };
+    const smooth = (xs: Day[]): Day[] => { const total = xs.reduce((s, d) => s + d.conv, 0); if (total <= 0) { const extra = r.gamma(0.5) / xs.length; return xs.map((d) => ({ ...d, conv: extra })); } const f = r.gamma(total + 0.5) / total; return xs.map((d) => ({ ...d, conv: d.conv * f })); };
     for (let i = 0; i < 2000; i++) draws.push(estimate(smooth(resample(preDays)), smooth(resample(postDays))));
     const al = (1 - params.intervalLevel) / 2, r2 = (x: number) => Math.round(x * 100) / 100;
     const point = estimate(preDays, postDays);
     const band = (i: 0 | 1 | 2): [number, number, number] => [r2(quantile(draws.map((d) => d[i]), al)), r2(point[i]), r2(quantile(draws.map((d) => d[i]), 1 - al))];
     const net = band(0), cost = band(1), conv = band(2);
-    const grow = p.kind === 'budget_limited_winner';
-    const verdict = net[2] < 0 || (grow ? conv[2] < 0 : cost[0] > 0) ? 'contradicted'
-      : (grow ? conv[0] > 0 : cost[2] < 0) ? 'confirmed' : 'inconclusive';
+    // "Worked" means value went up, not merely that spend went down.
+    const verdict = net[0] > 0 ? 'confirmed' : net[2] < 0 ? 'contradicted' : 'inconclusive';
     out.push({ type: 'measured', id: it.id, date: snap.asOf, outcome: { kind: 'effect', low: net[0], mid: net[1], high: net[2], cost, conversions: conv, verdict,
       method: 'pre_post_with_control', final: dayDiff(snap.asOf, postTo) >= 30, preFrom, preTo, postFrom, postTo, control } });
   }

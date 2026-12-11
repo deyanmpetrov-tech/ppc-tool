@@ -104,6 +104,8 @@ export function detectChanges(snap: Snapshot, log: LogEvent[]): LogEvent[] {
       const up = a.dailyBudget > Number(it.proposal.facts.budgetNow ?? 0);
       const ch = snap.changes.find((c) => c.resource === 'campaign_budget' && c.campaignId === a.campaignId && c.date >= since && (Number(c.newValue) > Number(c.oldValue)) === up);
       seen = ch?.date ?? null;
+    } else if (a.type === 'set_target') {
+      seen = snap.changes.find((c) => c.resource === 'bid_target' && c.campaignId === a.campaignId && c.date >= since)?.date ?? null;
     } else if (a.type === 'add_negative') {
       seen = snap.changes.find((c) => c.resource === 'negative_keyword' && c.campaignId === a.campaignId && c.date >= since && c.newValue === a.term)?.date ?? null;
     } else if (a.type === 'fix_ads') {
@@ -113,6 +115,22 @@ export function detectChanges(snap: Snapshot, log: LogEvent[]): LogEvent[] {
       seen = snap.changes.find((c) => c.resource === 'conversion_action' && c.clientId === a.clientId && c.date >= since && c.newValue === 'enabled')?.date ?? null;
     }
     if (seen) out.push({ type: 'change_seen', id: it.id, date: snap.asOf, changeDate: seen });
+  }
+  return out;
+}
+
+/** Days on which a client's results were not being counted (from tracking items in the log); performance is not judged on them. */
+export function outageMasks(log: LogEvent[], asOf: string): Record<string, [string, string][]> {
+  const out: Record<string, [string, string][]> = {};
+  for (const e of log) if (e.type === 'shown' && e.proposal.kind === 'tracking_stopped') {
+    const from = String(e.proposal.facts.zeroFrom ?? e.date);
+    (out[e.proposal.clientId] ??= []).push([from, asOf]);
+  }
+  // close each range at the date the fix was seen
+  const items = reduce(log);
+  for (const it of items.values()) if (it.proposal.kind === 'tracking_stopped' && it.changeDate) {
+    const ranges = out[it.proposal.clientId] ?? [];
+    for (const r of ranges) if (r[0] <= it.changeDate && it.firstShown <= it.changeDate) r[1] = it.changeDate;
   }
   return out;
 }

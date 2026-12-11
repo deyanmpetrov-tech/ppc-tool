@@ -5,7 +5,7 @@
  */
 import { World, BROKEN, type WorldConfig, type Action, type PlantedCase } from './world';
 import { runEngine } from '../engine/run';
-import { planDay, detectChanges, reduce, type LogEvent } from '../engine/desk';
+import { planDay, detectChanges, reduce, outageMasks, type LogEvent } from '../engine/desk';
 import { measureDue } from '../engine/measure';
 import { defaultParams, type Params } from '../engine/params';
 import type { Proposal } from '../engine/types';
@@ -44,8 +44,9 @@ export function replay(opt: ReplayOptions): ReplayResult {
     const snap = world.snapshot(d);
     const t0 = performance.now();
     log = log.concat(detectChanges(snap, log));
-    log = log.concat(measureDue(snap, goals, log, params));
-    const res = runEngine(snap, goals, params);
+    const masks = outageMasks(log, snap.asOf);
+    log = log.concat(measureDue(snap, goals, log, params, masks));
+    const res = runEngine(snap, goals, params, masks);
     const plan = planDay(res, log, params); ms += performance.now() - t0;
     const before = reduce(log);
     log = log.concat(plan.events);

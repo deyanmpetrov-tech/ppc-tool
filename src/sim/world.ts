@@ -24,12 +24,15 @@ export type Action =
   | { type: 'fix_tracking'; clientId: string }
   | { type: 'fix_ads'; campaignId: string }
   | { type: 'set_budget'; campaignId: string; dailyBudget: number }
-  | { type: 'add_negative'; campaignId: string; term: string };
+  | { type: 'add_negative'; campaignId: string; term: string }
+  | { type: 'set_target'; campaignId: string; target: number };
 
 interface TermSim { term: string; share: number; cvrMult: number; negative: boolean }
 interface CampSim {
   camp: Campaign; demand: number; ctr: number; cpc: number; cvr: number; aov: number;
   terms: TermSim[]; adsDisapproved: boolean; servedFactorWhenDisapproved: number;
+  /** effect of a bid target: bids and volume scale by this factor */
+  targetMult: number; learningUntil: number;
 }
 interface ClientSim {
   client: Client; goal: Goal; size: 'small' | 'mid' | 'large'; camps: CampSim[];
@@ -60,12 +63,14 @@ export interface WorldConfig {
   /** earliest and latest day index on which a case may start */
   caseWindow: [number, number];
   casesPerAccount: number;
+  /** week-to-week variation of the conversion rate (coefficient of variation); real accounts are not constant */
+  cvrWeeklyCv: number;
   /** restrict planted cases to these kinds (default: all) */
   kinds?: CaseKind[];
   /** force every account to one size (default: mixed) */
   size?: 'small' | 'mid' | 'large';
 }
-export const DEFAULT_CONFIG: WorldConfig = { seed: 1, startDate: '2026-06-01', accounts: 20, quietShare: 0.3, caseWindow: [70, 150], casesPerAccount: 2 };
+export const DEFAULT_CONFIG: WorldConfig = { seed: 1, startDate: '2026-06-01', accounts: 20, quietShare: 0.3, caseWindow: [70, 150], casesPerAccount: 2, cvrWeeklyCv: 0.15 };
 
 export class World {
   readonly cfg: WorldConfig;
@@ -114,8 +119,8 @@ export class World {
         const mm = terms.reduce((a, t) => a + t.share * t.cvrMult, 0); terms.forEach((t) => (t.cvrMult /= mm));
         camps.push({
           camp: { id: `${id}-k${k + 1}`, clientId: id, name: `${['Brand', 'Generic', 'Competitors', 'Remarketing'][k % 4]} ${k + 1}`, channel: 'search', status: 'enabled',
-            dailyBudget: Math.ceil(dailySpend * 1.6), bidStrategy: 'max_conversions', learning: false },
-          demand: clicksPerDay / ctr, ctr, cpc: cCpc, cvr: cCvr, aov, terms, adsDisapproved: false, servedFactorWhenDisapproved: 0,
+            dailyBudget: Math.ceil(dailySpend * 1.6), bidStrategy: 'max_conversions', learning: false, bidTarget: null },
+          demand: clicksPerDay / ctr, ctr, cpc: cCpc, cvr: cCvr, aov, terms, adsDisapproved: false, servedFactorWhenDisapproved: 0, targetMult: 1, learningUntil: -1,
         });
       }
       this.clients.push({ client, goal, size, camps, trackingBroken: false, trackingBrokenSince: -1, lagCum: LAG[vertical], sessionsPerClick: 1.2 + r.next() * 0.6 });
@@ -171,7 +176,7 @@ export class World {
       }
       case 'campaign_over_target': camp.cvr *= 0.42; break;
       case 'tracking_stopped': cs.trackingBroken = true; cs.trackingBrokenSince = pc.startDay; pc.silent = r.next() < 0.5; if (!pc.silent) this.changes.push({ date: this.dateOf(pc.startDay), clientId: cs.client.id, campaignId: null, resource: 'conversion_action', oldValue: 'enabled', newValue: 'removed' }); break;
-      case 'ads_disapproved': camp.adsDisapproved = true; break;
+      case 'ads_disapproved': camp.adsDisapproved = true; camp.servedFactorWhenDisapproved = r.next() < 0.5 ? 0 : 0.4; break; // sometimes only some of the ads are rejected
       case 'budget_overpace': {
         const old = camp.camp.dailyBudget; camp.demand *= 2.6; camp.cvr *= 0.6; camp.camp.dailyBudget = Math.round(old * 4);
         this.changes.push({ date: this.dateOf(pc.startDay), clientId: cs.client.id, campaignId: camp.camp.id, resource: 'campaign_budget', oldValue: String(old), newValue: String(camp.camp.dailyBudget) });
@@ -200,21 +205,24 @@ export class World {
         const r = this.root.fork(`${c.camp.id}:${t}`);
         const noise = r.gamma(25) / 25;
         const blind = cs.trackingBroken && t - cs.trackingBrokenSince > 5 ? 0.8 : 1; // automated bidding without conversion data
+        const wk = this.root.fork(`${c.camp.id}:w${Math.floor(t / 7)}`), sh = this.cfg.cvrWeeklyCv > 0 ? 1 / (this.cfg.cvrWeeklyCv * this.cfg.cvrWeeklyCv) : 0;
+        const weekCvr = sh > 0 ? wk.gamma(sh) / sh : 1; // this week's conversion rate relative to the long-run rate
+        const cpcNow = c.cpc * c.targetMult;
         const serve = c.camp.status === 'paused' ? 0 : c.adsDisapproved ? c.servedFactorWhenDisapproved : 1;
         const negShare = c.terms.filter((x) => x.negative).reduce((a, x) => a + x.share, 0);
-        const wantClicks = c.demand * WEEKDAY[weekday(date)]! * noise * c.ctr * serve * (1 - negShare);
-        const wantCost = wantClicks * c.cpc;
+        const wantClicks = c.demand * c.targetMult * WEEKDAY[weekday(date)]! * noise * c.ctr * serve * (1 - negShare);
+        const wantCost = wantClicks * cpcNow;
         const f = wantCost > c.camp.dailyBudget && wantCost > 0 ? c.camp.dailyBudget / wantCost : 1;
         const expClicks = wantClicks * f;
         const clicks = r.poisson(expClicks);
-        const cost = round2(clicks * c.cpc * (0.95 + r.next() * 0.1));
+        const cost = round2(clicks * cpcNow * (0.95 + r.next() * 0.1));
         const live = c.terms.filter((x) => !x.negative); const liveShare = live.reduce((a, x) => a + x.share, 0) || 1;
         const terms = new Map<string, [number, number, number]>();
         let conv = 0, left = clicks, leftShare = liveShare, expConv = 0;
         for (const tm of live) {
           const k = leftShare > 0 ? r.binomial(left, Math.min(1, tm.share / leftShare)) : 0;
           left -= k; leftShare -= tm.share;
-          const cv = r.binomial(k, Math.min(1, c.cvr * blind * tm.cvrMult));
+          const cv = r.binomial(k, Math.min(1, c.cvr * blind * weekCvr * tm.cvrMult));
           conv += cv; expConv += expClicks * (tm.share / liveShare) * c.cvr * blind * tm.cvrMult;
           if (k > 0) terms.set(tm.term, [k, round2(k * (clicks ? cost / clicks : 0)), cv]);
         }
@@ -227,7 +235,7 @@ export class World {
         const expValue = cs.client.vertical === 'leadgen' ? expConv * this.valuePerConv(cs) : expConv * c.aov * this.marginRate(cs);
         this.days.get(c.camp.id)!.push({
           impressions: Math.round(clicks / c.ctr), clicks, cost, lostIsBudget: round2(1 - f), convByLag, valueByLag, terms,
-          expNet: expValue - expClicks * c.cpc,
+          expNet: expValue - expClicks * cpcNow,
         });
         clicksAll += clicks; convAll += conv;
       }
@@ -251,6 +259,12 @@ export class World {
     if (action.type === 'fix_ads') {
       c.adsDisapproved = false;
       this.changes.push({ date, clientId: cs.client.id, campaignId: c.camp.id, resource: 'ad', oldValue: 'disapproved', newValue: 'approved' });
+    } else if (action.type === 'set_target') {
+      // A bid target at the goal makes automated bidding pay less per click and skip the worst auctions.
+      const trueCpa = c.cpc / c.cvr, goal = cs.goal;
+      const r = goal.kind === 'cpa' ? action.target / trueCpa : (c.aov / trueCpa) / action.target;
+      this.changes.push({ date, clientId: cs.client.id, campaignId: c.camp.id, resource: 'bid_target', oldValue: String(c.camp.bidTarget ?? ''), newValue: String(action.target) });
+      c.targetMult = Math.min(1, Math.max(0.1, r)); c.camp.bidTarget = action.target; c.camp.bidStrategy = goal.kind === 'cpa' ? 'target_cpa' : 'target_roas'; c.learningUntil = this.day + 7;
     } else if (action.type === 'set_budget') {
       this.changes.push({ date, clientId: cs.client.id, campaignId: c.camp.id, resource: 'campaign_budget', oldValue: String(c.camp.dailyBudget), newValue: String(action.dailyBudget) });
       c.camp.dailyBudget = action.dailyBudget;
@@ -285,9 +299,9 @@ export class World {
     for (const cs of this.clients) {
       const broken = this.trackingBrokenRange(cs);
       conversionActions.push({ id: `${cs.client.id}-conv`, clientId: cs.client.id, name: cs.client.vertical === 'leadgen' ? 'Lead form sent' : 'Purchase', status: broken && !this.cases.find((p) => p.kind === 'tracking_stopped' && p.clientId === cs.client.id)!.silent && asOfDay > broken[0] && asOfDay <= broken[1] ? 'removed' : 'enabled', primary: true });
-      const termFrom = Math.max(first, asOfDay - 56 - cs.lagCum.length), termTo = Math.max(termFrom, asOfDay - cs.lagCum.length);
+      const termFrom = Math.max(first, asOfDay - 84 - cs.lagCum.length), termTo = Math.max(termFrom, asOfDay - cs.lagCum.length);
       for (const c of cs.camps) {
-        campaigns.push({ ...c.camp });
+        campaigns.push({ ...c.camp, learning: asOfDay <= c.learningUntil });
         ads.push({ id: `${c.camp.id}-ad1`, clientId: cs.client.id, campaignId: c.camp.id, approval: c.adsDisapproved ? 'disapproved' : 'approved', topic: c.adsDisapproved ? 'Destination not working' : null });
         const recs = this.days.get(c.camp.id)!;
         const agg = new Map<string, [number, number, number]>();

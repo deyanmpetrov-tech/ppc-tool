@@ -5,18 +5,19 @@
 import { Snapshot, Goal, addDays, daysInMonth } from '../schema/index';
 import { benjaminiHochberg, cpaInterval } from '../stats/core';
 import { ALL_CHECKS } from '../checks/index';
-import { buildContext, monthStart } from './context';
+import { buildContext, monthStart, type Masks } from './context';
 import { PARAMS_VERSION, type Params } from './params';
 import type { EngineResult, Proposal, Refusal, ClientSummary } from './types';
 
-export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params): EngineResult {
+export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params, masks: Masks = {}): EngineResult {
   const snap = Snapshot.parse(snapshotIn);
   const goals = Goal.array().parse(goalsIn);
-  const ctx = buildContext(snap, goals, params);
+  const ctx = buildContext(snap, goals, params, masks);
   const refusals: Refusal[] = []; let tests = 0; const raw: Proposal[] = [];
   for (const s of snap.sources) if (!s.ok) refusals.push({ clientId: s.clientId, campaignId: null, check: 'source', reasonKey: 'source_failed', facts: { source: s.source, note: s.note } });
   for (const c of snap.clients) if (!ctx.goals.get(c.id)) refusals.push({ clientId: c.id, campaignId: null, check: 'goal', reasonKey: 'no_goal', facts: {} });
-  for (const check of ALL_CHECKS) { const o = check(ctx); raw.push(...o.candidates); refusals.push(...o.refusals); tests += o.tests; }
+  const family = new Map<string, number>();
+  for (const check of ALL_CHECKS) { const o = check(ctx); raw.push(...o.candidates); refusals.push(...o.refusals); tests += o.tests; for (const c of o.candidates) family.set(c.kind, o.tests); }
 
   // While tracking is down for a client, performance checks on that client cannot be trusted.
   const trackingDown = new Set(raw.filter((p) => p.kind === 'tracking_stopped').map((p) => p.clientId));
@@ -24,10 +25,22 @@ export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params)
     if (p.cls === 'broken' || !trackingDown.has(p.clientId)) return true;
     refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'tracking_broken', facts: {} }); return false;
   });
-  // One false-discovery control across every statistical candidate of the run.
+  // False-discovery control per kind of check, over EVERY comparison that check made in this run
+  // (most never become candidates and count as p = 1). Benjamini–Hochberg 1995.
   const stat = afterTracking.filter((p) => p.pValue !== null && p.cls === 'opportunity');
-  const keep = benjaminiHochberg(stat.map((p) => p.pValue!), params.fdrQ);
-  const passed = new Set(stat.filter((p, i) => keep[i] && p.pValue! <= (p.maxP ?? params.maxP)).map((p) => p.id));
+  const passed = new Set<string>();
+  // Families: each kind of check; search terms additionally per client (a client's term report is one family).
+  const famKey = (p: Proposal) => (p.kind === 'wasted_search_term' ? `${p.kind}|${p.clientId}` : p.kind);
+  const termsPerClient = new Map<string, number>();
+  for (const t of snap.searchTerms) termsPerClient.set(t.clientId, (termsPerClient.get(t.clientId) ?? 0) + 1);
+  for (const key of new Set(stat.map(famKey))) {
+    const group = stat.filter((p) => famKey(p) === key), kind = group[0]!.kind;
+    const size = kind === 'wasted_search_term' ? termsPerClient.get(group[0]!.clientId) ?? 0 : family.get(kind) ?? 0;
+    const m = Math.max(group.length, size);
+    const padded = [...group.map((p) => p.pValue!), ...new Array<number>(m - group.length).fill(1)];
+    const keep = benjaminiHochberg(padded, params.fdrQ);
+    group.forEach((p, i) => { if (keep[i] && p.pValue! <= (p.maxP ?? params.maxP)) passed.add(p.id); });
+  }
   const candidates: Proposal[] = [];
   for (const p of afterTracking) {
     if (p.cls === 'opportunity' && p.pValue !== null && !passed.has(p.id)) {
@@ -63,7 +76,7 @@ function summarise(ctx: ReturnType<typeof buildContext>): ClientSummary[] {
   return ctx.snap.clients.map((c) => {
     const g = ctx.goals.get(c.id); const to = ctx.safeEnd(c.id), from = addDays(to, -p.windowDays + 1);
     const a = ctx.aggClient(c.id, from, to);
-    const mtd = ctx.aggClient(c.id, monthStart(ctx.snap.asOf), y), run = ctx.aggClient(c.id, addDays(y, -6), y);
+    const mtd = ctx.aggClient(c.id, monthStart(ctx.snap.asOf), y, true), run = ctx.aggClient(c.id, addDays(y, -6), y, true);
     const remaining = daysInMonth(ctx.snap.asOf) - Number(ctx.snap.asOf.slice(8)) + 1;
     const first = ctx.snap.asOf.slice(8) === '01';
     const base = { clientId: c.id, conversions: a.conversions, cost: Math.round(a.cost * 100) / 100, from, to,

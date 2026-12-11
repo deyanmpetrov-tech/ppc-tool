@@ -67,3 +67,22 @@ Projected month > 115% of plan together with a spend jump beyond noise (or a bud
 record) is shown as broken, even if the extra spend may be earning; the card then says so and
 offers "ask the client to approve the higher budget" as a refusal reason.
 Rejected: requiring proof of waste (missed 3 of 4 real cases on mid accounts).
+
+## D11 — Checkpoint B answered by the owner (2026-12-11)
+Interface: layout A (ranked list + detail) with B's progress cue and end state, D's lifecycle
+counts as one line, E's ordinal numbers. Recipes quote Google Ads menu names in English (the
+team's interface language). After a decision the card stays in place with confirmation and undo.
+Rejected: B (hides the overview from the expert), C (state table contradicts action cards),
+D (lowest scores from designer and junior), E (scrolling, wrong-card risk); auto-advance.
+
+## D12 — "Campaign over goal" proposes a bid target, not a budget cut (2026-12-11)
+The PPC reviewer refused 4 of 6 budget-cut proposals: a cut keeps most of the waste and starves
+automated bidding. New action: set the campaign's target (cost per result / return) to the goal,
+after two checks in the recipe (results are recorded; search terms look relevant).
+Rejected: fixed 30% budget cut; pausing (irreversible loss of learning, larger risk).
+
+## D13 — "Worked" requires value, not just lower spend (2026-12-11)
+The statistician showed 76% of harmful random budget cuts were "confirmed". Verdict is now:
+confirmed only if the low end of the net-value range is above zero; contradicted if the high end
+is below zero; otherwise "change made, effect not measurable yet". The before-rate is shrunk
+toward the client's rate to counter regression to the mean; a placebo test guards it.

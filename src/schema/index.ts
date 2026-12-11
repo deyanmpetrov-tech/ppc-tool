@@ -32,6 +32,8 @@ export const Campaign = z.object({
   dailyBudget: z.number().nonnegative(),
   bidStrategy: z.enum(['max_conversions', 'target_cpa', 'target_roas', 'manual_cpc']),
   learning: z.boolean(),
+  /** target cost per result or target return set on the bid strategy; null when none */
+  bidTarget: z.number().positive().nullable(),
 });
 export const DailyRow = z.object({
   date: IsoDate, clientId: Id, campaignId: Id,
@@ -54,7 +56,7 @@ export const Ad = z.object({
 });
 export const ChangeEvent = z.object({
   date: IsoDate, clientId: Id, campaignId: Id.nullable(),
-  resource: z.enum(['campaign_budget', 'negative_keyword', 'conversion_action', 'ad', 'campaign_status']),
+  resource: z.enum(['campaign_budget', 'negative_keyword', 'conversion_action', 'ad', 'campaign_status', 'bid_target']),
   oldValue: ExternalText, newValue: ExternalText,
 });
 export const Ga4Daily = z.object({ date: IsoDate, clientId: Id, sessions: z.number().nonnegative(), keyEvents: z.number().nonnegative() });

@@ -7,7 +7,7 @@ if (cmd === 'replay') {
   const seeds = flag('seeds', 3), days = flag('days', 180), first = flag('seed', 1), quiet = args.includes('--quiet');
   const tot = { dv: 0, rb: [0, 0], ro: [0, 0], fa: 0, qm: 0, harm: 0, shown: 0, cp: [0, 0], cm: [0, 0], dir: [0, 0], unmatched: 0, max: 0, withReason: 0, missed: 0, v: { confirmed: 0, inconclusive: 0, contradicted: 0, confirmedRight: 0, contradictedWrong: 0 } as Record<string, number> };
   for (let s = first; s < first + seeds; s++) {
-    const r = replay({ world: { seed: s, quietShare: quiet ? 1 : 0.3 }, days, warmup: 70 });
+    const r = replay({ world: { seed: s, quietShare: quiet ? 1 : 0.3, cvrWeeklyCv: flag('cv', 0.15), ...(args.includes('--small') ? { size: 'small' as const } : {}) }, days, warmup: 70 });
     tot.dv += r.decisionValuePerMonth; tot.rb[0]! += r.recall.broken[0]; tot.rb[1]! += r.recall.broken[1]; tot.ro[0]! += r.recall.opportunity[0]; tot.ro[1]! += r.recall.opportunity[1];
     tot.fa += r.falseAlarmsQuiet; tot.qm += r.quietAccountMonths; tot.harm += r.harmful; tot.shown += r.shown.length;
     tot.cp[0]! += r.coverageProposal[0]; tot.cp[1]! += r.coverageProposal[1]; tot.cm[0]! += r.coverageMeasured[0]; tot.cm[1]! += r.coverageMeasured[1];

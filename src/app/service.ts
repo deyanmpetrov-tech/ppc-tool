@@ -4,7 +4,7 @@
  */
 import { Snapshot, Goal } from '../schema/index';
 import { runEngine } from '../engine/run';
-import { planDay, detectChanges, reduce, type LogEvent, type Item } from '../engine/desk';
+import { planDay, detectChanges, reduce, outageMasks, type LogEvent, type Item } from '../engine/desk';
 import { measureDue } from '../engine/measure';
 import { defaultParams, PARAM_DEFS, type Params } from '../engine/params';
 import type { Proposal, Refusal, ClientSummary } from '../engine/types';
@@ -39,8 +39,9 @@ export class Desk {
   morning(snapshotIn: unknown): ViewModel {
     const t0 = performance.now(), snap = Snapshot.parse(snapshotIn);
     const seen = detectChanges(snap, this.log); this.append(seen);
-    const measured = measureDue(snap, this.goals, this.log, this.params); this.append(measured);
-    const res = runEngine(snap, this.goals, this.params);
+    const masks = outageMasks(this.log, snap.asOf);
+    const measured = measureDue(snap, this.goals, this.log, this.params, masks); this.append(measured);
+    const res = runEngine(snap, this.goals, this.params, masks);
     const before = reduce(this.log);
     const plan = planDay(res, this.log, this.params); this.append(plan.events);
     const items = reduce(this.log);
