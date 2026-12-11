@@ -1,5 +1,50 @@
 # Progress
 
+## Round 1 — foundation and first measured numbers (2026-12-11)
+
+**State:** engine, simulator and replay work end to end; interface not started.
+
+**Built (all executed, 36 tests green on seed 1)**
+- Shared schemas and the read-only `Collector` interface (`src/schema`).
+- Statistics core: Wilson, exact Poisson, CPA interval, Benjamini–Hochberg, Poisson rate test,
+  shrinkage, robust stats, seeded RNG (`src/stats`).
+- Simulator with six planted case kinds of known size, conversion lag, GA4 second witness,
+  human actions that change later days, twin-world ground truth (`src/sim/world.ts`).
+- Six checks, one false-discovery control per run, refusal reasons (`src/checks`, `src/engine/run.ts`).
+- Decision desk: append-only log, approve / refuse / defer / undo, attention budget, quiet
+  periods, change detection, effect measurement with verdicts (`src/engine/desk.ts`, `measure.ts`).
+- Replay harness and scoring (`src/sim/replay.ts`, `npm run replay`).
+
+**Scores — replay, 10 seeds × 20 accounts × 180 days (110 judged days each), policy "approve all"**
+
+| Scorecard item | Number | Target | Status |
+|---|---|---|---|
+| 1 Decision value | €3,940 / month mean across the 20-account portfolio (true, from twin worlds) | maximise | baseline |
+| 3 Recall, broken | 95% (113/119) | ≥ 90% | met |
+| 3 Recall, opportunities | 50% (62/123) of all planted; 65 of 67 misses carry a stated "not enough data" reason | ≥ 70% of detectable | "detectable" not yet computed — open |
+| 4 False alarms on quiet accounts | 0 in 228 account-months | ≤ 1 per 20 | met |
+| 4 Value range covers the truth | 82% (56/68) | 85–95% | **below** |
+| 4 Measured range covers the truth | 96% (85/89) | 85–95% | slightly wide |
+| 4 Harmful opportunity proposals (true effect negative) | 0 | 0 | met |
+| Replay direction | 43 effects "confirmed", all 43 truly positive; 44 inconclusive; 2 contradicted (1 wrongly) | direction confirmed | met for conclusive ones; half are inconclusive on 14 days |
+| 8 Engine time | ~25 ms per day for 20 accounts | ≤ 5 min | met |
+| Attention | at most 3 items on any day | ≤ 10 | met |
+
+Precision (2), safety (5), usability (6), newcomer clarity (7): not measured yet.
+
+**What the numbers changed (see D7–D10)**
+- Regression to the mean was visible: campaigns picked for looking bad were valued too
+  optimistically → shrinkage toward the client's rate.
+- A plain "zero conversions" test flagged naturally weaker search terms on quiet accounts →
+  the term must now be clearly worse than 0.7× the usual rate.
+- Net-value before/after on 14 days is too noisy on small accounts to give a direction →
+  the outcome now also reports the directly targeted number (spend or conversions) and a verdict.
+- Going over the agreed monthly budget is treated as a fact to fix even when the extra spend
+  cannot be shown to be wasted.
+
+**Next:** interface alternatives on this data → checkpoint B. Then: detectability, range
+calibration, safety suite, reviewers.
+
 ## Round 0 — exploration and research (2026-12-11)
 
 **State:** at checkpoint A (waiting for the owner's choice of scope, shape, architecture).

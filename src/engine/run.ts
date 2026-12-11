@@ -1,0 +1,87 @@
+/**
+ * Deterministic engine: snapshot + goals + parameters -> candidates, refusals, client summaries.
+ * No randomness, no model, no I/O. The same inputs always give the same output.
+ */
+import { Snapshot, Goal, addDays, daysInMonth } from '../schema/index';
+import { benjaminiHochberg, cpaInterval } from '../stats/core';
+import { ALL_CHECKS } from '../checks/index';
+import { buildContext, monthStart } from './context';
+import { PARAMS_VERSION, type Params } from './params';
+import type { EngineResult, Proposal, Refusal, ClientSummary } from './types';
+
+export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params): EngineResult {
+  const snap = Snapshot.parse(snapshotIn);
+  const goals = Goal.array().parse(goalsIn);
+  const ctx = buildContext(snap, goals, params);
+  const refusals: Refusal[] = []; let tests = 0; const raw: Proposal[] = [];
+  for (const s of snap.sources) if (!s.ok) refusals.push({ clientId: s.clientId, campaignId: null, check: 'source', reasonKey: 'source_failed', facts: { source: s.source, note: s.note } });
+  for (const c of snap.clients) if (!ctx.goals.get(c.id)) refusals.push({ clientId: c.id, campaignId: null, check: 'goal', reasonKey: 'no_goal', facts: {} });
+  for (const check of ALL_CHECKS) { const o = check(ctx); raw.push(...o.candidates); refusals.push(...o.refusals); tests += o.tests; }
+
+  // While tracking is down for a client, performance checks on that client cannot be trusted.
+  const trackingDown = new Set(raw.filter((p) => p.kind === 'tracking_stopped').map((p) => p.clientId));
+  const afterTracking = raw.filter((p) => {
+    if (p.cls === 'broken' || !trackingDown.has(p.clientId)) return true;
+    refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'tracking_broken', facts: {} }); return false;
+  });
+  // One false-discovery control across every statistical candidate of the run.
+  const stat = afterTracking.filter((p) => p.pValue !== null && p.cls === 'opportunity');
+  const keep = benjaminiHochberg(stat.map((p) => p.pValue!), params.fdrQ);
+  const passed = new Set(stat.filter((p, i) => keep[i] && p.pValue! <= (p.maxP ?? params.maxP)).map((p) => p.id));
+  const candidates: Proposal[] = [];
+  for (const p of afterTracking) {
+    if (p.cls === 'opportunity' && p.pValue !== null && !passed.has(p.id)) {
+      if (!refusals.some((r) => r.campaignId === p.campaignId && r.check === p.kind)) refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'within_noise', facts: { ...(p.term ? { term: p.term } : {}), clicks: p.facts.clicks ?? 0, conversions: p.facts.conversions ?? 0 } });
+      continue;
+    }
+    if (p.cls === 'opportunity' && p.value && p.value.mid < params.minMonthlyValue) {
+      refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'value_too_small', facts: { value: p.value.mid, min: params.minMonthlyValue } }); continue;
+    }
+    if (p.cls === 'opportunity' && !p.gateOk) {
+      refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'within_noise', facts: { valueLow: p.value?.low ?? 0, valueHigh: p.value?.high ?? 0 } }); continue;
+    }
+    candidates.push(p);
+  }
+  // refusals for candidates that passed are dropped (a passed candidate is not a refusal)
+  const passedKeys = new Set(candidates.map((p) => `${p.kind}:${p.campaignId}`));
+  const cleanRefusals = refusals.filter((r) => !(r.reasonKey === 'within_noise' && passedKeys.has(`${r.check}:${r.campaignId}`)));
+
+  candidates.sort(rank);
+  return { asOf: snap.asOf, paramsVersion: PARAMS_VERSION, candidates, refusals: cleanRefusals, clients: summarise(ctx), stats: { tests, rows: snap.daily.length } };
+}
+
+/** Broken before suboptimal; then by expected value. Broken items with unknown value come first. */
+export function rank(a: Proposal, b: Proposal): number {
+  if (a.cls !== b.cls) return a.cls === 'broken' ? -1 : 1;
+  const av = a.value ? a.value.mid : Infinity, bv = b.value ? b.value.mid : Infinity;
+  if (av !== bv) return bv - av;
+  return a.id < b.id ? -1 : 1;
+}
+
+function summarise(ctx: ReturnType<typeof buildContext>): ClientSummary[] {
+  const p = ctx.params, y = addDays(ctx.snap.asOf, -1);
+  return ctx.snap.clients.map((c) => {
+    const g = ctx.goals.get(c.id); const to = ctx.safeEnd(c.id), from = addDays(to, -p.windowDays + 1);
+    const a = ctx.aggClient(c.id, from, to);
+    const mtd = ctx.aggClient(c.id, monthStart(ctx.snap.asOf), y), run = ctx.aggClient(c.id, addDays(y, -6), y);
+    const remaining = daysInMonth(ctx.snap.asOf) - Number(ctx.snap.asOf.slice(8)) + 1;
+    const first = ctx.snap.asOf.slice(8) === '01';
+    const base = { clientId: c.id, conversions: a.conversions, cost: Math.round(a.cost * 100) / 100, from, to,
+      monthSpend: first ? 0 : Math.round(mtd.cost), monthProjected: Math.round((first ? 0 : mtd.cost) + run.cost / 7 * remaining), dataOk: ctx.sourceOk(c.id) };
+    if (!g) return { ...base, goalKind: 'cpa' as const, goalTarget: 0, goalStatus: 'provisional' as const, actual: null, actualLow: null, actualHigh: null, course: 'unknown' as const, monthPlan: 0 };
+    const ci = cpaInterval(a.cost, a.conversions, p.intervalLevel);
+    let actual: number | null = null, low: number | null = null, high: number | null = null, course: ClientSummary['course'] = 'unknown';
+    if (a.cost > 0 && a.conversions > 0 && base.dataOk) {
+      if (g.kind === 'cpa') {
+        actual = a.cost / a.conversions; low = ci.low; high = Number.isFinite(ci.high) ? ci.high : null;
+        course = ci.low > g.target ? 'off' : (high !== null && high <= g.target) ? 'on' : actual > g.target ? 'at_risk' : 'on';
+      } else {
+        const perConv = a.convValue / a.conversions; actual = a.convValue / a.cost;
+        low = Number.isFinite(ci.high) ? perConv / ci.high : 0; high = perConv / ci.low;
+        course = high < g.target ? 'off' : low >= g.target ? 'on' : actual < g.target ? 'at_risk' : 'on';
+      }
+    }
+    const r = (x: number | null) => x === null ? null : Math.round(x * 100) / 100;
+    return { ...base, goalKind: g.kind, goalTarget: g.target, goalStatus: g.status, actual: r(actual), actualLow: r(low), actualHigh: r(high), course, monthPlan: g.monthlyBudget };
+  });
+}

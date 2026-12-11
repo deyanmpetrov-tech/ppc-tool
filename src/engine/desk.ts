@@ -1,0 +1,118 @@
+/**
+ * The decision desk: turns engine candidates plus the append-only decision log into what a
+ * human sees today. Enforces the attention budget, quiet periods after a refusal, deferrals,
+ * and follows approved actions until their effect is measured.
+ */
+import { addDays, dayDiff, type Snapshot } from '../schema/index';
+import type { Params } from './params';
+import type { EngineResult, Proposal } from './types';
+import { rank } from './run';
+
+export type LogEvent =
+  | { type: 'shown'; id: string; date: string; proposal: Proposal }
+  | { type: 'approve'; id: string; date: string }
+  | { type: 'refuse'; id: string; date: string; reason: string }
+  | { type: 'defer'; id: string; date: string; until: string }
+  | { type: 'undo'; id: string; date: string }
+  | { type: 'withdrawn'; id: string; date: string }
+  | { type: 'change_seen'; id: string; date: string; changeDate: string }
+  | { type: 'measured'; id: string; date: string; outcome: Outcome };
+export interface Outcome {
+  kind: 'restored' | 'not_restored' | 'effect';
+  /** net value per month: low, middle, high */
+  low: number | null; mid: number | null; high: number | null;
+  /** change in spend per month and in conversions per month, each [low, middle, high] */
+  cost?: [number, number, number]; conversions?: [number, number, number];
+  /** confirmed: the directly targeted number moved as intended and net value is not clearly negative */
+  verdict?: 'confirmed' | 'inconclusive' | 'contradicted';
+  method: string; final: boolean; preFrom?: string; preTo?: string; postFrom?: string; postTo?: string; control?: string;
+}
+export type Status = 'open' | 'approved' | 'refused' | 'deferred' | 'change_seen' | 'measured' | 'withdrawn';
+export interface Item { id: string; status: Status; proposal: Proposal; firstShown: string; decidedOn: string | null; until: string | null; reason: string | null; changeDate: string | null; outcome: Outcome | null; history: LogEvent[] }
+
+/** Derive the current state of every item from the log. `undo` reverts the last human decision. */
+export function reduce(log: LogEvent[]): Map<string, Item> {
+  const items = new Map<string, Item>();
+  for (const e of log) {
+    let it = items.get(e.id);
+    if (e.type === 'shown') {
+      if (!it || it.status === 'refused' || it.status === 'measured' || it.status === 'withdrawn') {
+        it = { id: e.id, status: 'open', proposal: e.proposal, firstShown: e.date, decidedOn: null, until: null, reason: null, changeDate: null, outcome: null, history: it?.history ?? [] };
+        items.set(e.id, it);
+      } else if (it.status === 'open' || it.status === 'deferred') { it.proposal = e.proposal; if (it.status === 'deferred') { it.status = 'open'; it.until = null; } }
+      it.history.push(e); continue;
+    }
+    if (!it) continue;
+    it.history.push(e);
+    switch (e.type) {
+      case 'approve': it.status = 'approved'; it.decidedOn = e.date; break;
+      case 'refuse': it.status = 'refused'; it.decidedOn = e.date; it.reason = e.reason; break;
+      case 'defer': it.status = 'deferred'; it.decidedOn = e.date; it.until = e.until; break;
+      case 'undo': if (it.status === 'approved' || it.status === 'refused' || it.status === 'deferred') { it.status = 'open'; it.decidedOn = null; it.reason = null; it.until = null; } break;
+      case 'withdrawn': if (it.status === 'open' || it.status === 'deferred') it.status = 'withdrawn'; break;
+      case 'change_seen': it.status = 'change_seen'; it.changeDate = e.changeDate; break;
+      case 'measured': it.status = 'measured'; it.outcome = e.outcome; break;
+    }
+  }
+  return items;
+}
+
+function hash(s: string): number { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+/** New opportunities for a client are admitted once per evaluation cycle, to limit repeated looks. */
+export function isEvalDay(clientId: string, asOf: string, every: number): boolean {
+  return (dayDiff(asOf, '2020-01-01') + hash(clientId)) % every === 0;
+}
+
+export interface DeskDay { today: Proposal[]; held: { proposal: Proposal; reasonKey: 'over_budget' }[]; events: LogEvent[] }
+
+/** Decide what is shown this morning. Returns the new log events to append (shown / withdrawn). */
+export function planDay(res: EngineResult, log: LogEvent[], params: Params): DeskDay {
+  const items = reduce(log), events: LogEvent[] = [], asOf = res.asOf;
+  const live = new Map(res.candidates.map((p) => [p.id, p]));
+  for (const it of items.values()) if (it.status === 'open' && !live.has(it.id)) events.push({ type: 'withdrawn', id: it.id, date: asOf });
+  const eligible: Proposal[] = [];
+  for (const p of res.candidates) {
+    const it = items.get(p.id);
+    if (it) {
+      if (it.status === 'approved' || it.status === 'change_seen') continue;
+      if (it.status === 'refused' && dayDiff(asOf, it.decidedOn!) < params.refuseQuietDays) continue;
+      if (it.status === 'deferred' && asOf < it.until!) continue;
+      // after a change was made, the same item stays quiet until the data no longer contain the time before the change
+      if (it.status === 'measured' && dayDiff(asOf, it.changeDate ?? it.firstShown) < params.remeasureQuietDays) continue;
+      if (it.status === 'open') { eligible.push(p); continue; }
+    }
+    if (p.cls === 'opportunity' && !isEvalDay(p.clientId, asOf, params.evalEveryDays) && !(it && it.status === 'deferred')) continue;
+    eligible.push(p);
+  }
+  eligible.sort(rank);
+  const broken = eligible.filter((p) => p.cls === 'broken');
+  const room = Math.max(0, params.attentionBudget - broken.length);
+  const opp = eligible.filter((p) => p.cls === 'opportunity');
+  const today = [...broken, ...opp.slice(0, room)];
+  for (const p of today) events.push({ type: 'shown', id: p.id, date: asOf, proposal: p });
+  return { today, held: opp.slice(room).map((proposal) => ({ proposal, reasonKey: 'over_budget' as const })), events };
+}
+
+/** Look for the approved change in the account's change history and in the current facts. */
+export function detectChanges(snap: Snapshot, log: LogEvent[]): LogEvent[] {
+  const out: LogEvent[] = [];
+  for (const it of reduce(log).values()) {
+    if (it.status !== 'approved') continue;
+    const a = it.proposal.action, since = it.decidedOn!;
+    let seen: string | null = null;
+    if (a.type === 'set_budget') {
+      const up = a.dailyBudget > Number(it.proposal.facts.budgetNow ?? 0);
+      const ch = snap.changes.find((c) => c.resource === 'campaign_budget' && c.campaignId === a.campaignId && c.date >= since && (Number(c.newValue) > Number(c.oldValue)) === up);
+      seen = ch?.date ?? null;
+    } else if (a.type === 'add_negative') {
+      seen = snap.changes.find((c) => c.resource === 'negative_keyword' && c.campaignId === a.campaignId && c.date >= since && c.newValue === a.term)?.date ?? null;
+    } else if (a.type === 'fix_ads') {
+      const ok = snap.ads.filter((x) => x.campaignId === a.campaignId).every((x) => x.approval === 'approved');
+      if (ok) seen = snap.changes.find((c) => c.resource === 'ad' && c.campaignId === a.campaignId && c.date >= since)?.date ?? addDays(snap.asOf, -1);
+    } else if (a.type === 'fix_tracking') {
+      seen = snap.changes.find((c) => c.resource === 'conversion_action' && c.clientId === a.clientId && c.date >= since && c.newValue === 'enabled')?.date ?? null;
+    }
+    if (seen) out.push({ type: 'change_seen', id: it.id, date: snap.asOf, changeDate: seen });
+  }
+  return out;
+}

@@ -1,0 +1,109 @@
+/**
+ * One schema per concept, shared by collector, engine, store and interface.
+ * Everything that crosses a boundary is parsed with these.
+ */
+import { z } from 'zod';
+
+export const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Id = z.string().min(1).max(80);
+/** External text is data: bounded length, kept verbatim, never interpreted. */
+const ExternalText = z.string().max(300);
+
+export const Vertical = z.enum(['leadgen', 'ecommerce']);
+export const Client = z.object({
+  id: Id, name: ExternalText, vertical: Vertical, currency: z.literal('EUR'),
+});
+export const Goal = z.object({
+  clientId: Id,
+  kind: z.enum(['cpa', 'roas']),
+  /** cpa: target cost per conversion in currency; roas: target revenue / cost. */
+  target: z.number().positive(),
+  monthlyBudget: z.number().positive(),
+  /** Money a conversion is worth (leadgen) or share of revenue kept (ecommerce). Null = break-even-at-target assumption. */
+  valuePerConversion: z.number().positive().nullable(),
+  marginRate: z.number().positive().max(1).nullable(),
+  status: z.enum(['confirmed', 'provisional']),
+  source: ExternalText,
+});
+export const Campaign = z.object({
+  id: Id, clientId: Id, name: ExternalText,
+  channel: z.enum(['search', 'pmax']),
+  status: z.enum(['enabled', 'paused']),
+  dailyBudget: z.number().nonnegative(),
+  bidStrategy: z.enum(['max_conversions', 'target_cpa', 'target_roas', 'manual_cpc']),
+  learning: z.boolean(),
+});
+export const DailyRow = z.object({
+  date: IsoDate, clientId: Id, campaignId: Id,
+  impressions: z.number().nonnegative(), clicks: z.number().nonnegative(),
+  cost: z.number().nonnegative(), conversions: z.number().nonnegative(),
+  convValue: z.number().nonnegative(),
+  lostIsBudget: z.number().min(0).max(1).nullable(),
+});
+export const SearchTermRow = z.object({
+  clientId: Id, campaignId: Id, term: ExternalText, from: IsoDate, to: IsoDate,
+  clicks: z.number().nonnegative(), cost: z.number().nonnegative(), conversions: z.number().nonnegative(),
+});
+export const ConversionAction = z.object({
+  id: Id, clientId: Id, name: ExternalText,
+  status: z.enum(['enabled', 'removed', 'hidden']), primary: z.boolean(),
+});
+export const Ad = z.object({
+  id: Id, clientId: Id, campaignId: Id,
+  approval: z.enum(['approved', 'disapproved']), topic: ExternalText.nullable(),
+});
+export const ChangeEvent = z.object({
+  date: IsoDate, clientId: Id, campaignId: Id.nullable(),
+  resource: z.enum(['campaign_budget', 'negative_keyword', 'conversion_action', 'ad', 'campaign_status']),
+  oldValue: ExternalText, newValue: ExternalText,
+});
+export const Ga4Daily = z.object({ date: IsoDate, clientId: Id, sessions: z.number().nonnegative(), keyEvents: z.number().nonnegative() });
+export const SourceStatus = z.object({
+  source: z.enum(['google_ads', 'ga4']), clientId: Id, ok: z.boolean(), fetchedAt: z.string(), note: ExternalText,
+});
+export const Snapshot = z.object({
+  schemaVersion: z.literal(1),
+  asOf: IsoDate,
+  collector: z.object({ name: z.string(), version: z.string() }),
+  clients: z.array(Client), campaigns: z.array(Campaign), daily: z.array(DailyRow),
+  searchTerms: z.array(SearchTermRow), conversionActions: z.array(ConversionAction),
+  ads: z.array(Ad), changes: z.array(ChangeEvent), ga4Daily: z.array(Ga4Daily),
+  sources: z.array(SourceStatus),
+});
+
+export type Vertical = z.infer<typeof Vertical>;
+export type Client = z.infer<typeof Client>;
+export type Goal = z.infer<typeof Goal>;
+export type Campaign = z.infer<typeof Campaign>;
+export type DailyRow = z.infer<typeof DailyRow>;
+export type SearchTermRow = z.infer<typeof SearchTermRow>;
+export type ConversionAction = z.infer<typeof ConversionAction>;
+export type Ad = z.infer<typeof Ad>;
+export type ChangeEvent = z.infer<typeof ChangeEvent>;
+export type Ga4Daily = z.infer<typeof Ga4Daily>;
+export type SourceStatus = z.infer<typeof SourceStatus>;
+export type Snapshot = z.infer<typeof Snapshot>;
+
+/**
+ * The only way data enters the system. Read-only by construction: the interface has no
+ * method that could change an account, so no implementation can be asked to.
+ */
+export interface Collector {
+  readonly name: string;
+  readonly version: string;
+  fetchSnapshot(asOf: string): Promise<Snapshot>;
+}
+
+// ---------- dates ----------
+export function addDays(date: string, n: number): string {
+  const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+export function dayDiff(a: string, b: string): number {
+  return Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 86400000);
+}
+export function weekday(date: string): number { return new Date(date + 'T00:00:00Z').getUTCDay(); }
+export function daysInMonth(date: string): number {
+  const [y, m] = date.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}

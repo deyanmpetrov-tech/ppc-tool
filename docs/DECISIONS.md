@@ -27,3 +27,43 @@ safeguard silently — hard rule 6).
 Proposal: shape S6 "Decision desk", architecture A1 "local-first TypeScript app". See
 `docs/ALTERNATIVES.md` for the five alternatives of each and their scores. Not final until the
 owner answers checkpoint A.
+
+## D5 — Checkpoint A answered by the owner (2026-12-11)
+Shape S6 "Decision desk"; architecture A1 local-first TypeScript; order: foundation → daily
+monitoring with the full loop → planning → drafts and reports.
+Attention budget: **up to 10 decisions per day** across all clients (the owner's own figure; the
+recommendation was 5). Learning bounds for this setting become 3–10: learning may lower it,
+never raise it above what the owner set.
+Rejected: see `docs/ALTERNATIVES.md`.
+
+## D6 — Stack details (2026-12-11)
+TypeScript on Node 22, zod for the single schema per concept, vitest. Statistics are a small
+tested core written here (no native or Python dependency). Decision log is an append-only JSONL
+file; state is derived by replaying it. Interface is served from a local read-only HTTP server.
+Rejected: SQLite (native/experimental module, harder to diff and replay); a UI framework for the
+prototypes (adds weight before the interface shape is chosen at checkpoint B).
+
+## D7 — Value of a conversion defaults to break-even at the goal (2026-12-11)
+When the media plan gives no money value, a conversion is valued at the target cost (CPA goals)
+or revenue is valued at 1 ÷ target (ROAS goals). Most conservative assumption that still ranks
+by money; labelled in the interface; replaced as soon as the plan gives a real value.
+Rejected: a multiple of the target (arbitrary); no money ranking (breaks "goal first").
+
+## D8 — Search terms must be clearly worse than 0.7× the usual rate (2026-12-11)
+The fire/quiet fixture showed false positives on quiet large accounts when testing against the
+average rate. Null rate = 0.7 × usual, p ≤ 0.002, inside the run's false-discovery control.
+Measured: quiet alarms 0 / 228 account-months; opportunity recall 62% → 50%. Rejected: 0.5×
+(recall 48%, no further gain in false alarms); testing against the average (false alarms).
+
+## D9 — Outcomes report the targeted number and a verdict (2026-12-11)
+Net value before/after had the right sign only ~55–60% of the time on 14 days. Outcome now has
+spend change, conversion change, net value (each as a range) and a verdict: confirmed /
+inconclusive / contradicted. Measured: 43 confirmed, all truly positive. The "before" window
+never crosses an earlier change to the same campaign. Rejected: reporting only net value
+(coin-flip direction); longer mandatory waiting (slower learning) — kept as a later option.
+
+## D10 — Over-plan spend is a fact, not an optimisation (2026-12-11)
+Projected month > 115% of plan together with a spend jump beyond noise (or a budget increase on
+record) is shown as broken, even if the extra spend may be earning; the card then says so and
+offers "ask the client to approve the higher budget" as a refusal reason.
+Rejected: requiring proof of waste (missed 3 of 4 real cases on mid accounts).

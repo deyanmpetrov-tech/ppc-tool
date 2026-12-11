@@ -1,0 +1,79 @@
+/**
+ * Effect of one manual change: before/after on whole weeks, adjusted by the client's other,
+ * untouched campaigns (difference-in-differences), with a seeded parametric bootstrap interval.
+ * Sources: Bernal et al. 2017 (interrupted time series); Brodersen et al. 2015 (controls must
+ * be unaffected); Barnett et al. 2005 (regression to the mean). See docs/RESEARCH.md.
+ */
+import { addDays, dayDiff, type Snapshot, type Goal } from '../schema/index';
+import { rng } from '../stats/rng';
+import { quantile } from '../stats/core';
+import { buildContext } from './context';
+import type { Params } from './params';
+import { reduce, type LogEvent, type Outcome } from './desk';
+
+const M = 30.4;
+function hash(s: string): number { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+
+export function measureDue(snap: Snapshot, goals: Goal[], log: LogEvent[], params: Params): LogEvent[] {
+  const ctx = buildContext(snap, goals, params), out: LogEvent[] = [];
+  for (const it of reduce(log).values()) {
+    if (it.status !== 'change_seen' || !it.changeDate) continue;
+    const p = it.proposal, lag = ctx.lagDays(p.clientId);
+    if (p.method === 'fact_restored') {
+      if (dayDiff(snap.asOf, it.changeDate) < 3) continue;
+      const from = it.changeDate, to = addDays(snap.asOf, -1);
+      const a = p.campaignId ? ctx.agg(p.campaignId, from, to) : ctx.aggClient(p.clientId, from, to);
+      const ok = p.kind === 'tracking_stopped' ? a.conversions > 0 : a.impressions > 0;
+      if (!ok && dayDiff(snap.asOf, it.changeDate) < 10 && p.kind === 'tracking_stopped') continue; // small accounts need longer to show a conversion
+      out.push({ type: 'measured', id: it.id, date: snap.asOf, outcome: { kind: ok ? 'restored' : 'not_restored', low: null, mid: null, high: null, method: 'fact_restored', final: true, postFrom: from, postTo: to } });
+      continue;
+    }
+    const postFrom = it.changeDate, postTo = addDays(postFrom, params.postDays - 1);
+    if (dayDiff(snap.asOf, postTo) < lag + 1 || !p.campaignId) continue; // wait until late conversions have arrived
+    // the "before" window never reaches back past an earlier change to the same campaign
+    const preTo = addDays(postFrom, -1); let preFrom = addDays(preTo, -params.windowDays + 1);
+    const earlier = snap.changes.filter((c) => c.campaignId === p.campaignId && c.date < postFrom && c.date > preFrom).map((c) => c.date).sort().pop();
+    const jumped = typeof p.facts.changedOn === 'string' && p.facts.changedOn > preFrom && p.facts.changedOn < postFrom ? p.facts.changedOn : null;
+    const cut = [earlier, jumped].filter((x): x is string => !!x).sort().pop();
+    if (cut) preFrom = cut;
+    if (dayDiff(preTo, preFrom) < 6 && p.kind === 'budget_overpace') preFrom = addDays(preTo, -6);
+    const pre = ctx.agg(p.campaignId, preFrom, preTo), post = ctx.agg(p.campaignId, postFrom, postTo);
+    if (!pre.days || !post.days) continue;
+    // control: the client's other campaigns with no change of their own in either window
+    const others = (ctx.campaignsByClient.get(p.clientId) ?? []).filter((k) => k.id !== p.campaignId &&
+      !snap.changes.some((c) => c.campaignId === k.id && c.date >= preFrom && c.date <= postTo));
+    const vpc = ctx.valuePerConv(p.clientId, pre.conversions > 0 ? pre : post);
+    type Day = { cost: number; conv: number; ctl: number };
+    const dayRows = (from: string, to: string): Day[] => {
+      const m = new Map<string, Day>();
+      for (const r of ctx.rowsByCampaign.get(p.campaignId!) ?? []) if (r.date >= from && r.date <= to) m.set(r.date, { cost: r.cost, conv: r.conversions, ctl: 0 });
+      for (const k of others) for (const r of ctx.rowsByCampaign.get(k.id) ?? []) { const d = m.get(r.date); if (d) d.ctl += r.clicks; }
+      return [...m.values()];
+    };
+    const preDays = dayRows(preFrom, preTo), postDays = dayRows(postFrom, postTo);
+    const useControl = others.length > 0 && preDays.reduce((s, d) => s + d.ctl, 0) / preDays.length >= 5;
+    const control = useControl ? `${others.length} other campaign(s) of this client` : 'none';
+    const estimate = (a: Day[], b: Day[]): [number, number, number] => {
+      const tot = (xs: Day[], f: (d: Day) => number) => xs.reduce((s, d) => s + f(d), 0) / xs.length;
+      let ratio = 1;
+      if (useControl) { const ca = tot(a, (d) => d.ctl), cb = tot(b, (d) => d.ctl); ratio = ca > 0 ? Math.min(1.5, Math.max(0.67, cb / ca)) : 1; }
+      const dCost = (tot(b, (d) => d.cost) - tot(a, (d) => d.cost) * ratio) * M, dConv = (tot(b, (d) => d.conv) - tot(a, (d) => d.conv) * ratio) * M;
+      return [dConv * vpc - dCost, dCost, dConv];
+    };
+    // bootstrap over days (keeps cost, conversions and control together) plus Poisson noise on small counts
+    const r = rng(hash(it.id + postFrom)), draws: [number, number, number][] = [];
+    const resample = (xs: Day[]): Day[] => xs.map(() => xs[r.int(xs.length)]!);
+    const smooth = (xs: Day[]): Day[] => { const total = xs.reduce((s, d) => s + d.conv, 0); const f = total > 0 ? r.gamma(total + 0.5) / total : 1; return xs.map((d) => ({ ...d, conv: d.conv * f })); };
+    for (let i = 0; i < 2000; i++) draws.push(estimate(smooth(resample(preDays)), smooth(resample(postDays))));
+    const al = (1 - params.intervalLevel) / 2, r2 = (x: number) => Math.round(x * 100) / 100;
+    const point = estimate(preDays, postDays);
+    const band = (i: 0 | 1 | 2): [number, number, number] => [r2(quantile(draws.map((d) => d[i]), al)), r2(point[i]), r2(quantile(draws.map((d) => d[i]), 1 - al))];
+    const net = band(0), cost = band(1), conv = band(2);
+    const grow = p.kind === 'budget_limited_winner';
+    const verdict = net[2] < 0 || (grow ? conv[2] < 0 : cost[0] > 0) ? 'contradicted'
+      : (grow ? conv[0] > 0 : cost[2] < 0) ? 'confirmed' : 'inconclusive';
+    out.push({ type: 'measured', id: it.id, date: snap.asOf, outcome: { kind: 'effect', low: net[0], mid: net[1], high: net[2], cost, conversions: conv, verdict,
+      method: 'pre_post_with_control', final: dayDiff(snap.asOf, postTo) >= 30, preFrom, preTo, postFrom, postTo, control } });
+  }
+  return out;
+}
