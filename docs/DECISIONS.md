@@ -138,3 +138,46 @@ not fix the size distortion, which grows with account size); alpha-spending mach
 two-window rule is simpler to explain and test).
 "Detectable" (scorecard criterion 3) is now defined as the second statistician proposed: a single
 test at the check's own threshold over its longest window has ≥ 50% power at the true rates.
+
+## D19 — Security round 3: a signed, bound, single-writer decision log (2026-12-11)
+A third fresh security reviewer found two high findings: a line torn by a crash swallowed the
+next decision, and the secret scrubber rewrote ordinary search terms ("ring bearer pillow").
+Decided:
+- Every log line carries a keyed signature chained to the line before it. The key lives in a
+  separate folder (`~/.config/ppc-decision-desk`, `PPC_DESK_KEYS` overrides), never beside the log.
+  A line that was edited, inserted or copied from another log fails the chain; it and everything
+  after it is set aside, counted on screen, and never applied.
+- A torn last line is skipped and the next write starts on a fresh line with a signed marker.
+- The log records which set of accounts it belongs to and refuses to open for another set.
+- One desk per log: a lock file with the process id; a second server gets a plain message.
+- The log must be a regular private file outside any repository (folder and file both checked).
+- Secret patterns need word boundaries. Search terms are never scrubbed for secrets: they are
+  shown and typed back into Google Ads exactly, minus invisible characters and quote look-alikes.
+- Every Unicode quote and bracket look-alike is removed or flattened before text reaches a recipe.
+Rejected: a database with transactions (a second runtime dependency for one append-only file);
+encrypting the log (the threat is silent edits, not reading — the file holds no client data
+beyond names and amounts and already sits in a private folder); trusting file permissions alone.
+Known limit, recorded: someone with access to both folders can forge a log. That person can
+also change the code.
+
+## D20 — Brand-campaign searches go to the account lead (2026-12-11)
+The round-5 PPC reviewer refused a proposal to block a navigational search in the campaign for
+the client's own name. Decided: in a campaign whose role in the plan is "brand", a search with
+no results is handed to the account lead with a stated reason, unless it contains a word from a
+short fixed list that plainly marks a non-buyer ("free", "jobs", "wiki" …, English and Bulgarian).
+The list is code, reviewed like any rule; search text is matched against it, never executed.
+Rejected: blocking as before (hides the client from existing customers); never proposing in
+brand campaigns (leaves plain waste such as "jobs" untouched); guessing the brand name from
+campaign names (text would then steer behaviour in an unbounded way).
+
+## D21 — Month-end overspend, compound tracking faults, silence on small shops (2026-12-11)
+- Overspend found when lowering the budget can recover under a quarter of the excess: the card
+  says the month cannot be won back, tells the reader to inform the lead before the invoice, and
+  frames the step as protecting next month. The step itself is unchanged.
+- Tracking switched off AND the website's own counter silent: the card names both faults, the
+  first step is a test order or enquiry, and the client message states only what is known.
+- A shop with fewer than 10 orders in 12 weeks has no usable order value. The over-goal check
+  used to skip it silently; it now states "too few results" (hard rule 4).
+- Fire fixtures use 20 planted cases instead of 8, with a 65% floor: over 80 cases the weakest
+  check handles 81%, and with 8 cases a 70% floor failed by chance in 2 of 10 seeds.
+  Rejected: keeping 8 cases and lowering the floor further (hides a real regression).

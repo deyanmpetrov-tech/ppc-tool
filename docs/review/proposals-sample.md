@@ -120,10 +120,11 @@ Expected gain: about €268 a month (most likely between €0 and €779)
 - In that time it spent €4,271 and brought 53 enquiries: €80.58 each. The goal allows €37.78.
 - To meet the goal, that much money should have brought about 113 enquiries. A gap this large over this long is too unlikely to be bad luck.
 - We move one step at a time: the price we ask Google to aim for is 15% better than today's, not the full goal. Asking for the full goal at once would make Google stop showing the ads.
+- Today one enquiry costs €80.58. The next step is €68.50.
 
 **Check first**
 - Open the campaign's search terms ("Campaigns" → "Insights and reports" → "Search terms", filtered to "Competitors 3"). If most of the money goes to searches the client does not sell, tell the account lead instead of continuing: the problem is the searches, not the price.
-- In the campaign's "Settings", section "Bidding", check what it says now. If it is not "Maximise conversions" or "Maximise conversion value", stop and tell the account lead.
+- In the campaign's "Settings", section "Bidding", check what it says now and write it down — you need it if you undo this later. If it is not "Maximise conversions" or "Maximise conversion value", stop and tell the account lead.
 
 **What to do — step by step** (Takes about 10 minutes. Menu names are written as Google Ads shows them in English.)
 1. Open Google Ads and choose the account "Synthetic Services 2" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
@@ -147,7 +148,7 @@ _Behind the link "More: how to say it to the client, what changes, how to undo, 
 **What stays the same** The campaign keeps running with the same budget, ads and keywords. The other campaigns are not touched.
 **If nothing is done** It keeps spending at a cost the goal does not allow.
 
-**How to undo it** Open the same "Bidding" section, untick the box and click "Save".
+**How to undo it** Open the same "Bidding" section and untick the box. Click "Save".
 
 **How we will check it worked** On 17 September the desk compares the two weeks after your change with the weeks before it, and uses this client's other campaigns to tell a real effect from a busy or quiet season. It waits until then because late conversions need time to arrive. You do not need to do anything.
 
@@ -412,9 +413,10 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Shop 11" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Purchase" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Purchase" shows no warning and today's "Conversions" figure is above zero.
 
@@ -454,7 +456,7 @@ Account context: lead generation; goal: cost per enquiry at most €45.99; agree
 
 **[Broken — fix first] Synthetic Services 16**
 (title in the list: Counting of enquiries switched off)
-## No enquiries at all since 11 September — not in Google Ads and not on the website's own counter. The form may be broken.
+## Two things at once since 11 September: the setting that counts enquiries in Google Ads, "Lead form sent", is switched off, and the website's own counter shows none either. Test the form first, then switch the counting back on.
 No money estimate: everything else we measure depends on this.
 
 **Why we think so** — A fact read from the account. Not an estimate.
@@ -464,16 +466,17 @@ No money estimate: everything else we measure depends on this.
 **Check first**
 - This has lasted 16 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
 - Someone removed or switched off "Lead form sent" on 26 September. Ask the account lead whether that was on purpose before you switch it back on.
-- Test the website now: send a test enquiry yourself. If the form or checkout does not work, tell the account lead at once — the ads are paying for visitors who cannot enquire.
 
 **What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
-1. Open Google Ads and choose the account "Synthetic Services 16" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
-2. In the left menu click "Goals", then "Conversions", then "Summary".
-3. Find the row "Lead form sent" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
-5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. When counting works again, tell the account lead that results were not counted from 11 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
-7. Do not change budgets or ads while the counting is broken.
+1. First test the website yourself: send a test enquiry the way a visitor would. If it does not go through, stop here: tell the account lead at once and send the message below. The ads are paying for visitors who cannot enquire.
+2. Open Google Ads and choose the account "Synthetic Services 16" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
+3. In the left menu click "Goals", then "Conversions", then "Summary".
+4. Find the row "Lead form sent" and read its "Status" column.
+5. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
+6. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
+7. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+8. When counting works again, tell the account lead that results were not counted from 11 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
+9. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
 
@@ -481,11 +484,11 @@ No money estimate: everything else we measure depends on this.
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and choose "Ask me again in a week".
 
 **Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "Ask me again in a week".) [button: Copy the message]
-> Hello, since 11 September no enquiries have come through the website at all — neither Google Ads nor Google Analytics shows any. Could you test the enquiry form today and tell me whether it works? The ads are still sending visitors. Thank you.
+> Hello, since 11 September neither Google Ads nor Google Analytics has recorded any enquiries from the website. Could you test the enquiry form today and tell me whether it works? The ads are still sending visitors. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
 **How to say it to the client**
-> Since 11 September no enquiries have arrived at all. We are testing the form on the website right now and will tell you what we find today.
+> Since 11 September neither of our two counters has recorded any enquiries. That can be a fault in the counting or in the form itself; we do not know yet which. We are testing the form today and will tell you what we find.
 
 **What will change** New enquiries are counted again from the moment it is fixed.
 **What stays the same** Budgets and ads are not touched. The days already missed cannot be recovered.
@@ -641,10 +644,11 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Services 6" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Lead form sent" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. When counting works again, tell the account lead that results were not counted from 5 October until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
-7. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. When counting works again, tell the account lead that results were not counted from 5 October until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
+8. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
 
@@ -894,59 +898,6 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 ---
 
 # Proposal 17
-Account context: lead generation; goal: cost per enquiry at most €18.24; agreed monthly budget €780; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
-
-**[Opportunity] Synthetic Services 12 · Brand 1**
-(title in the list: Search "brand company": 209 clicks, no enquiries)
-## People who searched "brand company" clicked 209 times and cost €122 in 75 days. None of them sent an enquiry.
-Expected gain: about €40 a month (most likely between €24 and €56)
-
-**Why we think so** — Good evidence. If nothing were wrong, numbers like these would appear by chance less than once in a hundred times.
-- In this campaign about 4.4 of every 100 clicks become enquiries. So 209 clicks would normally bring about 9 enquiries.
-- Even a search that is 30% worse than usual would have brought about 6 enquiries. Zero is too unlikely to be bad luck.
-
-**Check first**
-- Read the search itself: "brand company". If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
-
-**What to do — step by step** (Takes about 3 minutes. Menu names are written as Google Ads shows them in English.)
-1. Open Google Ads and choose the account "Synthetic Services 12" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
-2. In the left menu click "Campaigns", then "Audiences, keywords and content", then "Search keywords".
-3. At the top of the page click the tab "Negative search keywords".
-4. Click the blue plus button. Choose "Add negative keywords", then under "Add to" choose "Campaign" (not "Account", not "Ad group") and pick "Brand 1".
-5. In the text box type the search WITH the square brackets, exactly like this: [brand company]
-6. Before saving, look at the box again: the brackets must be there. Click "Save".
-
-**What you should see afterwards** The list shows [brand company] with "Exact match" in the "Match type" column and "Brand 1" in the "Added to" column.
-
-**If something looks different**
-- If the "Match type" column says "Broad match" or "Phrase match", the square brackets were left out and Google will block more searches than intended. Remove the row and add it again with the brackets.
-
-_Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
-**How to say it to the client**
-> In 75 days, 209 people who searched for "brand company" clicked your ad and none of them sent an enquiry, so we will stop showing the ad for that search.
-
-**What will change** The ad is no longer shown to people who type exactly "brand company". The money it used goes to searches that do bring enquiries.
-**What stays the same** Every other search still shows the ads, including longer searches that contain these words. Budgets are not touched.
-**If nothing is done** We keep paying for clicks that have never brought a result.
-
-**How to undo it** Open the same list, tick the box next to the row, click "Edit" and choose "Remove". Tell the account lead about the client's complaint. Then open "Followed actions" in the desk, click this item, and press "Undo my decision" if the button is still there; the desk will not propose this search again for at least three months either way.
-
-**How we will check it worked** On 14 September the desk compares the two weeks after your change with the weeks before it, and uses this client's other campaigns to tell a real effect from a busy or quiet season. It waits until then because late conversions need time to arrive. You do not need to do anything.
-
-Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: This search is something the client sells / The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
-(The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
-
-**Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
-|---|---|---|---|
-| Clicks from this search | 209 | 1 Jun – 14 Aug | sum(clicks) for this search term |
-| Money spent on this search | €122.15 | 1 Jun – 14 Aug | sum(cost) for this search term |
-| Results from this search | 0 | 1 Jun – 14 Aug | sum(conversions) for this search term |
-| Usual share of clicks that become results | 4% | 1 Jun – 14 Aug | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
-
----
-
-# Proposal 18
 Account context: online shop; goal: at least €3.50 of sales per €1; agreed monthly budget €7,010; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Opportunity] Synthetic Shop 10 · Generic 2**
@@ -999,7 +950,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 19
+# Proposal 18
 Account context: lead generation; goal: cost per enquiry at most €24.63; agreed monthly budget €170; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 11 · Generic 2**
@@ -1054,7 +1005,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 20
+# Proposal 19
 Account context: online shop; goal: at least €5.46 of sales per €1; agreed monthly budget €750; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 14 · Generic 2**
@@ -1112,7 +1063,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 21
+# Proposal 20
 Account context: lead generation; goal: cost per enquiry at most €6.98; agreed monthly budget €1,910; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 16**
@@ -1128,9 +1079,10 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Services 16" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Lead form sent" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
 
@@ -1165,16 +1117,16 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 22
+# Proposal 21
 Account context: lead generation; goal: cost per enquiry at most €18.24; agreed monthly budget €780; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 12 · Competitors 3**
-(title in the list: Heading 19% over the agreed budget)
-## This month is heading for €928 of spend. The agreed budget is €780.
-About €148 over the agreed budget this month if nothing changes.
+(title in the list: Heading 20% over the agreed budget)
+## This month is heading for €940 of spend. The agreed budget is €780.
+About €160 over the agreed budget this month if nothing changes.
 
 **Why we think so** — A fact read from the account. Not an estimate.
-- "Competitors 3" now spends about €15 a day. Before, it spent about €6.22 a day.
+- "Competitors 3" now spends about €15 a day. Before, it spent about €5.84 a day.
 - On 29 August someone changed its daily budget from €10 to €40.
 - We cannot yet tell whether the extra money brings enough results — there are too few to judge. Going over the agreed budget is a fact either way.
 
@@ -1196,15 +1148,15 @@ About €148 over the agreed budget this month if nothing changes.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
 **How to say it to the client**
-> At the current pace we would spend about €148 more than you approved this month, so I am bringing one campaign's daily budget back down. If you would rather keep the higher spend, tell me and we will update the plan.
+> At the current pace we would spend about €160 more than you approved this month, so I am bringing one campaign's daily budget back down. If you would rather keep the higher spend, tell me and we will update the plan.
 
 **What will change** "Competitors 3" may spend about €10 a day instead of €40. Money already spent this month is not recovered.
 **What stays the same** The other campaigns, the ads and the bidding are not touched.
-**If nothing is done** The month ends about €148 above what the client approved.
+**If nothing is done** The month ends about €160 above what the client approved.
 
 **How to undo it** Repeat the same steps and type the amount it had before your change: €40 per day.
 
-**How we will check it worked** On 2 October the desk compares the two weeks after your change with the weeks before it, and uses this client's other campaigns to tell a real effect from a busy or quiet season. It waits until then because late conversions need time to arrive. You do not need to do anything.
+**How we will check it worked** On 27 September the desk compares the two weeks after your change with the weeks before it, and uses this client's other campaigns to tell a real effect from a busy or quiet season. It waits until then because late conversions need time to arrive. You do not need to do anything.
 
 Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: The client approved the higher budget / The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
@@ -1212,15 +1164,15 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 **Show the numbers behind this** (one click)
 | What was measured | Value | Period | How it was calculated (second click) |
 |---|---|---|---|
-| Where this month's spend is heading | €927.60 | 1 Sept – 9 Sept | spend so far this month + (spend of last 7 days ÷ 7) × days left |
+| Where this month's spend is heading | €939.88 | 1 Sept – 4 Sept | spend so far this month + (spend of last 7 days ÷ 7) × days left |
 | Agreed monthly budget | €780 | 1 September | monthly budget in the plan |
-| Spend per day, now | €14.92 | 29 Aug – 9 Sept | sum(cost) ÷ days |
-| Spend per day, before | €6.22 | 30 Jul – 26 Aug | sum(cost) ÷ days |
-| Results counted | 4 | 29 Aug – 2 Sept | sum(conversions) |
+| Spend per day, now | €14.77 | 29 Aug – 4 Sept | sum(cost) ÷ days |
+| Spend per day, before | €5.84 | 25 Jul – 21 Aug | sum(cost) ÷ days |
+| Results counted | 1 | 29 Aug – 31 Aug | sum(conversions) |
 
 ---
 
-# Proposal 23
+# Proposal 22
 Account context: online shop; goal: at least €3.53 of sales per €1; agreed monthly budget €950; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 4 · Remarketing 4**
@@ -1278,7 +1230,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 24
+# Proposal 23
 Account context: online shop; goal: at least €6.48 of sales per €1; agreed monthly budget €22,130; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 5 · Generic 2**
@@ -1336,7 +1288,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 25
+# Proposal 24
 Account context: lead generation; goal: cost per enquiry at most €29.97; agreed monthly budget €2,330; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 3 · Brand 1**
@@ -1394,7 +1346,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 26
+# Proposal 25
 Account context: online shop; goal: at least €4.21 of sales per €1; agreed monthly budget €9,260; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Opportunity] Synthetic Shop 9 · Generic 2**
@@ -1450,7 +1402,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 27
+# Proposal 26
 Account context: lead generation; goal: cost per enquiry at most €37.13; agreed monthly budget €2,130; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 13**
@@ -1466,10 +1418,11 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Services 13" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Lead form sent" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. When counting works again, tell the account lead that results were not counted from 11 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
-7. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. When counting works again, tell the account lead that results were not counted from 11 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
+8. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
 
@@ -1504,7 +1457,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 28
+# Proposal 27
 Account context: online shop; goal: at least €4.69 of sales per €1; agreed monthly budget €500; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 20 · Brand 1**
@@ -1559,7 +1512,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 29
+# Proposal 28
 Account context: online shop; goal: at least €7.02 of sales per €1; agreed monthly budget €120; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 7 · Generic 2**
@@ -1617,7 +1570,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 30
+# Proposal 29
 Account context: lead generation; goal: cost per enquiry at most €23.19; agreed monthly budget €1,470; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Opportunity] Synthetic Services 18 · Remarketing 4**
@@ -1670,7 +1623,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 31
+# Proposal 30
 Account context: lead generation; goal: cost per enquiry at most €26.48; agreed monthly budget €1,150; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Opportunity] Synthetic Services 1 · Competitors 3**
@@ -1723,7 +1676,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 32
+# Proposal 31
 Account context: online shop; goal: at least €6.95 of sales per €1; agreed monthly budget €210; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 20 · Generic 2**
@@ -1781,20 +1734,22 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 33
+# Proposal 32
 Account context: lead generation; goal: cost per enquiry at most €15.85; agreed monthly budget €180; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 5 · Brand 1**
 (title in the list: Heading 29% over the agreed budget)
-## This month is heading for €232 of spend. The agreed budget is €180.
+## This month will end at about €232; the agreed budget is €180. It is too late to win that back this month. Tell the account lead today and lower the budget so next month starts at the agreed pace.
 About €52 over the agreed budget this month if nothing changes.
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - "Brand 1" now spends about €4.79 a day. Before, it spent about €1.95 a day.
 - On 12 September someone changed its daily budget from €4 to €16.
 - We cannot yet tell whether the extra money brings enough results — there are too few to judge. Going over the agreed budget is a fact either way.
+- Only 16 days of the month are left. Lowering the budget now saves about €13 of the €52; the rest is already spent.
 
 **Check first**
+- Tell the account lead today that this month ends above the agreed budget. The client should hear it from us before they see the invoice.
 - Ask the account lead who raised the budget on 12 September. If the client agreed to spend more, do not change anything: choose "No — the client approved the higher budget".
 
 **What to do — step by step** (Takes about 5 minutes. Menu names are written as Google Ads shows them in English.)
@@ -1812,11 +1767,11 @@ About €52 over the agreed budget this month if nothing changes.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
 **How to say it to the client**
-> At the current pace we would spend about €52 more than you approved this month, so I am bringing one campaign's daily budget back down. If you would rather keep the higher spend, tell me and we will update the plan.
+> This month we will end about €52 above what you approved, and it is too late in the month to win that back. I am bringing one campaign's daily budget back down now so that next month starts at the agreed pace.
 
 **What will change** "Brand 1" may spend about €4 a day instead of €16. Money already spent this month is not recovered.
 **What stays the same** The other campaigns, the ads and the bidding are not touched.
-**If nothing is done** The month ends about €52 above what the client approved.
+**If nothing is done** This month ends about €52 above what the client approved, and next month starts at the same pace.
 
 **How to undo it** Repeat the same steps and type the amount it had before your change: €16 per day.
 
@@ -1836,7 +1791,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 34
+# Proposal 33
 Account context: lead generation; goal: cost per enquiry at most €23.19; agreed monthly budget €1,470; 4 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 18**
@@ -1855,9 +1810,10 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Services 18" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Lead form sent" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
 
@@ -1893,7 +1849,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 35
+# Proposal 34
 Account context: lead generation; goal: cost per enquiry at most €26.48; agreed monthly budget €1,150; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 1 · Brand 1**
@@ -1951,7 +1907,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 36
+# Proposal 35
 Account context: online shop; goal: at least €3.33 of sales per €1; agreed monthly budget €390; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 3**
@@ -1970,10 +1926,11 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Shop 3" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Purchase" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. When counting works again, tell the account lead that results were not counted from 1 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
-7. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. When counting works again, tell the account lead that results were not counted from 1 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
+8. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Purchase" shows no warning and today's "Conversions" figure is above zero.
 
@@ -2008,7 +1965,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 37
+# Proposal 36
 Account context: lead generation; goal: cost per enquiry at most €27.96; agreed monthly budget €230; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 16 · Brand 1**
@@ -2063,7 +2020,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 38
+# Proposal 37
 Account context: online shop; goal: at least €5.27 of sales per €1; agreed monthly budget €400; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 19 · Generic 2**
@@ -2118,7 +2075,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 39
+# Proposal 38
 Account context: online shop; goal: at least €4.71 of sales per €1; agreed monthly budget €2,890; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 6**
@@ -2137,9 +2094,10 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Shop 6" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Purchase" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Purchase" shows no warning and today's "Conversions" figure is above zero.
 
@@ -2175,7 +2133,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 40
+# Proposal 39
 Account context: lead generation; goal: cost per enquiry at most €18.02; agreed monthly budget €200; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 11**
@@ -2194,10 +2152,11 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Services 11" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Lead form sent" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Lead form sent" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. When counting works again, tell the account lead that results were not counted from 27 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
-7. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. When counting works again, tell the account lead that results were not counted from 27 September until the fix. The lead decides whether Google's automatic bidding should be told to ignore those days. Do not change bidding settings yourself.
+8. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Lead form sent" shows no warning and today's "Conversions" figure is above zero.
 
@@ -2232,7 +2191,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 41
+# Proposal 40
 Account context: online shop; goal: at least €4.97 of sales per €1; agreed monthly budget €2,550; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 15 · Generic 2**
@@ -2290,7 +2249,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 42
+# Proposal 41
 Account context: lead generation; goal: cost per enquiry at most €18.02; agreed monthly budget €200; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 11 · Generic 2**
@@ -2345,7 +2304,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 ---
 
-# Proposal 43
+# Proposal 42
 Account context: online shop; goal: at least €4.71 of sales per €1; agreed monthly budget €2,890; 3 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Shop 6 · Competitors 3**

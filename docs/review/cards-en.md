@@ -9,10 +9,11 @@ Expected gain: about €122 a month (most likely between €0 and €584)
 - In that time it spent €1,579 and brought 9 orders: €3.34 of sales for every €1. The goal is €7.27.
 - To meet the goal, that much money should have brought about 21 orders. A gap this large over this long is too unlikely to be bad luck.
 - We move one step at a time: the price we ask Google to aim for is 15% better than today's, not the full goal. Asking for the full goal at once would make Google stop showing the ads.
+- Today every €1 brings €3.34 of sales. The next step is €3.93 for every €1. Google Ads wants this written as a percentage: €3.93 for every €1 is 393%.
 
 **Check first**
 - Open the campaign's search terms ("Campaigns" → "Insights and reports" → "Search terms", filtered to "Competitors 3"). If most of the money goes to searches the client does not sell, tell the account lead instead of continuing: the problem is the searches, not the price.
-- In the campaign's "Settings", section "Bidding", check what it says now. If it is not "Maximise conversions" or "Maximise conversion value", stop and tell the account lead.
+- In the campaign's "Settings", section "Bidding", check what it says now and write it down — you need it if you undo this later. If it is not "Maximise conversions" or "Maximise conversion value", stop and tell the account lead.
 
 **What to do — step by step** (Takes about 10 minutes. Menu names are written as Google Ads shows them in English.)
 1. Open Google Ads and choose the account "Synthetic Shop 9" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
@@ -37,7 +38,7 @@ _Behind the link "More: how to say it to the client, what changes, how to undo, 
 **What stays the same** The campaign keeps running with the same budget, ads and keywords. The other campaigns are not touched.
 **If nothing is done** It keeps spending at a cost the goal does not allow.
 
-**How to undo it** Open the same "Bidding" section, untick the box and click "Save".
+**How to undo it** Open the same "Bidding" section and untick the box. If you changed the bid strategy in step 5, click "Change bid strategy" and choose what you wrote down before you started. Click "Save".
 
 **How we will check it worked** On 17 September the desk compares the two weeks after your change with the weeks before it, and uses this client's other campaigns to tell a real effect from a busy or quiet season. It waits until then because late conversions need time to arrive. You do not need to do anything.
 
@@ -175,9 +176,10 @@ No money estimate: everything else we measure depends on this.
 1. Open Google Ads and choose the account "Synthetic Shop 8" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Purchase" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
-6. Do not change budgets or ads while the counting is broken.
+6. If the status says anything else that you do not recognise, change nothing: copy the exact words and send them to the account lead.
+7. Do not change budgets or ads while the counting is broken.
 
 **What you should see afterwards** Within a day the "Status" of "Purchase" shows no warning and today's "Conversions" figure is above zero.
 
@@ -284,9 +286,9 @@ Expected gain: about €107 a month (most likely between €26 and €223)
 2. In the left menu click "Campaigns", then "Campaigns" again to see the list.
 3. Find the row "Brand 1".
 4. In the "Budget" column move the mouse over the amount and click the small pencil.
-5. Type 18.20 (that is €18). This is the amount PER DAY, not per month. Click "Save".
+5. Type 18.20 (that is €18.20). This is the amount PER DAY, not per month. Click "Save".
 
-**What you should see afterwards** The "Budget" column of "Brand 1" shows €18/day.
+**What you should see afterwards** The "Budget" column of "Brand 1" shows €18.20/day.
 
 **If something looks different**
 - If the "Budget" column shows a name with a small "shared" label instead of an amount, several campaigns draw from one budget. Do not change it. Choose "Ask me again in a week" and tell the account lead.
@@ -296,7 +298,7 @@ _Behind the link "More: how to say it to the client, what changes, how to undo, 
 **How to say it to the client**
 > This campaign brings results for less than your goal and its daily budget holds it back, so we are giving it a little more. The account as a whole stays within the agreed monthly budget.
 
-**What will change** About €128 more spend a month on this campaign (from €14 to €18 a day), and more orders at a price better than the goal.
+**What will change** About €128 more spend a month on this campaign (from €14 to €18.20 a day), and more orders at a price better than the goal.
 **What stays the same** The other campaigns are not touched.
 **If nothing is done** The best-value campaign keeps missing searches it could have answered.
 
@@ -357,7 +359,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - no money estimate
 - Not seen for {n} days. If you made the change, tell the account lead; if not, make it or press "Undo my decision".
 - Nothing for you to do.
-- Cannot tell: somewhere between {a} and {b} a month.
+- Cannot tell yet: anywhere from a loss of {a} to a gain of {b} a month.
 - Final reading.
 - First reading; the desk reads it once more two weeks later.
 - Something is broken
@@ -432,7 +434,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - Not enough data
 - Even allowing for luck, the result meets the goal.
 - Slightly off the goal, but the gap could be chance. Nothing for you to do.
-- Even allowing for luck, the result misses the goal.
+- Even allowing for luck, the result misses the goal. If the column "For you" shows a number, open the client and decide. If it shows none, the desk has no safe step yet: open the client, read "Why nothing is proposed" and tell the account lead.
 - Too few results in the last 4 weeks to say anything honest.
 - Each {x} should cost at most {t}
 - Every €1 of ads should bring at least {t} of sales

@@ -206,10 +206,11 @@ function clientsTable(): HTMLElement {
       h('td', { class: over ? 'mark' : '' }, t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
-  return h('div', {}, h('table', { class: 'data clients' },
+  const legend = h('ul', { class: 'legend small' }, ...(['on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
+    h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, t('legendMark')));
+  return h('div', {}, legend, h('table', { class: 'data clients' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' (', termChip('range'), ')'), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
-    h('tbody', {}, ...rows)),
-    h('p', { class: 'muted small' }, t('legendMark'), ' ', t('course_on'), ': ', t('course_on_help'), ' ', t('course_at_risk'), ': ', t('course_at_risk_help'), ' ', t('course_off'), ': ', t('course_off_help'), ' ', t('course_unknown'), ': ', t('course_unknown_help'), ' ', t('brokenHere'), ': ', t('brokenHereHelp')));
+    h('tbody', {}, ...rows)));
 }
 function clientDetail(clientId: string): HTMLElement {
   const c = vm.clients.find((x) => x.clientId === clientId); if (!c) return h('p', {}, '—');
@@ -231,10 +232,9 @@ function followedTable(items: Item[]): HTMLElement {
       return h('tr', { 'data-id': i.id }, h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)), h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
         h('td', {}, F().dateShort(i.decidedOn ?? '')), statusCell(i),
         h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',
-          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: signed(i.outcome!.low!), b: signed(i.outcome!.high!) }) + ' ' + t(i.outcome!.final ? 'readFinal' : 'readAgain') + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
+          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: F().money(Math.abs(i.outcome!.low!)), b: F().money(Math.abs(i.outcome!.high!)) }) + ' ' + t(i.outcome!.final ? 'readFinal' : 'readAgain') + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
     })));
 }
-const signed = (x: number) => (x < 0 ? '−' : '+') + F().money(Math.abs(x));
 function statusCell(i: Item): HTMLElement {
   const waited = i.status === 'approved' && i.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000) : 0;
   if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t('staleApproval', { n: waited })));

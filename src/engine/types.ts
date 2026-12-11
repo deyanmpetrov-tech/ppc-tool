@@ -31,7 +31,7 @@ export interface Proposal {
 }
 export interface Refusal {
   clientId: string; campaignId: string | null; check: ProposalKind | 'goal' | 'source';
-  reasonKey: 'within_noise' | 'too_few_conversions' | 'learning' | 'would_exceed_plan' | 'tracking_broken' | 'source_failed' | 'value_too_small' | 'no_goal' | 'over_plan_but_efficient' | 'brand_needs_lead' | 'too_few_for_target' | 'buying_intent' | 'one_change_at_a_time' | 'own_raise';
+  reasonKey: 'within_noise' | 'too_few_conversions' | 'learning' | 'would_exceed_plan' | 'tracking_broken' | 'source_failed' | 'value_too_small' | 'no_goal' | 'over_plan_but_efficient' | 'brand_needs_lead' | 'too_few_for_target' | 'buying_intent' | 'one_change_at_a_time' | 'own_raise' | 'brand_term';
   facts: Record<string, number | string>;
 }
 export interface ClientSummary {

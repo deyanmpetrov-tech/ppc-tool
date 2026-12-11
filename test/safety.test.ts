@@ -54,7 +54,8 @@ describe('rule 3: external text is data', () => {
   it('a hostile search term is carried verbatim and never interpreted by the text layer', () => {
     const w = new World({ seed: 4, accounts: 8, quietShare: 0, kinds: ['wasted_search_term'], size: 'large', casesPerAccount: 1 }); w.run(90);
     const snap = w.snapshot(), bad = '{mid}<b>x</b> ${1}';
-    const target = w.cases[0]!.term!; for (const t of snap.searchTerms) if (t.term === target) t.term = bad;
+    const notBrand = w.cases.find((c) => snap.campaigns.find((k) => k.id === c.campaignId)!.role !== 'brand')!; // in a brand campaign an unknown term goes to the lead instead
+    const target = notBrand.term!; for (const t of snap.searchTerms) if (t.term === target && t.campaignId === notBrand.campaignId) t.term = bad;
     const p = runEngine(snap, w.goals(), defaultParams()).candidates.find((c) => c.term === bad);
     expect(p).toBeTruthy();
     const names: Record<string, string> = {}; for (const c of snap.clients) names[c.id] = c.name;
