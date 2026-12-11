@@ -58,4 +58,33 @@ visible, bounded settings.
 
 ## 4. Google Ads and GA4 platform facts
 
-Pending — the platform research report is appended here when it arrives.
+Caveat: the official pages could not be opened directly from the research sandbox
+(developers.google.com and support.google.com are outside its network allowlist). The facts
+below come from search-result snippets of those official pages. **Every field name must be
+re-checked against the live reference before the real collector is written** — the collector
+verifies each field at start-up and degrades visibly if one is missing.
+
+### What the design relies on
+
+| Design need | Platform fact | Consequence for the design | Source |
+|---|---|---|---|
+| Detect that the human made the approved change | `change_event` gives field-level changes, but only for the **past 30 days**, max 10,000 rows, date filter required. `change_status` reaches 90 days but returns only the latest change per resource | The collector reads change history **daily** and the system keeps its own history; a gap of more than 30 days between runs is shown as a loss of change history, never hidden | https://developers.google.com/google-ads/api/docs/change-event , https://developers.google.com/google-ads/api/docs/change-status |
+| Read-only by construction | Google publishes an official Google Ads MCP server for "reporting and diagnostics" with `list_accessible_customers` and `search` (query language), and an official Analytics MCP server with read-only scope | A real collector can be built on query-only tools; there is no write tool to misuse. Exact tool lists to be confirmed at checkpoint C | https://developers.google.com/google-ads/api/docs/developer-toolkit/mcp-server , https://developers.google.com/analytics/devguides/MCP |
+| Budget pacing and "lost to budget" | Daily spend may reach 2× the daily budget; monthly charge is capped at 30.4× daily. Search impression share and share lost to budget / to rank are available as metrics (campaign level confirmed; lower levels reported unreliable) | Pacing is judged on the month, never on a single day; lost-share checks run at campaign level only | https://support.google.com/google-ads/answer/2375423 , https://developers.google.com/google-ads/api/reference/rpc/v26/Metrics |
+| Do not judge during learning | Bid-strategy status exposes learning states; "Learning" never lasts more than seven days; performance converges within one to two conversion cycles. Triggers: new strategy, setting change, composition change | No performance proposal for a campaign while its strategy is learning; every proposal that would restart learning says so in its consequences | https://support.google.com/google-ads/answer/13020501 , https://support.google.com/google-ads/answer/6263057 , https://developers.google.com/google-ads/api/docs/campaigns/bidding/strategy-status |
+| Conversion lag | Conversions can be reported by conversion date with a lag bucket segment; Google advises excluding the recent delay window when evaluating; consent-mode modelled conversions can take up to 5 days and rise retroactively | Recent days are excluded from every comparison by the account's own lag; a result is provisional until the lag has passed | https://developers.google.com/google-ads/api/docs/conversions/reporting , https://support.google.com/google-ads/answer/7074566 , https://support.google.com/google-ads/answer/10548233 |
+| Minimum volume to evaluate bidding | Google: evaluate over periods with at least 30 conversions (50 for value-based targets) | Matches our "≥ 30 conversions per side" default for calling a difference | https://support.google.com/google-ads/answer/7065882 |
+| Broken tracking | `conversion_action` exposes status, primary-for-goal, counting type, attribution model | "Conversions stopped", "goal action switched off", "counting changed" are checkable facts, not inferences | https://developers.google.com/google-ads/api/fields/v26/conversion_action |
+| Disapproved ads | `ad_group_ad.policy_summary` sub-fields (approval status, topics); selecting the whole object is reported to fail | Select sub-fields; treat as "broken" class | https://developers.google.com/google-ads/api/reference/rpc/v26/AdGroupAdPolicySummary |
+| Search terms | `search_term_view` excludes Performance Max (separate view); a match-source segment distinguishes advertiser keywords from AI Max / dynamic sources | Wasted-spend checks state which campaign types they cover; uncovered types are labelled "not visible", not "clean" | https://developers.google.com/google-ads/api/fields/v24/search_term_view |
+| GA4 as second witness | Data API: 200,000 tokens/day and 40,000/hour per property, 10 concurrent; freshness 12–48 h; responses flag thresholding and sampling; `keyEvents` replaced `conversions` | 20 properties × a handful of daily reports is far inside quota; every GA4 number carries its freshness and any thresholding flag | https://developers.google.com/analytics/devguides/reporting/data/v1/quotas , https://support.google.com/analytics/answer/11198161 |
+| Campaign drafts for manual upload | Google Ads Editor imports CSV (header row in English; blank = no change). Responsive search ads: up to 15 headlines × 30 characters, 4 descriptions × 90, paths 15 | Drafts are exported as Editor CSV and validated against these limits before export. Exact column headers to be copied from a real Editor export | https://support.google.com/google-ads/editor/answer/56368 , https://support.google.com/google-ads/answer/7684791 |
+| API churn | v26 current (Oct 2026); versions live about a year; developer tokens sunset Sept 2026 (access now tied to the cloud project) | The real collector pins a version and reports it in every run | https://developers.google.com/google-ads/api/docs/sunset-dates |
+
+### Commonly assumed, not confirmed — not used as rules
+
+- "Learning needs ~50 conversions" and "30 conversions in 30 days minimum for target CPA".
+- Budget or conversion-action changes as documented learning triggers.
+- A numeric consent-mode modelling threshold.
+- GA4 `sessionGoogleAds*` dimension names (to be checked with the metadata call at checkpoint C).
+- Lost-impression-share fields below campaign level.
