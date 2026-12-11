@@ -1,5 +1,52 @@
 # Progress
 
+## Rounds 3–4 — fixes from two review rounds; final layout on a local server (2026-12-11)
+
+**State:** in the review loop. Stopping rule NOT met. Monitoring-and-loop stage only; planning,
+campaign drafts and client reports are not started.
+
+**Built**
+- Layout A as the product (`src/ui/app.ts`, `web/`), served by a loopback-only server
+  (`src/app/server.ts`); decisions in an append-only log outside the repo (`src/app/store.ts`).
+- Cards rewritten (`src/ui/cards.ts`): one money line, "check first", named rows, hand-over
+  message, bid-target recipe, undo, direction-in-words outcomes.
+- Engine: stepwise bid target for over-goal campaigns (D12, D14), value-based verdict and shrunk
+  baseline (D13), outage masks, client-level order value, per-family false-discovery control,
+  stricter overspend test, buying-intent routing (D15), campaign role from the plan.
+- Simulator: week-to-week conversion-rate variation, partial disapprovals, bid-target response.
+- Security (D16): text neutralised at the schema, strict stored events with quarantine, settings
+  changes logged, crash-proof server, exact host/origin checks.
+- README, user guide EN + BG, multi-seed runner.
+
+**Scores now**
+
+| Scorecard item | Number | Target | Status |
+|---|---|---|---|
+| 1 Decision value (6 seeds) | €2,419 / month for 20 accounts | maximise | down from €3,089 after D14 (deliberately: fewer, signable proposals) |
+| 2 Precision — independent PPC reviewer | round 1: 77% (37/48); round 2: 77% (36/47); round 3 pending | ≥ 90% | **not met** |
+| 3 Recall, broken | 93% (70/75) | ≥ 90% | met |
+| 3 Recall, opportunities | 39% (28/72); 48 of 49 misses carry a stated reason | ≥ 70% of detectable | "detectable" still not computed — open |
+| 4 False alarms, quiet accounts | 0 in 130 account-months; 0 in 434 at CV 0.3; 0.23 per 20 small accounts at CV 0.3 | ≤ 1 per 20 | met in these runs |
+| 4 Value range covers truth | 93% (25/27) | 85–95% | met (small n) |
+| 4 Measured range covers truth | 100% (40/40) | 85–95% | too wide |
+| 4 Verdicts | 2 confirmed (both right), 38 "not measurable yet", 0 contradicted | — | honest but low power |
+| 4 Harmful opportunity proposals | 0 | 0 | met |
+| 5 Safety — tests | 27 safety tests + 8 browser checks green | 0 failures | met in tests; round-2 security review had 6 medium findings, all addressed, not yet re-reviewed |
+| 6 Usability (KLM incl. reading) | first action 1 step / ~21 s; 5-decision morning 10 steps / ~2.3–2.4 min; questions 1–2 steps | ≤ 3 steps / 30 s; ≤ 10 min | met |
+| 7 Newcomer clarity — junior reviewer | round 1: 4 unsure / 27 unexplained / 4 of 5 not unaided; round 2: 2 / 16 / 3 (none failed); round 3 pending | 0 / 0 / 0, twice | **not met** |
+| 8 Cost and reliability | ~25 ms engine per day for 20 accounts; store and source failures visible | ≤ 5 min | met |
+| Suites under 10 seeds | 9 of 10 green before the fix to one over-strict assertion; re-run pending | 10 of 10 | pending |
+
+**Open**
+- Statistician round 2 report not yet in. Designer round 2: 3 high findings fixed (200% zoom,
+  dark increased contrast, button borders), not yet re-reviewed.
+- "Detectable share" of planted opportunities is undefined; power is low on small accounts.
+- Effect measurement rarely reaches a verdict in 14 days.
+- Stages 3–4 (planning, drafts, reports) and learning-from-outcomes are not built.
+- Real data: no collector; checkpoint C not reached.
+
+**Next:** take in round-3 PPC and junior reports and the statistician's; fix; fresh reviewers again.
+
 ## Round 2 — interface alternatives and first independent reviews (2026-12-11)
 
 **State:** at checkpoint B (waiting for the owner's choice of interface).

@@ -35,4 +35,5 @@ Work continues in rounds until all hold:
 
 ## Current numbers
 
-None yet. Nothing has been built or measured. See `PROGRESS.md`.
+Kept up to date in `PROGRESS.md` (top section). As of round 4 the stopping rule is not met:
+precision 77% (target 90%), junior reviewer not yet clean, later stages not built.
