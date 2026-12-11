@@ -6,24 +6,33 @@ import { z } from 'zod';
 
 export const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => { const t = new Date(d + 'T00:00:00Z'); return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; }, 'not a calendar date');
 const RESERVED = new Set(['constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'toLocaleString', 'propertyIsEnumerable']);
-const Id = z.string().min(1).max(80).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/).refine((x) => !RESERVED.has(x) && !/^(AW|GTM|UA|G)-/i.test(x), 'reserved or identifier-like id');
+const Id = z.string().min(1).max(80).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/).refine((x) => !RESERVED.has(x) && !/^(AW|GTM|UA|G|DC)-/i.test(x) && !/^ya29\.|^eyJ|^\d{3}-\d{3}-\d{4}$|^\d{10}$/.test(x), 'reserved or identifier-like id');
 /** External text is data: bounded length, kept verbatim, never interpreted. */
 /** Characters that reorder or hide text on screen (bidi overrides, controls) are removed on entry. */
 const INVISIBLE = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202F\u2060-\u206F\uFEFF\uFFF9-\uFFFB]|[\u{E0000}-\u{E007F}]|[\u0300-\u036F]{3,}/gu;
-const SECRETS = /(?:AW-\d{6,}|G-[A-Z0-9]{8,}|GTM-[A-Z0-9]{4,}|UA-\d{4,}-\d+|ya29\.[\w.-]+|bearer\s+\S+|AIza[\w-]{20,}|GOCSPX-[\w-]+|1\/\/0[\w-]{10,}|\b\d{3}-\d{3}-\d{4}\b)/gi;
+const SECRETS = /(?<![A-Za-z0-9])(?:AW[- ]?\d{6,}|G-[A-Z0-9]{8,}|GTM-[A-Z0-9]{4,}|UA-\d{4,}-\d+|DC-\d{6,}|ya29\.[\w.-]+|bearer\s+[A-Za-z0-9._~+/-]{16,}|AIza[\w-]{20,}|GOCSPX-[\w-]+|1\/\/0[\w-]{10,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+|\d{3}-\d{3}-\d{4})(?![A-Za-z0-9])/gi;
+const QUOTES = /["'`\u00AB\u00BB\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u2032\u2033\u2035\u2036\u2039\u203A\u275B\u275C\u275D\u275E\u276E\u276F\u301D\u301E\u301F\uFF02\uFF07\u05F3\u05F4\u02BA\u02B9\u02DD\u300C\u300D\u300E\u300F]/g;
+const BRACKETS_OPEN = /[\[\u27E6\u3014\u2772\u2045\uFF3B\u3010]/g, BRACKETS_CLOSE = /[\]\u27E7\u3015\u2773\u2046\uFF3D\u3011]/g;
+const FILLERS = /[\u3164\u115F\u1160\u2800\uFE00-\uFE0F\u0488\u0489\u20DD-\u20E4]/g;
+/** Neutralise anything that could end a quotation or a bracket inside an instruction, in any script: removed, not replaced by a look-alike. */
+function unquote(s: string): string { return s.replace(QUOTES, '').replace(BRACKETS_OPEN, '(').replace(BRACKETS_CLOSE, ')').replace(/\s+/g, ' ').trim(); }
 /**
- * Every outside string passes through here: normalised, invisible and direction-changing characters
- * removed first, then tracking IDs, tokens and account numbers replaced (repeated until stable), then
- * characters that could end a quotation or bracket in an instruction swapped for harmless look-alikes.
+ * Names, reasons and notes from outside: normalised, invisible and direction-changing characters removed first,
+ * then links, tracking IDs, tokens and account numbers replaced (until stable), then quotes and brackets neutralised.
  */
 export function cleanText(input: string): string {
-  let s = input.normalize('NFKC').replace(INVISIBLE, '');
-  s = s.replace(/(?:https?:\/\/|www\.)\S+/gi, '(link removed)'); // a name or reason never needs a link; a link in a forwarded message is a phishing risk
-  for (let i = 0; i < 5; i++) { const next = s.replace(SECRETS, '[removed]'); if (next === s) break; s = next; }
-  return s.replace(/["“”„«»]/g, '\u02BA').replace(/\[/g, '(').replace(/\]/g, ')').replace(/\s+/g, ' ').trim();
+  let s = input.normalize('NFKC').replace(INVISIBLE, '').replace(FILLERS, '');
+  s = s.replace(/(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.)\S+/gi, '(link removed)');
+  for (let i = 0; i < 5; i++) { const next = s.replace(SECRETS, '(removed)'); if (next === s) break; s = next; }
+  return unquote(s);
 }
-/** Search terms keep their words exactly (they are typed into Google Ads), minus anything that could break out of the brackets. */
-const ExternalText = z.string().max(300).transform(cleanText);
+/**
+ * Search terms are different: the user types them into Google Ads, so their words must stay exactly as searched.
+ * Only invisible characters, quotes and brackets are neutralised; nothing is ever replaced by a placeholder.
+ */
+export function cleanTerm(input: string): string { return unquote(input.normalize('NFKC').replace(INVISIBLE, '').replace(FILLERS, '')); }
+const ExternalText = z.string().max(300).transform(cleanText).refine((x) => x.length > 0 || true);
+const TermText = z.string().min(1).max(300).transform(cleanTerm).refine((x) => x.length > 0, 'empty search term');
 
 export const Vertical = z.enum(['leadgen', 'ecommerce']);
 export const Client = z.object({
@@ -61,7 +70,7 @@ export const DailyRow = z.object({
   lostIsBudget: z.number().min(0).max(1).nullable(),
 });
 export const SearchTermRow = z.object({
-  clientId: Id, campaignId: Id, term: ExternalText, from: IsoDate, to: IsoDate,
+  clientId: Id, campaignId: Id, term: TermText, from: IsoDate, to: IsoDate,
   clicks: z.number().nonnegative(), cost: z.number().nonnegative(), conversions: z.number().nonnegative(),
 });
 export const ConversionAction = z.object({
@@ -84,7 +93,7 @@ export const SourceStatus = z.object({
 export const Snapshot = z.object({
   schemaVersion: z.literal(1),
   asOf: IsoDate,
-  collector: z.object({ name: z.string().max(40).regex(/^[a-z0-9_-]+$/), version: z.string().max(20).regex(/^[A-Za-z0-9._-]+$/) }),
+  collector: z.object({ name: z.enum(['simulator', 'google_ads_ga4']), version: z.string().max(12).regex(/^\d+(\.\d+){0,2}$/) }),
   clients: z.array(Client), campaigns: z.array(Campaign), daily: z.array(DailyRow),
   searchTerms: z.array(SearchTermRow), conversionActions: z.array(ConversionAction),
   ads: z.array(Ad), changes: z.array(ChangeEvent), ga4Daily: z.array(Ga4Daily),

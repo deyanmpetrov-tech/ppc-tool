@@ -5,7 +5,7 @@
  * which checks bounds and logs the change.
  */
 import { z } from 'zod';
-import { Snapshot, Goal, IsoDate, addDays, dayDiff } from '../schema/index';
+import { Snapshot, Goal, IsoDate, addDays, dayDiff, cleanText, cleanTerm } from '../schema/index';
 import { runEngine } from '../engine/run';
 import { planDay, detectChanges, reduce, outageMasks, ownRaises, REFUSE_REASON_KEYS, type LogEvent, type Item } from '../engine/desk';
 import { measureDue } from '../engine/measure';
@@ -35,14 +35,16 @@ export const Decision = z.discriminatedUnion('type', [
   z.object({ type: z.literal('undo'), id: z.string().min(1).max(400) }).strict(),
 ]);
 export type Decision = z.infer<typeof Decision>;
-const Num = z.number().finite().min(-1e9).max(1e9), Txt = z.string().max(400);
+const Num = z.number().finite().min(-1e7).max(1e7);
+// stored text is treated exactly like text from outside: cleaned again on the way back in
+const Txt = z.string().max(400).transform(cleanText), Term = z.string().max(300).transform(cleanTerm), Ref = z.string().min(1).max(400).refine((x) => !/^(__proto__|constructor|prototype)$/.test(x) && cleanTerm(x) === x.replace(/\s+/g, ' ').trim(), 'unsafe reference');
 const StoredAction = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('fix_tracking'), clientId: Txt }).strict(), z.object({ type: z.literal('fix_ads'), campaignId: Txt }).strict(),
-  z.object({ type: z.literal('set_budget'), campaignId: Txt, dailyBudget: Num.positive().max(1e6) }).strict(),
-  z.object({ type: z.literal('add_negative'), campaignId: Txt, term: Txt }).strict(), z.object({ type: z.literal('set_target'), campaignId: Txt, target: Num.positive() }).strict(),
+  z.object({ type: z.literal('fix_tracking'), clientId: Ref }).strict(), z.object({ type: z.literal('fix_ads'), campaignId: Ref }).strict(),
+  z.object({ type: z.literal('set_budget'), campaignId: Ref, dailyBudget: Num.positive().max(1e5) }).strict(),
+  z.object({ type: z.literal('add_negative'), campaignId: Ref, term: Term }).strict(), z.object({ type: z.literal('set_target'), campaignId: Ref, target: Num.positive() }).strict(),
 ]);
-const StoredProposal = z.object({ id: Txt, kind: z.enum(['tracking_stopped', 'ads_disapproved', 'budget_overpace', 'budget_limited_winner', 'wasted_search_term', 'campaign_over_target']), cls: z.enum(['broken', 'opportunity']),
-  clientId: Txt, campaignId: Txt.nullable(), term: Txt.nullable(), facts: z.record(z.string().max(40), z.union([Num, Txt])),
+const StoredProposal = z.object({ id: Ref, kind: z.enum(['tracking_stopped', 'ads_disapproved', 'budget_overpace', 'budget_limited_winner', 'wasted_search_term', 'campaign_over_target']), cls: z.enum(['broken', 'opportunity']),
+  clientId: Ref, campaignId: Ref.nullable(), term: Term.nullable(), facts: z.record(z.string().max(40), z.union([Num, Txt])),
   evidence: z.array(z.object({ metric: Txt, value: z.union([Num, Txt]), unit: z.enum(['eur', 'count', 'share', 'ratio', 'text', 'days']), query: Txt, from: IsoDate, to: IsoDate, formula: Txt }).strict()).max(20),
   strength: z.enum(['fact', 'strong', 'moderate']), pValue: z.number().min(0).max(1).nullable(), action: StoredAction,
   value: z.object({ low: Num, mid: Num, high: Num }).strict().nullable(), valueReasonKey: Txt.nullable(), effortMin: Num, readOn: IsoDate,
@@ -50,7 +52,7 @@ const StoredProposal = z.object({ id: Txt, kind: z.enum(['tracking_stopped', 'ad
 const Band = z.tuple([Num, Num, Num]);
 const StoredOutcome = z.object({ kind: z.enum(['restored', 'not_restored', 'effect']), low: Num.nullable(), mid: Num.nullable(), high: Num.nullable(), cost: Band.optional(), conversions: Band.optional(),
   verdict: z.enum(['confirmed', 'inconclusive', 'contradicted']).optional(), method: Txt, final: z.boolean(), preFrom: IsoDate.optional(), preTo: IsoDate.optional(), postFrom: IsoDate.optional(), postTo: IsoDate.optional(), control: Txt.optional() }).strict();
-const base = { id: Txt.min(1), date: IsoDate };
+const base = { id: Ref, date: IsoDate };
 /** One strict shape per event. A stored line that does not match exactly is not trusted. */
 export const StoredEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('shown'), ...base, proposal: StoredProposal }).strict(),
@@ -72,6 +74,8 @@ export class Desk {
     for (const raw of stored) { // reload: every stored line is checked again; a line that fails is set aside and reported
       try {
         const e = StoredEvent.parse(raw) as LogEvent;
+        if (e.type === 'shown') { if (e.proposal.id !== e.id) throw new Error('item does not match its proposal'); const z0 = e.proposal.facts.zeroFrom; if (z0 !== undefined && !IsoDate.safeParse(z0).success) throw new Error('bad date'); if (e.proposal.value && Math.abs(e.proposal.value.mid) > 1e6) throw new Error('implausible value'); }
+        else if (e.type !== 'param_changed' && !reduce(this.#log).has(e.id)) throw new Error('decision about an item that was never shown');
         if (e.type === 'param_changed') { if (e.from !== this.#params[e.id as ParamName]) throw new Error('settings history does not join up'); this.#params = setParam(this.#params, e.id as ParamName, e.to, e.by); }
         this.#log.push(e);
       } catch { this.quarantined++; }

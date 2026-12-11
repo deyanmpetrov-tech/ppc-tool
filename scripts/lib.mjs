@@ -9,7 +9,7 @@ let pw; try { pw = req('playwright'); } catch { pw = createRequire(execSync('npm
 export const chromium = pw.chromium;
 export async function startDesk(extra = []) {
   const port = 4200 + Math.floor(Math.random() * 500), dir = mkdtempSync(join(tmpdir(), 'desk-'));
-  const child = spawn('npx', ['tsx', 'src/cli.ts', 'serve', '--port', String(port), '--data', dir, ...extra], { stdio: ['ignore', 'pipe', 'inherit'], detached: true });
+  const child = spawn('npx', ['tsx', 'src/cli.ts', 'serve', '--port', String(port), '--data', dir, ...extra], { stdio: ['ignore', 'pipe', 'inherit'], detached: true, env: { ...process.env, PPC_DESK_KEYS: mkdtempSync(join(tmpdir(), 'desk-keys-')) } });
   await new Promise((res, rej) => { child.stdout.on('data', (d) => { if (String(d).includes('http://localhost')) res(); }); child.on('exit', () => rej(new Error('server exited'))); });
   const stop = () => { try { process.kill(-child.pid); } catch { child.kill(); } };
   process.on('exit', stop); process.on('SIGTERM', () => { stop(); process.exit(1); }); process.on('SIGINT', () => { stop(); process.exit(1); });
