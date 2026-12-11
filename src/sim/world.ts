@@ -95,8 +95,8 @@ export class World {
       const convPerMonth = size === 'small' ? 6 + r.int(8) : size === 'mid' ? 30 + r.int(30) : 150 + r.int(150);
       const cpc = 0.4 + r.next() * 1.6;
       const cvr = vertical === 'leadgen' ? 0.03 + r.next() * 0.05 : 0.012 + r.next() * 0.02;
-      const aov = vertical === 'ecommerce' ? 40 + r.next() * 80 : 0;
       const trueCpa = cpc / cvr;
+      const aovDraw = r.next(); const aov = vertical === 'ecommerce' ? trueCpa * (3 + aovDraw * 5) : 0; // sales of 3–8 € per 1 € of ads
       const nCamp = size === 'small' ? 2 : 3 + r.int(2);
       const goal: Goal = vertical === 'leadgen'
         ? { clientId: id, kind: 'cpa', target: round2(trueCpa * 1.1), monthlyBudget: Math.round(convPerMonth * trueCpa * 1.05 / 10) * 10, valuePerConversion: null, marginRate: null, status: 'confirmed', source: 'synthetic media plan' }

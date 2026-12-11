@@ -248,7 +248,7 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
       const v = widen({ low: r2(costMonth * ck.low / t.clicks - lostAtWorst), mid: r2(costMonth - lostAtWorst / 2), high: r2(costMonth * ck.high / t.clicks) }, ctx.params.rangeWidth);
       out.candidates.push({
         id: `wasted_search_term:${campId}:${t.term}`, kind: 'wasted_search_term', cls: 'opportunity', clientId, campaignId: campId, term: t.term,
-        facts: { term: t.term, clicks: t.clicks, cost: r2(t.cost), days, usualRate: r2(p0 * 100), expected: r2(p0 * t.clicks), expectedAtHalf: r2(p0 * ctx.params.termNullFactor * t.clicks), costMonth: r2(costMonth) },
+        facts: { term: t.term, clicks: t.clicks, cost: r2(t.cost), days, usualRate: r2(p0 * 100), expected: r2(p0 * t.clicks), expectedAtHalf: r2(p0 * ctx.params.termNullFactor * t.clicks), weakerPct: Math.round((1 - ctx.params.termNullFactor) * 100), costMonth: r2(costMonth) },
         evidence: [
           tr('term_clicks', t.clicks, 'count', 'search terms, this campaign', t.from, t.to, 'sum(clicks) for this search term'),
           tr('term_cost', t.cost, 'eur', 'search terms, this campaign', t.from, t.to, 'sum(cost) for this search term'),
