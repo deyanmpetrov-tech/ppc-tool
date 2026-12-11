@@ -117,3 +117,24 @@ check skips campaigns raised on an approved proposal; raises are capped at 30% a
 of the plan free; a campaign with a wasted-term proposal gets no bid-target proposal until that
 is resolved. Tried 10% headroom: winner recall in the fixture fell to 25% because the synthetic
 plan has exactly 10% slack; kept 5%. Rejected: letting both cards show (unmeasurable, refused).
+
+## D18 — Tests assume real accounts are noisier than Poisson; a harsh simulator mode judges them (2026-12-11)
+Two independent statisticians showed criterion 4 held only inside the stock simulator's comfort
+zone (accounts 10% inside their goal, pure binomial noise): under plausible harsher conditions
+quiet-account alarms were 1.7–2.6 per 20 account-months (limit 1). Changes:
+- `--harsh` simulator mode: accounts exactly on goal, 4-week regimes, seasons, promotion weeks,
+  uneven order values, diminishing returns on extra budget. Reproduced 1.8 per 20.
+- Over-goal and budget-raise tests work on whole weeks with a dispersion estimate and a floor
+  (`minWeeklyCv`), and must hold on two consecutive weekly windows; shops are tested on weekly
+  sales value, not order count × client-wide order value.
+- Overspend without a recorded budget change must persist two weeks.
+- Opportunity proposals need the low end of their value range above zero (hard rule 4).
+- Outage masks close when an alarm is fixed, withdrawn or refused (they used to stay open forever).
+- Effects get a provisional reading at 14 days and a final one at 28; no double-counted noise.
+Measured (6 seeds): harsh quiet 1.8 → 0.78 per 20; stock quiet 0.15 per 20; decision value €2,481
+a month; recall broken 97%, opportunities 38%; value range covers truth 96%; 7 of 42 effects
+"confirmed", all truly positive. Rejected: keeping Poisson tests with a stricter threshold (does
+not fix the size distortion, which grows with account size); alpha-spending machinery (the
+two-window rule is simpler to explain and test).
+"Detectable" (scorecard criterion 3) is now defined as the second statistician proposed: a single
+test at the check's own threshold over its longest window has ≥ 50% power at the true rates.

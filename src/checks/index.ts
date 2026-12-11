@@ -96,7 +96,7 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     const pGa = Math.exp(-expectedGa);
     const strict = ctx.params.maxP / 10;
     // with a second witness: it must agree (results on the site, none in Ads), or both must be silent with very strong evidence
-    const statFire = hasGa4 ? (ga4 > 0 ? pGa < strict || (pBase < strict && pGa < 0.05) : pBase < strict / 10) : pBase < strict;
+    const statFire = hasGa4 ? (ga4 > 0 ? pGa < strict || pBase < strict || (pBase < ctx.params.maxP && pGa < ctx.params.maxP) : pBase < strict / 10) : pBase < strict;
     const evidence = [
       tr('conversions', 0, 'count', 'daily rows, all campaigns', zeroFrom, yesterday, 'sum(conversions)'),
       tr('clicks', clicksZero, 'count', 'daily rows, all campaigns', zeroFrom, yesterday, 'sum(clicks)'),
@@ -148,7 +148,7 @@ export function adsDisapproved(ctx: Ctx): CheckOut {
         tr('conversions', base.conversions, 'count', 'daily rows, this campaign', bFrom, bTo, 'sum(conversions)'),
       ],
       strength: 'fact', pValue: null, action: { type: 'fix_ads', campaignId: ad.campaignId },
-      value: v.low > 0 ? v : null, valueReasonKey: v.low > 0 ? null : 'value_campaign_near_break_even',
+      value: null, valueReasonKey: 'value_not_estimated',
       effortMin: 20, readOn: addDays(ctx.snap.asOf, 3), method: 'fact_restored', restartsLearning: false, gateOk: true,
     });
   }
@@ -232,12 +232,13 @@ export function budgetLimitedWinner(ctx: Ctx): CheckOut {
     const g = ctx.goals.get(k.clientId); if (!g || k.status !== 'enabled' || !ctx.sourceOk(k.clientId)) continue;
     let [from, to] = windowOf(ctx, k.clientId), a = ctx.agg(k.id, from, to);
     if (a.days < ctx.params.windowDays - 7 || a.lostIsBudget < ctx.params.lostBudgetShareMin) continue;
-    for (const span of [56, 84]) { // small campaigns: look further back until there are enough conversions
-      if (a.conversions >= ctx.params.minConvCompare) break;
+    for (const span of [56, 84]) { // look as far back as the budget kept binding: more data, tighter range
       const f2 = addDays(to, -span + 1), a2 = ctx.agg(k.id, f2, to);
       if (a2.days >= span - 14 && a2.lostIsBudget >= ctx.params.lostBudgetShareMin) { from = f2; a = a2; }
     }
     if (k.learning) { out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'budget_limited_winner', reasonKey: 'learning', facts: {} }); continue; }
+    const last28 = ctx.agg(k.id, addDays(to, -27), to, true);
+    if (!last28.days || last28.cost / last28.days < 0.9 * k.dailyBudget) continue; // spend is not at the cap: the budget is not what holds it back
     const vpc = ctx.valuePerConv(k.clientId, a);
     if (!(vpc > 0) || a.conversions < ctx.params.minConvCompare) {
       out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'budget_limited_winner', reasonKey: 'too_few_conversions', facts: { conversions: a.conversions, need: ctx.params.minConvCompare, lost: r2(a.lostIsBudget) } });
@@ -262,13 +263,13 @@ export function budgetLimitedWinner(ctx: Ctx): CheckOut {
     const drop = Math.max(0, a.conversions - shrunk);
     const net = (conv: number, eff: number) => r2(extraCost * ((conv * vpc / a.cost) * eff - 1));
     const effMid = (ctx.params.marginalEffLow + ctx.params.marginalEffHigh) / 2;
-    const v = widen({ low: net(Math.max(0, ci.low - drop), ctx.params.marginalEffLow), mid: net(a.conversions - drop / 2, effMid), high: net(ci.high, ctx.params.marginalEffHigh) }, ctx.params.rangeWidth);
-    const gateOk = net(a.conversions - drop, ctx.params.marginalEffLow) > 0; // still pays at the cautious end, after removing likely luck
+    const v = widen({ low: net(Math.max(0, ci.low - drop / 2), ctx.params.marginalEffLow), mid: net(a.conversions - drop / 2, effMid), high: net(ci.high, ctx.params.marginalEffHigh) }, ctx.params.rangeWidth);
+    const gateOk = v.low > 0; // no action unless it pays even at the cautious end of every assumption
     const goalNow = g.kind === 'cpa' ? a.cost / a.conversions : a.convValue / a.cost;
     const gi = cpaInterval(a.cost, a.conversions, ctx.params.intervalLevel);
     out.candidates.push({
       id: `budget_limited_winner:${k.id}`, kind: 'budget_limited_winner', cls: 'opportunity', clientId: k.clientId, campaignId: k.id, term: null,
-      facts: { lost: r2(a.lostIsBudget), goalNow: r2(goalNow), cpaLow: r2(gi.low), cpaHigh: r2(gi.high), target: g.target, goalKind: g.kind, budgetNow: k.dailyBudget, budgetNew: newBudget, conversions: a.conversions, cost: r2(a.cost), extraCost: r2(extraCost),
+      facts: { spendDay: r2(last28.cost / last28.days), lost: r2(a.lostIsBudget), goalNow: r2(goalNow), cpaLow: r2(gi.low), cpaHigh: r2(gi.high), target: g.target, goalKind: g.kind, budgetNow: k.dailyBudget, budgetNew: newBudget, conversions: a.conversions, cost: r2(a.cost), extraCost: r2(extraCost),
         days: a.days, runRate: r2(runRate), plan: g.monthlyBudget, afterRaise: r2(runRate + extraCost) },
       evidence: [
         tr('lost_to_budget', a.lostIsBudget, 'share', 'daily rows, this campaign', from, to, 'mean(share of searches missed because the daily budget ran out)'),
@@ -300,7 +301,7 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
     const clientRate = cConv / cClicks;
     // usual rate = the campaign's OTHER searches, shrunk toward the client's rate
     for (const t of terms) {
-      const rest = terms.filter((x) => x !== t), p0 = shrinkRate(sum(rest.map((x) => x.conversions)), sum(rest.map((x) => x.clicks)), clientRate, 200);
+      const rest = terms.filter((x) => x !== t && !(x.conversions === 0 && x.clicks >= 20)), p0 = shrinkRate(sum(rest.map((x) => x.conversions)), sum(rest.map((x) => x.clicks)), clientRate, 200);
       out.tests++; // every term of the campaign is part of the family of comparisons
       if (t.conversions > 0 || t.clicks < 20) continue;
       if (BUYING.test(t.term)) { if (Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks) < ctx.params.termMaxP) out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'buying_intent', facts: { term: t.term, clicks: t.clicks } }); continue; }
@@ -382,7 +383,7 @@ export function campaignOverTarget(ctx: Ctx): CheckOut {
         tr('new_bid_target', newTarget, g.kind === 'cpa' ? 'eur' : 'ratio', 'daily rows, this campaign', from, to, g.kind === 'cpa' ? 'cost per result today × (1 − step), not below the goal' : 'sales per €1 today ÷ (1 − step), not above the goal'),
       ],
       strength: p < 0.001 ? 'strong' : 'moderate', pValue: p, action: { type: 'set_target', campaignId: k.id, target: newTarget },
-      value: v, valueReasonKey: null, effortMin: 10, readOn: readOn(ctx, k.clientId, 7), method: 'pre_post_with_control', restartsLearning: true, gateOk: v.mid > 0 && v.high > 0,
+      value: v, valueReasonKey: null, effortMin: 10, readOn: readOn(ctx, k.clientId, 7), method: 'pre_post_with_control', restartsLearning: true, gateOk: v.low >= 0 && v.mid > 0, // if the campaign is really better than it looked, the new target changes nothing: it cannot hurt
     };
     const significant = p < ctx.params.maxP;
     if (significant && k.role === 'brand') { out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'brand_needs_lead', facts: { timesOver: r2(point) } }); continue; }

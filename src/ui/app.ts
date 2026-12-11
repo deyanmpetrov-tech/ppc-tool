@@ -201,6 +201,7 @@ function clientsTable(): HTMLElement {
       h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name)),
       h('td', {}, goal, c.goalStatus === 'provisional' ? h('span', { class: 'chip warn' }, t('provisional')) : null),
       h('td', {}, now),
+      vm.today.some((i) => i.proposal.clientId === c.clientId && i.proposal.cls === 'broken' && i.status === 'open') ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'))) :
       h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '~' : '?'), t('course_' + c.course))),
       h('td', { class: over ? 'mark' : '' }, t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
@@ -208,7 +209,7 @@ function clientsTable(): HTMLElement {
   return h('div', {}, h('table', { class: 'data clients' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' (', termChip('range'), ')'), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
     h('tbody', {}, ...rows)),
-    h('p', { class: 'muted small' }, t('legendMark'), ' ', t('course_on'), ': ', t('course_on_help'), ' ', t('course_at_risk'), ': ', t('course_at_risk_help'), ' ', t('course_off'), ': ', t('course_off_help'), ' ', t('course_unknown'), ': ', t('course_unknown_help')));
+    h('p', { class: 'muted small' }, t('legendMark'), ' ', t('course_on'), ': ', t('course_on_help'), ' ', t('course_at_risk'), ': ', t('course_at_risk_help'), ' ', t('course_off'), ': ', t('course_off_help'), ' ', t('course_unknown'), ': ', t('course_unknown_help'), ' ', t('brokenHere'), ': ', t('brokenHereHelp')));
 }
 function clientDetail(clientId: string): HTMLElement {
   const c = vm.clients.find((x) => x.clientId === clientId); if (!c) return h('p', {}, '—');
@@ -230,7 +231,7 @@ function followedTable(items: Item[]): HTMLElement {
       return h('tr', { 'data-id': i.id }, h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)), h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
         h('td', {}, F().dateShort(i.decidedOn ?? '')), statusCell(i),
         h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',
-          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: signed(i.outcome!.low!), b: signed(i.outcome!.high!) }) + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
+          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: signed(i.outcome!.low!), b: signed(i.outcome!.high!) }) + ' ' + t(i.outcome!.final ? 'readFinal' : 'readAgain') + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
     })));
 }
 const signed = (x: number) => (x < 0 ? '−' : '+') + F().money(Math.abs(x));

@@ -23,6 +23,8 @@ export function formatters(lang: Lang) {
     money: (x: number) => (Math.abs(x) < 10 && x % 1 !== 0 ? money2 : money0).format(x),
     /** goals and unit costs keep their cents */
     moneyExact: (x: number) => (x % 1 !== 0 ? money2 : money0).format(x),
+    /** a number exactly as it must be typed into Google Ads in English: point as decimal mark, no currency sign */
+    typed: (x: number) => (x % 1 !== 0 ? x.toFixed(2) : String(x)),
     num: (x: number) => num.format(x), int: (x: number) => int.format(Math.round(x)),
     pct: (share: number) => `${int.format(Math.round(share * 100))}%`,
     date: (iso: string) => (iso ? date.format(d(iso)) : ''), dateShort: (iso: string) => (iso ? dateShort.format(d(iso)) : ''),
@@ -42,14 +44,15 @@ export const UI: Record<string, T> = {
   practice: { en: 'Practice data — invented accounts', bg: 'Учебни данни — измислени акаунти' },
   checkedAt: { en: 'Accounts checked this morning, {d}.', bg: 'Акаунтите са проверени тази сутрин, {d}.' },
   shortcuts: { en: 'Keyboard shortcuts', bg: 'Клавишни комбинации' },
-  overPlan: { en: '{pct}% over plan', bg: '{pct}% над плана' }, legendMark: { en: 'Blue cell: a decision waits for you — open the client. Amber cell: spend is heading over the agreed budget; if no decision waits there, tell the account lead.', bg: 'Синя клетка: чака те решение — отвори клиента. Кехлибарена клетка: разходът върви над договорения бюджет; ако там не те чака решение, кажи на отговорника за акаунта.' },
+  overPlan: { en: '{pct}% over plan', bg: '{pct}% над плана' }, legendMark: { en: 'Blue cell: a decision waits for you — open the client. Yellow cell: spend is heading over the agreed budget; if no decision waits there, tell the account lead.', bg: 'Синя клетка: чака те решение — отвори клиента. Жълта клетка: разходът върви над договорения бюджет; ако там не те чака решение, кажи на отговорника за акаунта.' },
   colDecided: { en: 'You decided', bg: 'Ти реши' }, colDue: { en: 'Result due', bg: 'Резултат на' },
   heldShow: { en: 'Show them', bg: 'Покажи ги' }, goalHelp: { en: 'The goal comes from the client\'s media plan.', bg: 'Целта идва от медия плана на клиента.' },
   storeWarn: { en: '{n} lines in the decision log could not be read or trusted and were set aside. Nothing from them was applied. Tell the team lead.', bg: '{n} реда от дневника на решенията не можаха да се прочетат или не са надеждни и са оставени настрана. Нищо от тях не е приложено. Кажи на ръководителя на екипа.' },
   perMonth: { en: '+{v} a month', bg: '+{v} на месец' }, noMoney: { en: 'no money estimate', bg: 'без оценка в пари' },
   staleApproval: { en: 'Not seen for {n} days. If you made the change, tell the account lead; if not, make it or press "Undo my decision".', bg: 'Не се вижда от {n} дни. Ако си направил промяната, кажи на отговорника за акаунта; ако не — направи я или натисни „Отмени решението ми“.' },
   nothingForYou: { en: 'Nothing for you to do.', bg: 'Няма какво да правиш.' },
-  rangeOnly: { en: 'Cannot tell: somewhere between {a} and {b} a month. This reading is final.', bg: 'Не може да се каже: някъде между {a} и {b} на месец. Това отчитане е окончателно.' },
+  rangeOnly: { en: 'Cannot tell: somewhere between {a} and {b} a month.', bg: 'Не може да се каже: някъде между {a} и {b} на месец.' }, readFinal: { en: 'Final reading.', bg: 'Окончателно отчитане.' }, readAgain: { en: 'First reading; the desk reads it once more two weeks later.', bg: 'Първо отчитане; бюрото отчита още веднъж след две седмици.' },
+  brokenHere: { en: 'Something is broken', bg: 'Нещо е счупено' }, brokenHereHelp: { en: 'A "Broken — fix first" item is open for this client; the figures in this row cannot be trusted until it is fixed.', bg: 'За този клиент има отворено „Счупено — оправи първо“; числата в този ред не са надеждни, докато не се оправи.' },
   goalCpaShort: { en: 'at most {t} per {x}', bg: 'до {t} на {x}' }, goalRoasShort: { en: 'at least {t} of sales per €1 of ads', bg: 'поне {t} продажби на 1 € реклама' }, close: { en: 'Close the list of reasons', bg: 'Затвори списъка с причини' },
   mayLose: { en: 'It could lose a little: the evidence is that the campaign beats its goal, not how large the gain will be.', bg: 'Възможно е леко да загуби: доказателството е, че кампанията е по-добра от целта, а не колко голяма ще е ползата.' },
   appName: { en: 'Decision desk', bg: 'Бюро за решения' },
@@ -225,7 +228,7 @@ export function outcomeText(o: Outcome, lang: Lang, vertical: string): { verdict
   const en = lang === 'en', F = formatters(lang), many = resultWords(vertical, lang).many;
   if (o.kind === 'restored') return { verdict: en ? 'Fixed' : 'Оправено', lines: [en ? 'Counting and showing are back to normal.' : 'Броенето и показването отново са нормални.'] };
   if (o.kind === 'not_restored') return { verdict: en ? 'Not fixed yet' : 'Още не е оправено', lines: [en ? 'The change was made, but the problem is still there. Open the steps again and read "If something looks different".' : 'Промяната е направена, но проблемът още е налице. Отвори пак стъпките и прочети „Ако нещо изглежда различно“.'] };
-  const verdict = o.verdict === 'confirmed' ? (en ? 'Worked' : 'Проработи') : o.verdict === 'contradicted' ? (en ? 'Did not work' : 'Не проработи') : (en ? 'Change made — effect not measurable yet' : 'Промяната е направена — ефектът още не може да се измери');
+  const verdict = o.verdict === 'confirmed' ? (en ? 'Worked' : 'Проработи') : o.verdict === 'contradicted' ? (en ? 'Did not work' : 'Не проработи') : o.final ? (en ? 'Change made — effect too small to measure' : 'Промяната е направена — ефектът е твърде малък, за да се измери') : (en ? 'Change made — effect not measurable yet' : 'Промяната е направена — ефектът още не може да се измери');
   const m = (x: number) => F.money(Math.abs(x)), c = (x: number) => F.num(Math.abs(x));
   // each line says the direction in words, so a minus sign is never left to interpretation
   const span = (lo: number, hi: number, f: (x: number) => string, down: string, up: string) => lo < 0 && hi > 0 ? (en ? `somewhere between ${f(lo)} ${down} and ${f(hi)} ${up}` : `някъде между ${f(lo)} ${down} и ${f(hi)} ${up}`)
@@ -235,7 +238,8 @@ export function outcomeText(o: Outcome, lang: Lang, vertical: string): { verdict
     en ? `Spend per month: about ${m(cm)} ${cm <= 0 ? 'less' : 'more'} (${span(cl, ch, m, 'less', 'more')}).` : `Разход на месец: около ${m(cm)} ${cm <= 0 ? 'по-малко' : 'повече'} (${span(cl, ch, m, 'по-малко', 'повече')}).`,
     en ? `${many[0]!.toUpperCase() + many.slice(1)} per month: about ${c(km)} ${km < 0 ? 'fewer' : 'more'} (${span(kl, kh, c, 'fewer', 'more')}).` : `${many[0]!.toUpperCase() + many.slice(1)} на месец: около ${c(km)} ${km < 0 ? 'по-малко' : 'повече'} (${span(kl, kh, c, 'по-малко', 'повече')}).`,
     en ? `Together, in money: ${o.mid! >= 0 ? 'a gain' : 'a loss'} of about ${m(o.mid!)} a month (${span(o.low!, o.high!, m, 'loss', 'gain')}).` : `Общо, в пари: ${o.mid! >= 0 ? 'полза' : 'загуба'} от около ${m(o.mid!)} на месец (${span(o.low!, o.high!, m, 'загуба', 'полза')}).`,
-    o.verdict === 'inconclusive' ? (en ? 'The range runs from a loss to a gain, so two weeks are not enough to be sure. This is normal for small accounts; nothing more is needed from you.' : 'Диапазонът е от загуба до полза, затова две седмици не стигат, за да сме сигурни. Това е нормално за малки акаунти; от теб не се иска нищо повече.') : '',
+    o.verdict === 'inconclusive' ? (en ? 'The range runs from a loss to a gain, so it is too early to be sure. This is normal for small accounts; nothing more is needed from you.' : 'Диапазонът е от загуба до полза, затова е рано да сме сигурни. Това е нормално за малки акаунти; от теб не се иска нищо повече.') : '',
+    o.final ? ui('readFinal', lang) : ui('readAgain', lang),
     en ? `Compared ${F.dateShort(o.postFrom!)} – ${F.dateShort(o.postTo!)} with ${F.dateShort(o.preFrom!)} – ${F.dateShort(o.preTo!)}.` : `Сравнени са ${F.dateShort(o.postFrom!)} – ${F.dateShort(o.postTo!)} с ${F.dateShort(o.preFrom!)} – ${F.dateShort(o.preTo!)}.`,
   ].filter(Boolean);
   return { verdict, lines };

@@ -17,7 +17,8 @@ function hash(s: string): number { let h = 7; for (let i = 0; i < s.length; i++)
 export function measureDue(snap: Snapshot, goals: Goal[], log: readonly LogEvent[], params: Params, masks: Masks = {}): LogEvent[] {
   const ctx = buildContext(snap, goals, params, masks), out: LogEvent[] = [];
   for (const it of reduce(log).values()) {
-    if (it.status !== 'change_seen' || !it.changeDate) continue;
+    const reread = it.status === 'measured' && it.outcome?.kind === 'effect' && !it.outcome.final;
+    if ((it.status !== 'change_seen' && !reread) || !it.changeDate) continue;
     const p = it.proposal, lag = ctx.lagDays(p.clientId);
     if (p.method === 'fact_restored') {
       if (dayDiff(snap.asOf, it.changeDate) < 3) continue;
@@ -29,7 +30,7 @@ export function measureDue(snap: Snapshot, goals: Goal[], log: readonly LogEvent
       continue;
     }
     // after a change that restarts automated bidding's learning, the first week is not a fair picture
-    const postFrom = p.restartsLearning ? addDays(it.changeDate, 7) : it.changeDate, postTo = addDays(postFrom, params.postDays - 1);
+    const postFrom = p.restartsLearning ? addDays(it.changeDate, 7) : it.changeDate, postTo = addDays(postFrom, (reread ? 2 : 1) * params.postDays - 1); // second, final reading on twice the window
     if (dayDiff(snap.asOf, postTo) < lag + 1 || !p.campaignId) continue; // wait until late conversions have arrived
     // the "before" window never reaches back past an earlier change to the same campaign
     const preTo = addDays(it.changeDate, -1); let preFrom = addDays(preTo, -params.windowDays + 1);
@@ -70,7 +71,7 @@ export function measureDue(snap: Snapshot, goals: Goal[], log: readonly LogEvent
     // bootstrap over days (keeps cost, conversions and control together) plus Poisson noise on small counts
     const r = rng(hash(it.id + postFrom)), draws: [number, number, number][] = [];
     const resample = (xs: Day[]): Day[] => xs.map(() => xs[r.int(xs.length)]!);
-    const smooth = (xs: Day[]): Day[] => { const total = xs.reduce((s, d) => s + d.conv, 0); if (total <= 0) { const extra = r.gamma(0.5) / xs.length; return xs.map((d) => ({ ...d, conv: extra })); } const f = r.gamma(total + 0.5) / total; return xs.map((d) => ({ ...d, conv: d.conv * f })); };
+    const smooth = (xs: Day[]): Day[] => { const total = xs.reduce((s, d) => s + d.conv, 0); if (total <= 0) { const extra = r.gamma(0.5) / xs.length; return xs.map((d) => ({ ...d, conv: extra })); } if (total >= 10) return xs; /* resampling days already carries the noise of larger counts */ const f = r.gamma(total + 0.5) / total; return xs.map((d) => ({ ...d, conv: d.conv * f })); };
     for (let i = 0; i < 2000; i++) draws.push(estimate(smooth(resample(preDays)), smooth(resample(postDays))));
     const al = (1 - params.intervalLevel) / 2, r2 = (x: number) => Math.round(x * 100) / 100;
     const point = estimate(preDays, postDays);
@@ -79,7 +80,7 @@ export function measureDue(snap: Snapshot, goals: Goal[], log: readonly LogEvent
     // "Worked" means value went up, not merely that spend went down.
     const verdict = net[0] > 0 ? 'confirmed' : net[2] < 0 ? 'contradicted' : 'inconclusive';
     out.push({ type: 'measured', id: it.id, date: snap.asOf, outcome: { kind: 'effect', low: net[0], mid: net[1], high: net[2], cost, conversions: conv, verdict,
-      method: 'pre_post_with_control', final: dayDiff(snap.asOf, postTo) >= 30, preFrom, preTo, postFrom, postTo, control } });
+      method: 'pre_post_with_control', final: !!reread, preFrom, preTo, postFrom, postTo, control } });
   }
   return out;
 }

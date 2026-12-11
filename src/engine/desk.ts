@@ -26,7 +26,7 @@ export interface Outcome {
   low: number | null; mid: number | null; high: number | null;
   /** change in spend per month and in conversions per month, each [low, middle, high] */
   cost?: [number, number, number]; conversions?: [number, number, number];
-  /** confirmed: the directly targeted number moved as intended and net value is not clearly negative */
+  /** confirmed: the low end of the net-value range is above zero. `final` is false for the first (two-week) reading. */
   verdict?: 'confirmed' | 'inconclusive' | 'contradicted';
   method: string; final: boolean; preFrom?: string; preTo?: string; postFrom?: string; postTo?: string; control?: string;
 }
@@ -55,7 +55,7 @@ export function reduce(log: readonly LogEvent[]): Map<string, Item> {
       case 'undo': if (it.status === 'approved' || it.status === 'refused' || it.status === 'deferred') { it.status = 'open'; it.decidedOn = null; it.reason = null; it.until = null; } break;
       case 'withdrawn': if (it.status === 'open' || it.status === 'deferred') it.status = 'withdrawn'; break;
       case 'change_seen': it.status = 'change_seen'; it.changeDate = e.changeDate; break;
-      case 'measured': it.status = 'measured'; it.outcome = e.outcome; break;
+      case 'measured': it.status = 'measured'; it.outcome = e.outcome; break; // a later, final reading replaces the provisional one
     }
   }
   return items;
@@ -130,11 +130,12 @@ export function outageMasks(log: readonly LogEvent[], asOf: string): Record<stri
     const from = String(e.proposal.facts.zeroFrom ?? e.date);
     (out[e.proposal.clientId] ??= []).push([from, asOf]);
   }
-  // close each range at the date the fix was seen
-  const items = reduce(log);
-  for (const it of items.values()) if (it.proposal.kind === 'tracking_stopped' && it.changeDate) {
-    const ranges = out[it.proposal.clientId] ?? [];
-    for (const r of ranges) if (r[0] <= it.changeDate && it.firstShown <= it.changeDate) r[1] = it.changeDate;
+  // close each range when the fix was seen, or when the alarm was withdrawn or refused (it was not an outage after all, or it is over)
+  for (const e of log) {
+    if (e.type !== 'change_seen' && e.type !== 'withdrawn' && e.type !== 'refuse' && e.type !== 'measured') continue;
+    const clientId = e.id.startsWith('tracking_stopped:') ? e.id.slice('tracking_stopped:'.length) : null; if (!clientId) continue;
+    const end = e.type === 'change_seen' ? e.changeDate : e.date;
+    for (const r of out[clientId] ?? []) if (r[1] === asOf && r[0] <= end) r[1] = end;
   }
   return out;
 }
