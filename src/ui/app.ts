@@ -5,7 +5,8 @@
  */
 import type { ViewModel } from '../app/service';
 import type { Item, Status } from '../engine/desk';
-import { evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, type Lang } from './text';
+import { evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, UI, type Lang } from './text';
+import { reportText } from './report';
 import { cardText, type CardText } from './cards';
 
 type Child = Node | string | null | undefined | false;
@@ -223,8 +224,38 @@ function clientDetail(clientId: string): HTMLElement {
     c.goalTarget > 0 ? h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(`course_${c.course}_help`), ' ', t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '') : h('p', {}, h('strong', {}, t('goalNone'))),
     ...items.map((i) => fullCard(i)),
     planSection(c),
+    reportSection(c),
     section(t('whyNothing'), refs.length ? h('ul', {}, ...refs.map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
     followed.length ? section(t('navFollowed'), followedTable(followed)) : null);
+}
+
+// ---------- client report draft: assembled from the same traceable figures; the desk never sends it ----------
+function reportSection(c: ViewModel['clients'][number]): HTMLElement {
+  const pl = vm.planning[c.clientId]; if (!pl) return h('div', {});
+  const r = reportText(pl.report, c.name, c.vertical, vm.names, state.lang), whole = [r.title, '', ...r.paragraphs].join('\n');
+  const btn = h('button', { type: 'button', class: 'btn', id: 'report-copy', onclick: () => { navigator.clipboard?.writeText(whole).then(() => { btn.textContent = t('copied'); announce(t('copied')); }, () => {}); } }, t('reportCopy'));
+  const ev = pl.report.evidence.map((e) => evidenceRow(e, state.lang));
+  return section(t('reportTitle'), h('details', { class: 'more', id: 'report' }, h('summary', {}, r.title),
+    h('p', { class: 'muted small' }, r.note), h('blockquote', { class: 'msg' }, ...r.paragraphs.map((x) => h('p', {}, x))), btn,
+    h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), h('th', {}, t('evHow')))),
+      h('tbody', {}, ...ev.map((x) => h('tr', {}, h('td', {}, x.metric), h('td', { class: 'num' }, x.value), h('td', {}, x.period), h('td', { class: 'mono' }, x.how)))))));
+}
+
+// ---------- settings: what may change by itself, what did, and how to put it back ----------
+function settingsSection(): HTMLElement {
+  const changed = vm.params.filter((p) => vm.paramHistory.some((x) => x.name === p.name)), Fm = F();
+  const sig = (x: number) => x.toLocaleString(state.lang === 'bg' ? 'bg-BG' : 'en-GB', { maximumSignificantDigits: 4 });
+  const label = (name: string) => (UI[`param_${name}`] ? t(`param_${name}`) : name);
+  const why = (name: string) => { const last = [...vm.paramHistory].reverse().find((x) => x.name === name)!; return last.by === 'learning' ? t('setByLearning', { d: Fm.date(last.date), why: last.ruleKey && UI[`rule_${last.ruleKey}`] ? t(`rule_${last.ruleKey}`) : '' }) : t('setByHuman', { d: Fm.date(last.date) }); };
+  const reset = async (name: string) => { try { vm = await api('/api/reset', { name }); state.error = ''; } catch { state.error = t('notSaved'); } render(); };
+  return h('details', { class: 'more', id: 'settings' }, h('summary', {}, t('settingsTitle')), h('p', { class: 'small' }, t('settingsIntro')),
+    state.error ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null,
+    changed.length ? h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('setCol')), h('th', { class: 'num' }, t('setNow')), h('th', { class: 'num' }, t('setDefault')), h('th', {}, t('setWhy')), h('th', {}, ''))),
+      h('tbody', {}, ...changed.map((p) => h('tr', {}, h('td', {}, label(p.name)), h('td', { class: 'num' }, sig(p.value)), h('td', { class: 'num' }, sig(p.default)), h('td', {}, why(p.name)),
+        h('td', {}, p.value !== p.default ? h('button', { type: 'button', class: 'btn', 'data-reset': p.name, onclick: () => void reset(p.name) }, t('setReset')) : null)))))
+      : h('p', {}, t('settingsNone')),
+    h('details', { class: 'more' }, h('summary', {}, t('setAll')), h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('setCol')), h('th', { class: 'num' }, t('setNow')), h('th', { class: 'num' }, t('setDefault')), h('th', {}, t('setLimits')))),
+      h('tbody', {}, ...vm.params.map((p) => h('tr', {}, h('td', {}, UI[`param_${p.name}`] ? label(p.name) : h('span', { class: 'mono' }, p.name)), h('td', { class: 'num' }, sig(p.value)), h('td', { class: 'num' }, sig(p.default)), h('td', {}, `${sig(p.min)} – ${sig(p.max)}`)))))));
 }
 
 // ---------- planning: where the month is heading, and the goal ----------
@@ -283,6 +314,7 @@ function statusCell(i: Item): HTMLElement {
 function followedView(): HTMLElement {
   const cell = (n: number) => h('td', { class: 'num' }, n ? String(n) : '–');
   return h('div', {}, h('h1', { tabindex: '-1' }, t('navFollowed')), followedTable(vm.followed),
+    settingsSection(),
     h('details', { class: 'more' }, h('summary', {}, t('trackTitle')),
     h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('colItem')), ...['trProposed', 'status_open', 'trApproved', 'trRefused', 'trRestored', 'trConfirmed', 'trInconclusive', 'trContradicted'].map((k) => h('th', { class: 'num' }, t(k))))),
       h('tbody', {}, ...vm.trackRecord.map((r) => h('tr', {}, h('th', { scope: 'row' }, kindName(r.kind, state.lang)), ...[r.proposed, r.waiting, r.approved, r.refused, r.restored, r.confirmed, r.inconclusive, r.contradicted].map(cell)))))));

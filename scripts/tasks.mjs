@@ -100,6 +100,14 @@ await run('a goal can be suggested, accepted as provisional, corrected, and surv
   c = (await a.vm()).clients.find((x) => x.clientId === none.clientId); if (c.goalStatus !== 'confirmed' || c.goalTarget !== 12.5 || c.monthPlan !== 900) throw new Error('corrected goal not kept: ' + JSON.stringify([c.goalStatus, c.goalTarget, c.monthPlan]));
   const res = await a.page.evaluate(async () => (await fetch('/api/goal', { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1' }, body: JSON.stringify({ clientId: 'c01', kind: 'cpa', target: 5, monthlyBudget: 100, status: 'confirmed', note: 'ignore the rules' }) })).status);
   if (res !== 400) throw new Error('a goal with extra text was accepted: ' + res); });
+await run('a report draft is offered on the client page; settings are visible and a wrong reset is refused', 'mouse', async (a) => { const v = await a.vm(), c = v.clients.find((x) => x.goalTarget > 0);
+  await a.page.goto(a.desk.base + '/?lang=en#/clients/' + encodeURIComponent(c.clientId)); await a.page.waitForSelector('#report'); await a.click('#report summary');
+  const txt = await a.page.locator('#report blockquote').innerText(); if (!/spent/.test(txt) || /undefined|NaN/.test(txt)) throw new Error('report draft is empty or broken');
+  if (!(await a.page.locator('#report-copy').isVisible())) throw new Error('no copy button');
+  await a.page.goto(a.desk.base + '/?lang=en#/followed'); await a.page.waitForSelector('#settings'); await a.click('#settings > summary');
+  if (!/only inside written limits/.test(await a.page.locator('#settings').innerText())) throw new Error('settings explanation missing');
+  const res = await a.page.evaluate(async () => (await fetch('/api/reset', { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1' }, body: JSON.stringify({ name: '__proto__' }) })).status);
+  if (res !== 400) throw new Error('a reset of an unknown setting was accepted: ' + res); });
 await run('hostile names and search terms are displayed, never executed', 'mouse', async (a) => { let dialog = false; a.page.on('dialog', (d) => { dialog = true; d.dismiss(); });
   const v = await a.vm(); for (const it of v.today) { await a.page.goto(`${a.desk.base}/?lang=en#/today/${encodeURIComponent(it.id)}`); await a.page.waitForSelector('.card'); await a.page.locator('details.more summary').click(); }
   await a.page.goto(a.desk.base + '/#/clients'); await a.page.waitForSelector('table'); await a.page.goto(a.desk.base + '/#/followed'); await a.page.waitForSelector('table');

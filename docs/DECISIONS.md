@@ -293,3 +293,21 @@ overspend and "no results counted" cards. Decided:
   the data, not only from an open outage card.
 Rejected: proposing the deeper cut that would land on plan (it can switch a campaign off; that
 is the lead's decision and is offered as a number, not as the step).
+
+## D28 — Client report draft and bounded learning (2026-12-11)
+- Report draft: the last full calendar month against the goal and the month before. Figures come
+  from `src/engine/report.ts` (sums over fetched rows, with period and formula); sentences are
+  assembled from fixed wording in both languages. The comparison with the month before says
+  "within normal variation" unless a rate test finds more than chance. The desk shows the draft
+  with a copy button and never sends it.
+- Learning (`src/engine/learn.ts`): five written rules, each moving one setting one fixed step,
+  at most once in 28 days, through the same bounds check as a person's change, written to the
+  signed log with the rule that fired. Safeguards can only tighten. A person can put any setting
+  back to its default (logged). The Followed page shows what changed, why, and all settings.
+Rejected: learning that loosens thresholds after approvals (approval is not evidence the effect
+was real); free-text report sections written by a model (numbers must come from code); a
+separate settings editor for arbitrary values (reset-to-default covers the need without a new
+way to weaken a safeguard).
+Not built, stated: campaign drafts for manual upload. The file format of Google Ads Editor could
+not be checked from here, and a draft in an unverified format would be reported as working
+without having been run.

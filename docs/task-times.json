@@ -8,8 +8,8 @@
    "steps": 1,
    "clicks": 1,
    "keys": 0,
-   "wordsRead": 62,
-   "klmSeconds": 21
+   "wordsRead": 78,
+   "klmSeconds": 26
   },
   {
    "task": "T1 first correct action",
@@ -18,8 +18,8 @@
    "steps": 1,
    "clicks": 0,
    "keys": 1,
-   "wordsRead": 62,
-   "klmSeconds": 20
+   "wordsRead": 78,
+   "klmSeconds": 25
   },
   {
    "task": "T2 finish the morning",
@@ -28,8 +28,8 @@
    "steps": 6,
    "clicks": 6,
    "keys": 0,
-   "wordsRead": 231,
-   "klmSeconds": 85
+   "wordsRead": 276,
+   "klmSeconds": 99
   },
   {
    "task": "T2 finish the morning",
@@ -38,8 +38,8 @@
    "steps": 6,
    "clicks": 0,
    "keys": 6,
-   "wordsRead": 231,
-   "klmSeconds": 79
+   "wordsRead": 276,
+   "klmSeconds": 92
   },
   {
    "task": "Q1 is client X on course",
@@ -160,6 +160,16 @@
    "keys": 0,
    "wordsRead": 0,
    "klmSeconds": 13
+  },
+  {
+   "task": "a report draft is offered on the client page; settings are visible and a wrong reset is refused",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 2,
+   "clicks": 2,
+   "keys": 0,
+   "wordsRead": 0,
+   "klmSeconds": 5
   },
   {
    "task": "hostile names and search terms are displayed, never executed",

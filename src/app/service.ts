@@ -13,8 +13,10 @@ import { defaultParams, setParam, PARAM_DEFS, type Params, type ParamName } from
 import type { Proposal, Refusal, ClientSummary } from '../engine/types';
 import { buildContext } from '../engine/context';
 import { forecastMonth, provisionalGoal, type Forecast, type Suggestion } from '../engine/plan';
+import { learn } from '../engine/learn';
+import { clientReport, type ClientReport } from '../engine/report';
 
-export interface Planning { forecast: Forecast; suggestion: Suggestion | null; history: { date: string; goal: StoredGoal }[] }
+export interface Planning { report: ClientReport; forecast: Forecast; suggestion: Suggestion | null; history: { date: string; goal: StoredGoal }[] }
 
 export interface TrackRecord { kind: string; proposed: number; approved: number; refused: number; waiting: number; measured: number; confirmed: number; inconclusive: number; contradicted: number; restored: number }
 export interface ViewModel {
@@ -27,7 +29,9 @@ export interface ViewModel {
   trackRecord: TrackRecord[];
   sources: Snapshot['sources'];
   sinceLast: { newToday: number; changesSeen: number; resultsIn: number; withdrawn: number };
-  params: { name: string; value: number; min: number; max: number }[];
+  params: { name: string; value: number; default: number; min: number; max: number }[];
+  /** every change of a setting, by a person or by a learning rule, oldest first */
+  paramHistory: { date: string; name: string; from: number; to: number; by: 'human' | 'learning'; ruleKey: string | null }[];
   /** per client: where the month is heading, a suggested goal when none exists, and the goal's history */
   planning: Record<string, Planning>;
   run: { rows: number; tests: number; ms: number };
@@ -69,7 +73,7 @@ export const StoredEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('approve'), ...base }).strict(), z.object({ type: z.literal('undo'), ...base }).strict(), z.object({ type: z.literal('withdrawn'), ...base }).strict(),
   z.object({ type: z.literal('refuse'), ...base, reason: z.enum(REFUSE_REASON_KEYS) }).strict(), z.object({ type: z.literal('defer'), ...base, until: IsoDate }).strict(),
   z.object({ type: z.literal('change_seen'), ...base, changeDate: IsoDate }).strict(), z.object({ type: z.literal('measured'), ...base, outcome: StoredOutcome }).strict(),
-  z.object({ type: z.literal('param_changed'), ...base, from: Num, to: Num, by: z.enum(['human', 'learning']) }).strict(),
+  z.object({ type: z.literal('param_changed'), ...base, from: Num, to: Num, by: z.enum(['human', 'learning']), rule: z.enum(['refused_as_unconvincing_terms', 'refused_as_unconvincing', 'budget_was_approved', 'effects_contradicted', 'ranges_missed']).optional() }).strict(),
   z.object({ type: z.literal('goal_set'), ...base, goal: z.object(GoalFields).strict() }).strict(),
 ]);
 
@@ -116,6 +120,14 @@ export class Desk {
     return this.morning(this.#last.snap);
   }
 
+  /** Put one setting back to its written default. A person's explicit act; logged like every change. */
+  resetParam(name: unknown) {
+    if (typeof name !== 'string' || !Object.hasOwn(PARAM_DEFS, name)) throw new Error('unknown setting');
+    if (!this.#last) throw new Error('no morning run yet');
+    const def = PARAM_DEFS[name as ParamName].value; if (def === this.#params[name as ParamName]) return;
+    this.setParam(name, def, 'human', this.#last.snap.asOf);
+  }
+
   /** Change one setting. Bounds and safeguards are enforced; the change is logged and reversible. */
   setParam(name: string, value: number, by: 'human' | 'learning', date: string) {
     if (by !== 'human' && by !== 'learning') throw new Error('unknown author of a settings change');
@@ -143,6 +155,11 @@ export class Desk {
     const seen = detectChanges(snap, this.#log); this.#append(seen);
     const masks = outageMasks(this.#log, snap.asOf);
     const measured = measureDue(snap, this.#goals, this.#log, this.#params, masks); this.#append(measured);
+    // bounded learning: at most one fixed step per setting a month, through the same checked door as a person's change
+    for (const l of learn(this.#log, this.#params, snap.asOf)) {
+      const next = setParam(this.#params, l.name, l.to, 'learning');
+      this.#append([{ type: 'param_changed', id: l.name, date: snap.asOf, from: this.#params[l.name], to: l.to, by: 'learning', rule: l.ruleKey }]); this.#params = next;
+    }
     const res = runEngine(snap, this.#goals, this.#params, masks, ownRaises(this.#log));
     const before = reduce(this.#log);
     const plan = planDay(res, this.#log, this.#params);
@@ -152,7 +169,8 @@ export class Desk {
     for (const id of shownToday) if (!prevIds.includes(id)) prevIds.push(id);
     const todayIds = [...new Set([...prevIds, ...plan.today.map((p) => p.id)])];
     const ctx = buildContext(snap, this.#goals, this.#params, masks), planning: Record<string, Planning> = Object.create(null);
-    for (const c of snap.clients) planning[c.id] = { forecast: forecastMonth(ctx, c.id), suggestion: this.#goals.some((g) => g.clientId === c.id) ? null : provisionalGoal(snap, c.id, this.#params),
+    const itemsNow = [...reduce(this.#log).values()];
+    for (const c of snap.clients) planning[c.id] = { report: clientReport(ctx, c.id, this.#goals.find((g) => g.clientId === c.id), itemsNow), forecast: forecastMonth(ctx, c.id), suggestion: this.#goals.some((g) => g.clientId === c.id) ? null : provisionalGoal(snap, c.id, this.#params),
       history: this.#log.filter((e) => e.type === 'goal_set' && e.id === c.id).map((e) => ({ date: e.date, goal: (e as Extract<LogEvent, { type: 'goal_set' }>).goal })) };
     this.#last = { snap, todayIds, held: plan.held.map((h) => h.proposal), refusals: res.refusals, clients: res.clients, planning,
       since: { newToday: plan.today.filter((p) => !before.get(p.id) || before.get(p.id)!.status !== 'open').length, changesSeen: seen.length, resultsIn: measured.length, withdrawn: plan.events.filter((e) => e.type === 'withdrawn').length },
@@ -183,7 +201,8 @@ export class Desk {
         open: today.filter((i) => i.proposal.clientId === c.clientId && i.status === 'open').length, inProgress: followed.filter((i) => i.proposal.clientId === c.clientId && i.status !== 'measured').length })),
       today, held, followed, decided: all.filter((i) => i.status === 'refused' || i.status === 'deferred'),
       refusals, names, trackRecord, sources: snap.sources, sinceLast: since,
-      params: (Object.keys(PARAM_DEFS) as ParamName[]).map((name) => ({ name, value: this.#params[name], min: PARAM_DEFS[name].min, max: PARAM_DEFS[name].max })),
+      params: (Object.keys(PARAM_DEFS) as ParamName[]).map((name) => ({ name, value: this.#params[name], default: PARAM_DEFS[name].value, min: PARAM_DEFS[name].min, max: PARAM_DEFS[name].max })),
+      paramHistory: this.#log.filter((e): e is Extract<LogEvent, { type: 'param_changed' }> => e.type === 'param_changed').map((e) => ({ date: e.date, name: e.id, from: e.from, to: e.to, by: e.by, ruleKey: e.rule ?? null })),
       planning, run,
     };
   }

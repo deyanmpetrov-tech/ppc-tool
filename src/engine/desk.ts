@@ -17,7 +17,7 @@ export type LogEvent =
   | { type: 'withdrawn'; id: string; date: string }
   | { type: 'change_seen'; id: string; date: string; changeDate: string }
   | { type: 'measured'; id: string; date: string; outcome: Outcome }
-  | { type: 'param_changed'; id: string; date: string; from: number; to: number; by: 'human' | 'learning' }
+  | { type: 'param_changed'; id: string; date: string; from: number; to: number; by: 'human' | 'learning'; /** the written learning rule that fired */ rule?: string }
   /** a goal entered or corrected by a human in the desk; id is the client */
   | { type: 'goal_set'; id: string; date: string; goal: StoredGoal };
 export interface StoredGoal { kind: 'cpa' | 'roas'; target: number; monthlyBudget: number; valuePerConversion: number | null; marginRate: number | null; status: 'confirmed' | 'provisional' }
