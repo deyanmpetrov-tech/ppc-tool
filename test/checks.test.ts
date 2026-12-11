@@ -3,6 +3,9 @@ import { replay } from '../src/sim/replay';
 import { World, type CaseKind } from '../src/sim/world';
 import { runEngine } from '../src/engine/run';
 import { defaultParams } from '../src/engine/params';
+import { measureDue } from '../src/engine/measure';
+import type { LogEvent } from '../src/engine/desk';
+import type { Proposal } from '../src/engine/types';
 
 const SEED = Number(process.env.SEED ?? 1);
 const KINDS: CaseKind[] = ['tracking_stopped', 'ads_disapproved', 'budget_overpace', 'budget_limited_winner', 'wasted_search_term', 'campaign_over_target'];
@@ -14,6 +17,13 @@ describe.each(KINDS)('check %s', (kind) => {
     // Measured over 80 cases (10 seeds) the weakest check handles 81%; the floor of 65% is what chance alone will not break.
     const r = replay({ world: { seed: SEED, accounts: 20, quietShare: 0, casesPerAccount: 1, kinds: [kind], size: 'large', caseWindow: [75, 95] }, days: 150, warmup: 70 });
     const mine = r.shown.filter((s) => s.proposal.kind === kind);
+    if (kind === 'budget_limited_winner') {
+      // A raise must pay even if the extra clicks are worth half of today's (D25). Planted winners are 45% better than
+      // the goal, which is not enough, so the honest outcome is "not proposed, with a stated reason" for every one of them.
+      expect(mine.every((s) => s.matched && (s.trueMonthly === null || s.trueMonthly > -1))).toBe(true);
+      expect(r.missedReasons.filter((m) => m === 'NO REASON').length).toBe(0);
+      return;
+    }
     expect(mine.length).toBeGreaterThan(0);
     expect(mine.filter((s) => s.matched).length / mine.length).toBeGreaterThanOrEqual(0.8);
     // handled = proposed, or deliberately handed to the account lead / held back with a stated reason
@@ -71,4 +81,25 @@ describe('whole pipeline on a mixed portfolio', () => {
   it('creates positive decision value and no harmful opportunity', () => { expect(r.decisionValuePerMonth).toBeGreaterThan(0); expect(r.harmful).toBe(0); });
   it('respects the attention budget every day', () => { expect(r.maxShownPerDay).toBeLessThanOrEqual(10); });
   it('never confirms an effect that was not real', () => { expect(r.verdicts.confirmedRight).toBe(r.verdicts.confirmed); });
+});
+
+describe('measuring an effect', () => {
+  it('a change that never happened is almost never reported as having worked (placebo, large quiet accounts)', () => {
+    let n = 0, confirmed = 0, cover = 0;
+    for (let k = 0; k < 3; k++) {
+      const w = new World({ seed: SEED * 10 + k, accounts: 10, quietShare: 1, size: 'large' }); w.run(150);
+      const snap = w.snapshot(150, 150), p = defaultParams();
+      for (const day of [80, 95]) for (const c of snap.campaigns) {
+        const date = w.dateOf(day), id = `campaign_over_target:${c.id}`;
+        const proposal = { id, kind: 'campaign_over_target', cls: 'opportunity', clientId: c.clientId, campaignId: c.id, term: null, facts: {}, evidence: [], strength: 'strong', pValue: 0.001, action: { type: 'set_target', campaignId: c.id, target: 1 },
+          value: { low: 0, mid: 100, high: 200 }, valueReasonKey: null, effortMin: 5, readOn: date, method: 'pre_post_with_control', restartsLearning: false, gateOk: true } as unknown as Proposal;
+        let log: LogEvent[] = [{ type: 'shown', id, date, proposal }, { type: 'approve', id, date }, { type: 'change_seen', id, date, changeDate: date }];
+        const first = measureDue(w.snapshot(day + 29, 150), w.goals(), log, p); expect(first.every((e) => e.type !== 'measured' || e.outcome.verdict === 'inconclusive')).toBe(true); // no verdict at the first reading
+        log = [...log, ...first];
+        const fin = measureDue(snap, w.goals(), log, p)[0]; if (!fin || fin.type !== 'measured') continue;
+        n++; if (fin.outcome.verdict === 'confirmed') confirmed++; if (fin.outcome.low! <= 0 && fin.outcome.high! >= 0) cover++;
+      }
+    }
+    expect(n).toBeGreaterThan(100); expect(confirmed / n).toBeLessThanOrEqual(0.05); expect(cover / n).toBeGreaterThanOrEqual(0.9);
+  }, 60_000);
 });

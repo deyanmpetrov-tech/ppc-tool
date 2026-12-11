@@ -82,7 +82,9 @@ export interface WorldConfig {
   /** force every account to one size (default: mixed) */
   size?: 'small' | 'mid' | 'large';
 }
-export const DEFAULT_CONFIG: WorldConfig = { seed: 1, startDate: '2026-06-01', accounts: 20, quietShare: 0.3, caseWindow: [70, 150], casesPerAccount: 2, cvrWeeklyCv: 0.15, goalOffset: 1.1, regimeCv: 0, seasonAmp: 0, promoShare: 0, aovSpread: 0, aovLogSd: 0.35, marginalEff: 1 };
+/** how much the extra clicks bought by a higher budget are worth, when not fixed by the scenario: 0.4–1.0 per campaign, wider than the engine assumes */
+function hashId(s: string): number { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+export const DEFAULT_CONFIG: WorldConfig = { seed: 1, startDate: '2026-06-01', accounts: 20, quietShare: 0.3, caseWindow: [70, 150], casesPerAccount: 2, cvrWeeklyCv: 0.25, goalOffset: 1.1, regimeCv: 0, seasonAmp: 0, promoShare: 0, aovSpread: 0, aovLogSd: 0.35, marginalEff: 0 };
 /** Harsher but plausible conditions: accounts exactly on goal, regimes, seasons, promotions, uneven order values, diminishing returns. */
 export const HARSH: Partial<WorldConfig> = { cvrWeeklyCv: 0.3, goalOffset: 1.0, regimeCv: 0.25, seasonAmp: 0.25, promoShare: 0.05, aovSpread: 0.35, aovLogSd: 0.9, marginalEff: 0.7 };
 
@@ -233,7 +235,7 @@ export class World {
         const f = wantCost > c.camp.dailyBudget && wantCost > 0 ? c.camp.dailyBudget / wantCost : 1;
         if (c.baseBudget === 0) c.baseBudget = c.camp.dailyBudget;
         const f0 = wantCost > c.baseBudget && wantCost > 0 ? c.baseBudget / wantCost : 1;
-        const extra = f > f0 ? (f - f0) / f : 0, eff = 1 - extra * (1 - this.cfg.marginalEff); // clicks bought beyond the starting budget are worth less
+        const extra = f > f0 ? (f - f0) / f : 0, eff = 1 - extra * (1 - (this.cfg.marginalEff > 0 ? this.cfg.marginalEff : 0.4 + 0.6 * ((hashId(c.camp.id) + this.cfg.seed * 7919) % 1000) / 1000)); // clicks bought beyond the starting budget are worth less
         const expClicks = wantClicks * f;
         const clicks = r.poisson(expClicks);
         const cost = round2(clicks * cpcNow * (0.95 + r.next() * 0.1));

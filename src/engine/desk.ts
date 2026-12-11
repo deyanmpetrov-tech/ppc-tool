@@ -31,6 +31,8 @@ export interface Outcome {
   cost?: [number, number, number]; conversions?: [number, number, number];
   /** confirmed: the low end of the net-value range is above zero. `final` is false for the first (two-week) reading. */
   verdict?: 'confirmed' | 'inconclusive' | 'contradicted';
+  /** final and inconclusive: roughly how many weeks this account would need to show an effect of the promised size */
+  needWeeks?: number;
   method: string; final: boolean; preFrom?: string; preTo?: string; postFrom?: string; postTo?: string; control?: string;
 }
 export type Status = 'open' | 'approved' | 'refused' | 'deferred' | 'change_seen' | 'measured' | 'withdrawn';

@@ -61,7 +61,7 @@ const StoredProposal = z.object({ id: Ref, kind: z.enum(['tracking_stopped', 'ad
   method: z.enum(['fact_restored', 'pre_post_with_control']), restartsLearning: z.boolean(), gateOk: z.boolean(), maxP: z.number().optional() }).strict();
 const Band = z.tuple([Num, Num, Num]);
 const StoredOutcome = z.object({ kind: z.enum(['restored', 'not_restored', 'effect']), low: Num.nullable(), mid: Num.nullable(), high: Num.nullable(), cost: Band.optional(), conversions: Band.optional(),
-  verdict: z.enum(['confirmed', 'inconclusive', 'contradicted']).optional(), method: Txt, final: z.boolean(), preFrom: IsoDate.optional(), preTo: IsoDate.optional(), postFrom: IsoDate.optional(), postTo: IsoDate.optional(), control: Txt.optional() }).strict();
+  verdict: z.enum(['confirmed', 'inconclusive', 'contradicted']).optional(), needWeeks: z.number().int().min(1).max(104).optional(), method: Txt, final: z.boolean(), preFrom: IsoDate.optional(), preTo: IsoDate.optional(), postFrom: IsoDate.optional(), postTo: IsoDate.optional(), control: Txt.optional() }).strict();
 const base = { id: Ref, date: IsoDate };
 /** One strict shape per event. A stored line that does not match exactly is not trusted. */
 export const StoredEvent = z.discriminatedUnion('type', [

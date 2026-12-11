@@ -29,9 +29,9 @@ export function startServer(desk: Desk, port: number, webDir: string, token: str
     if (token !== null) {
       const url = new URL(req.url ?? '/', 'http://x'), given = url.searchParams.get('k') ?? '';
       if (req.method === 'GET' && url.pathname === '/' && given.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token))) {
-        res.writeHead(303, { ...HEADERS, 'set-cookie': `desk=${token}; HttpOnly; SameSite=Strict; Path=/`, location: '/' }); return void res.end();
+        res.writeHead(303, { ...HEADERS, 'set-cookie': `desk${port}=${token}; HttpOnly; SameSite=Strict; Path=/`, location: '/' }); return void res.end();
       }
-      const cookie = (req.headers.cookie ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith('desk='))?.slice(5) ?? '';
+      const cookie = (req.headers.cookie ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith(`desk${port}=`))?.slice(`desk${port}=`.length) ?? ''; // cookies ignore ports, so the name carries it: two desks on one machine do not log each other out
       if (cookie.length !== token.length || !timingSafeEqual(Buffer.from(cookie), Buffer.from(token))) return send(res, 403, 'Open the desk with the link that was printed when it started.', 'text/plain; charset=utf-8');
     }
     const path = (req.url ?? '/').split('?')[0]!;

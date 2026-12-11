@@ -126,3 +126,11 @@ export function quantile(xs: number[], q: number): number {
 }
 export function median(xs: number[]): number { return quantile(xs, 0.5); }
 export function mad(xs: number[]): number { const m = median(xs); return median(xs.map((x) => Math.abs(x - m))); }
+
+/** 95th percentile of Student's t (the upper end of a 90% two-sided interval) for small samples. Student 1908; tabulated values. */
+export function tQuantile90(df: number): number {
+  const T = [Infinity, 6.314, 2.920, 2.353, 2.132, 2.015, 1.943, 1.895, 1.860, 1.833, 1.812, 1.796, 1.782, 1.771, 1.761, 1.753, 1.746, 1.740, 1.734, 1.729, 1.725];
+  if (df < 1) return 12.706; // one observation each side: almost nothing can be said
+  if (df <= 20) return T[Math.floor(df)]!;
+  return df <= 30 ? 1.697 : df <= 60 ? 1.671 : 1.645;
+}

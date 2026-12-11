@@ -229,3 +229,29 @@ Rejected: extending the list of quote look-alikes again (third time it failed); 
 as separate chips without cleaning (the clipboard message would still carry them).
 Known limits, recorded: names in other scripts lose those characters; apostrophes are dropped
 from names; one altered log line still distrusts every later line (reported, not recovered).
+
+## D25 — Statistics round 4: one verdict on whole weeks; raises must pay at half efficiency (2026-12-11)
+A fresh statistician measured that the desk said "worked" for a change that never happened in
+10–11% of readings on large accounts (17–20% in the harsh world), that budget raises lose money
+when extra clicks are half as efficient, and that the simulator was easier than the engine assumes.
+Decided:
+- Effect measurement uses whole weeks as observations (difference of weekly means, pooled
+  between-week spread, Student t interval), never narrower than chance plus the usual
+  week-to-week swing. A verdict is given once, at the final 28-day reading; the 14-day reading
+  shows a range only. Placebo after the change: 0.9% confirmed (default world), 3.7% (harsh);
+  a placebo test is in the suite with a 5% ceiling.
+- A final "cannot tell" says roughly how many weeks an account of that size would need.
+- A budget raise must pay even if the extra clicks are worth half of today's (was 70%). The
+  assumption is printed on the card.
+- The default simulator is harder: weekly conversion-rate variation 0.25 (was 0.15) and the worth
+  of extra clicks drawn per campaign from 0.4–1.0, wider than the engine assumes.
+- "Detectable" is the reviewer's definition: an oracle with the true rates would pass the tool's
+  own evidence rule on its window with ≥ 80% probability.
+Cost, stated: planted winners (45% better than goal) no longer qualify for a raise; opportunity
+recall in replay fell from 38% to 22% and decision value from €2,481 to €2,335 a month.
+Rejected: keeping the day bootstrap with a wider multiplier (does not fix dependence within a
+week); two verdicts with a stricter level each (harder to explain than "one verdict, at the end").
+Still open from this review: week tests assume independent weeks (size 3–6× nominal under
+4-week regimes); tracking alarm has no over-dispersion; value ranges per kind are too narrow in
+the harsh world (winner 25%, overspend 43%, term 56%); several exits give no stated reason;
+small accounts are honest but nearly silent on opportunities.

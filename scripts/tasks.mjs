@@ -56,7 +56,7 @@ await run('shortcuts work on a Cyrillic keyboard layout', 'keyboard', async (a) 
 await run('digits never record a reason; Escape closes the reason list; focus lands on Undo after a decision', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
   await a.key('KeyN'); await a.key('Escape'); if (await a.page.locator('.reasons:not([hidden])').count()) throw new Error('Escape did not close');
   await a.key('KeyN'); await a.key('Digit2'); await a.page.waitForSelector('table'); if ((await a.vm()).today[0].status !== 'open') throw new Error('a digit recorded a refusal');
-  await a.key('Digit1'); await a.page.waitForSelector(card(id)); await a.key('KeyA'); await a.page.waitForSelector('.banner');
+  await a.key('Digit1'); await a.page.waitForSelector(card(id)); await a.key('KeyA'); await a.page.waitForSelector('[data-act="undo"]'); await a.page.waitForTimeout(150);
   const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act !== 'undo') throw new Error('focus lost after deciding: ' + act); });
 await run('usable at 200% zoom and in a small window', 'mouse', async (a) => { await a.page.setViewportSize({ width: 720, height: 450 }); await a.page.reload(); await a.page.waitForSelector('.card');
   const m = await a.page.evaluate(() => ({ sideways: document.documentElement.scrollWidth - innerWidth, sticky: getComputedStyle(document.querySelector('.actions')).position }));

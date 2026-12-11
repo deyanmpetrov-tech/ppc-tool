@@ -43,7 +43,7 @@ describe('rule 1: no way to act on an account', () => {
     try {
       expect((await get('/api/vm')).status).toBe(403); expect((await get('/')).status).toBe(403); expect((await get('/?k=wrongwrongwrongwrong')).status).toBe(403);
       const ok = await get('/?k=tok1234567890abcdef'); expect(ok.status).toBe(303); expect(ok.cookie).toMatch(/HttpOnly/); expect(ok.cookie).toMatch(/SameSite=Strict/);
-      expect((await get('/api/vm', { cookie: 'desk=tok1234567890abcdef' })).status).toBe(200); expect((await get('/api/vm', { cookie: 'desk=tok1234567890abcdeX' })).status).toBe(403);
+      expect((await get('/api/vm', { cookie: `desk${port}=tok1234567890abcdef` })).status).toBe(200); expect((await get('/api/vm', { cookie: `desk${port}=tok1234567890abcdeX` })).status).toBe(403);
     } finally { server.close(); }
   });
   it('the collector interface exposes only fetch methods', () => {

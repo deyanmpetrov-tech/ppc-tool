@@ -4,7 +4,7 @@ import { readdirSync, unlinkSync } from 'node:fs';
 const out = process.argv[2] ?? 'docs/screens', scale = Number(process.argv[3] ?? 2);
 for (const f of readdirSync(out)) if (f.endsWith('.png')) unlinkSync(`${out}/${f}`); // never leave a screenshot of an older state behind
 // full-page pictures are for reading: nothing may stay pinned across the middle of them
-const FLAT = '.bar, .actions, .list, table.data thead th { position: static !important; } .list { max-height: none !important; overflow: visible !important; }';
+const flat = (page) => page.evaluate(() => document.documentElement.setAttribute('data-flat', '')); // the page's own stylesheet un-pins everything for [data-flat] (inline styles are blocked by the page's security policy)
 const desk = await startDesk(), quiet = await startDesk(['--quiet', '--day', '110']);
 const browser = await chromium.launch(); const errors = [];
 for (const theme of ['light', 'dark']) for (const lang of ['bg', 'en']) {
@@ -12,18 +12,18 @@ for (const theme of ['light', 'dark']) for (const lang of ['bg', 'en']) {
   await desk.admit(ctx); await quiet.admit(ctx);
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', (e) => errors.push(String(e)));
-  const shot = async (base, hash, name, full = false) => { await page.goto(`${base}/?lang=${lang}&theme=${theme}${hash}`); await page.waitForSelector('h1'); if (full) await page.addStyleTag({ content: FLAT }); await page.screenshot({ path: `${out}/${name}-${theme}-${lang}.png`, fullPage: full }); };
+  const shot = async (base, hash, name, full = false) => { await page.goto(`${base}/?lang=${lang}&theme=${theme}${hash}`); await page.waitForSelector('h1'); if (full) await flat(page); await page.screenshot({ path: `${out}/${name}-${theme}-${lang}.png`, fullPage: full }); };
   await shot(desk.base, '', 'today');
   if (theme === 'light') {
     await shot(desk.base, '#/clients', 'clients', true);
     { await page.goto(`${desk.base}/?lang=${lang}&theme=light#/clients`); await page.waitForSelector('table.clients');
       const quietRow = page.locator('table.clients tbody tr', { has: page.locator('td.num:not(.need)') }).first(), noGoal = page.locator('table.clients tbody tr', { has: page.locator('.chip.warn') }).first();
-      await quietRow.locator('a').first().click(); await page.waitForSelector('.clientdetail'); await page.addStyleTag({ content: FLAT }); await page.screenshot({ path: `${out}/client-nothing-proposed-${lang}.png`, fullPage: true });
+      await quietRow.locator('a').first().click(); await page.waitForSelector('.clientdetail'); await flat(page); await page.screenshot({ path: `${out}/client-nothing-proposed-${lang}.png`, fullPage: true });
       await page.goto(`${desk.base}/?lang=${lang}&theme=light#/clients`); await page.waitForSelector('table.clients');
-      if (await noGoal.count()) { await noGoal.locator('a').first().click(); await page.waitForSelector('.clientdetail'); await page.addStyleTag({ content: FLAT }); await page.screenshot({ path: `${out}/client-no-goal-${lang}.png`, fullPage: true }); } } await shot(desk.base, '#/followed', 'followed', true); await shot(quiet.base, '', 'quiet');
+      if (await noGoal.count()) { await noGoal.locator('a').first().click(); await page.waitForSelector('.clientdetail'); await flat(page); await page.screenshot({ path: `${out}/client-no-goal-${lang}.png`, fullPage: true }); } } await shot(desk.base, '#/followed', 'followed', true); await shot(quiet.base, '', 'quiet');
     await page.goto(`${desk.base}/?lang=${lang}&theme=light`); await page.waitForSelector('.mini');
     const n = await page.locator('.mini').count();
-    for (let i = 0; i < n; i++) { await page.locator('.mini').nth(i).click(); await page.waitForTimeout(100); await page.locator('details.more summary').click(); await page.locator('[data-act="evidence"]').click(); await page.addStyleTag({ content: FLAT });
+    for (let i = 0; i < n; i++) { await page.locator('.mini').nth(i).click(); await page.waitForTimeout(100); await page.locator('details.more summary').click(); await page.locator('[data-act="evidence"]').click(); await flat(page);
       await page.screenshot({ path: `${out}/card${i + 1}-${lang}.png`, fullPage: true }); await page.reload(); await page.waitForSelector('.mini'); }
   }
   await ctx.close();

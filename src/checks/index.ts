@@ -273,7 +273,7 @@ export function budgetLimitedWinner(ctx: Ctx): CheckOut {
     const gi = cpaInterval(a.cost, a.conversions, ctx.params.intervalLevel);
     out.candidates.push({
       id: `budget_limited_winner:${k.id}`, kind: 'budget_limited_winner', cls: 'opportunity', clientId: k.clientId, campaignId: k.id, term: null,
-      facts: { spendDay: r2(last28.cost / last28.days), lost: r2(a.lostIsBudget), goalNow: r2(goalNow), cpaLow: r2(gi.low), cpaHigh: r2(gi.high), target: g.target, goalKind: g.kind, budgetNow: k.dailyBudget, budgetNew: newBudget, conversions: a.conversions, cost: r2(a.cost), extraCost: r2(extraCost),
+      facts: { spendDay: r2(last28.cost / last28.days), lost: r2(a.lostIsBudget), goalNow: r2(goalNow), cpaLow: r2(gi.low), cpaHigh: r2(gi.high), target: g.target, goalKind: g.kind, budgetNow: k.dailyBudget, budgetNew: newBudget, conversions: a.conversions, cost: r2(a.cost), extraCost: r2(extraCost), effLowPct: Math.round(ctx.params.marginalEffLow * 100),
         days: a.days, runRate: r2(runRate), plan: g.monthlyBudget, afterRaise: r2(runRate + extraCost) },
       evidence: [
         tr('lost_to_budget', a.lostIsBudget, 'share', 'daily rows, this campaign', from, to, 'mean(share of searches missed because the daily budget ran out)'),
@@ -313,7 +313,7 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
       // A search for the client by name (any search in the own-name campaign, or one containing a brand word from the plan)
       // is usually an existing customer finding the site. Blocking it gives up the client's place on its own name, and the
       // query may be picked up elsewhere at a higher price. That is the account lead's decision, never a routine step.
-      if (role === 'brand' || brandWords.some((w) => t.term.toLowerCase().includes(w))) { if (Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks) < ctx.params.termMaxP) out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'brand_term', facts: { term: t.term, clicks: t.clicks } }); continue; }
+      if (role === 'brand' || brandWords.some((w) => t.term.toLowerCase().includes(w))) { { out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'brand_term', facts: { term: t.term, clicks: t.clicks } }); } continue; }
       if (BUYING.test(t.term)) { if (Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks) < ctx.params.termMaxP) out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'buying_intent', facts: { term: t.term, clicks: t.clicks } }); continue; }
       // Terms differ naturally. To call one wasted it must be clearly worse than a share of the usual rate,
       // not merely below average: p = chance of zero conversions if it converted at that reduced rate.
