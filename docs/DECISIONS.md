@@ -255,3 +255,26 @@ Still open from this review: week tests assume independent weeks (size 3–6× n
 4-week regimes); tracking alarm has no over-dispersion; value ranges per kind are too narrow in
 the harsh world (winner 25%, overspend 43%, term 56%); several exits give no stated reason;
 small accounts are honest but nearly silent on opportunities.
+
+## D26 — Checkpoint C answered by the owner (2026-12-11)
+The owner reported a working local Google Ads MCP connection for an account under the agency's
+manager account, with real data. Asked in Bulgarian as four option questions; answers:
+- Where the desk runs with real data: **only on the owner's Mac**. Real data never enters this
+  cloud session, the repository or any log here. The collector is written and tested here on
+  invented rows; the owner runs it locally.
+- Which accounts: **only accounts with spend in the last 30 days** (the owner's own wording).
+- What is read: **the full set** — campaigns and budgets, daily figures, search terms, conversion
+  actions, ad approval status, change history, GA4 key events. Read only.
+- What is stored on the Mac, outside the repository: **decisions + daily totals** — the signed
+  decision log and a copy of the last 120 days of daily totals. No credentials, no tokens.
+Consequences decided here:
+- The desk never holds credentials: it starts the owner's MCP server as a child process and asks
+  it questions; the MCP server keeps its own login. The desk may call only tools named in a local
+  allow-list, and only with read queries (statements that start with SELECT).
+- Account numbers are never used as ids or shown: each account gets a local alias derived with
+  the local signing key.
+- Accounts not in euro are skipped with a visible note until currency handling exists.
+- Everything about the live interface (tool names, argument shapes, field names) is unverified
+  until the owner runs the probe on the Mac; nothing is reported as working before that.
+Rejected: attaching the Mac to this session (faster debugging, but real data would be visible
+to the session); pasting exports into the chat (client data in a transcript).

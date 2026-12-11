@@ -23,7 +23,9 @@ describe('rule 1: no way to act on an account', () => {
       expect(src, f).not.toMatch(/XMLHttpRequest|WebSocket|node:https|node:http2|node:net|node:tls|node:dgram|undici|from ['"]https?['"]|require\(['"]https?['"]\)|sendBeacon|nodemailer|smtp|globalThis\[|import\(/i);
       if (!f.endsWith('src/schema/index.ts')) expect(src, f).not.toMatch(/mailto:/i); // the schema only names it in order to remove such links
       if (f.includes('node:http') || /node:http'/.test(src)) expect(f.endsWith('src/app/server.ts') || !src.includes("'node:http'"), f).toBe(true);
-      if (f.startsWith('src')) expect(src, f).not.toMatch(/child_process|:upload|:apply\b/);
+      // exactly one file may start another program: the client for the owner's own local MCP server
+      if (f.startsWith('src') && !f.endsWith('src/collect/mcp.ts')) expect(src, f).not.toMatch(/child_process/);
+      if (f.startsWith('src')) expect(src, f).not.toMatch(/:upload|:apply\b/);
       if (f.endsWith('src/ui/app.ts')) { for (const m of src.matchAll(/fetch\(([^,)]*)/g)) expect(m[1]).toBe('path'); expect([...src.matchAll(/api\('([^']*)'/g)].every((m) => m[1]!.startsWith('/api/'))).toBe(true); }
       else if (!f.startsWith('scripts') && !f.endsWith('src/schema/index.ts')) expect(src, f).not.toMatch(/\bfetch\s*\(/);
       else if (f.endsWith('src/schema/index.ts')) expect(src.match(/\bfetch\s*\(/g) ?? []).toEqual([]); // the interface only names fetchSnapshot(

@@ -6,6 +6,13 @@ import { Desk } from './app/service';
 import type { World } from './sim/world';
 import { openStore, defaultDataDir } from './app/store';
 import { startServer } from './app/server';
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { defaultKeyDir } from './app/store';
+import { LiveCollector, loadConfig, aliasSalt, probeTools, shapeOf } from './collect/live';
+import { connect } from './collect/mcp';
+import { queries, toGaql, assertReadOnly } from './collect/gaql';
+import { parsePlan } from './engine/plan';
 
 const [cmd, ...args] = process.argv.slice(2);
 const flag = (name: string, def: number) => { const i = args.indexOf('--' + name); return i >= 0 ? Number(args[i + 1]) : def; };
@@ -14,7 +21,7 @@ if (cmd === 'replay') {
   const seeds = flag('seeds', 3), days = flag('days', 180), first = flag('seed', 1), quiet = args.includes('--quiet');
   const tot = { dv: 0, rb: [0, 0], ro: [0, 0], fa: 0, qm: 0, harm: 0, shown: 0, cp: [0, 0], cm: [0, 0], dir: [0, 0], unmatched: 0, max: 0, withReason: 0, missed: 0, v: { confirmed: 0, inconclusive: 0, contradicted: 0, confirmedRight: 0, contradictedWrong: 0 } as Record<string, number> };
   for (let s = first; s < first + seeds; s++) {
-    const r = replay({ world: { seed: s, quietShare: quiet ? 1 : 0.3, cvrWeeklyCv: flag('cv', 0.15), ...(args.includes('--harsh') ? HARSH : {}), ...(args.includes('--small') ? { size: 'small' as const } : {}) }, days, warmup: 70 });
+    const r = replay({ world: { seed: s, quietShare: quiet ? 1 : 0.3, cvrWeeklyCv: flag('cv', 0.25), ...(args.includes('--harsh') ? HARSH : {}), ...(args.includes('--small') ? { size: 'small' as const } : {}) }, days, warmup: 70 });
     tot.dv += r.decisionValuePerMonth; tot.rb[0]! += r.recall.broken[0]; tot.rb[1]! += r.recall.broken[1]; tot.ro[0]! += r.recall.opportunity[0]; tot.ro[1]! += r.recall.opportunity[1];
     tot.fa += r.falseAlarmsQuiet; tot.qm += r.quietAccountMonths; tot.harm += r.harmful; tot.shown += r.shown.length;
     tot.cp[0]! += r.coverageProposal[0]; tot.cp[1]! += r.coverageProposal[1]; tot.cm[0]! += r.coverageMeasured[0]; tot.cm[1]! += r.coverageMeasured[1];
@@ -61,6 +68,43 @@ if (cmd === 'replay') {
   server.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use. Close the other desk or choose another with --port.` : String(e)); store.release(); process.exit(1); });
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { store.release(); process.exit(0); });
   console.log(`Decision desk (practice data): open http://localhost:${port}/?k=${token}  ·  log: ${store.file}  ·  ${stored.events.length} stored events${desk.storeWarnings ? `  ·  WARNING: ${desk.storeWarnings} unreadable or untrusted lines were set aside` : ''}`);
+} else if (cmd === 'probe') {
+  // Run on the owner's computer. Lists the MCP server's tools and their argument shapes. Asks for no account data.
+  if (!args[0]) { console.log('usage: npm run probe -- <command that starts your Google Ads MCP server> [its arguments]'); process.exit(1); }
+  console.log(JSON.stringify(await probeTools(args[0], args.slice(1)), null, 1)); process.exit(0);
+} else if (cmd === 'live') {
+  // Real accounts, on the owner's computer only (checkpoint C, D26). Read-only; nothing here can change an account.
+  const port = flag('port', 4173), i = args.indexOf('--data'), dir = i >= 0 ? args[i + 1]! : defaultDataDir();
+  const store = openStore(dir, 'live', 'live'), stored = store.load(); // also creates and checks the private folders
+  const cfg = loadConfig(dir), salt = aliasSalt(defaultKeyDir());
+  const now = new Date(), asOf = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  if (args.includes('--shape')) {
+    // one small question, answered with every value replaced by its type: safe to share when the mapping needs fixing
+    const c = connect(cfg.ads.command, cfg.ads.args, [cfg.ads.tool]), id = cfg.ads.managerId ?? cfg.ads.customers[0]!;
+    const q = cfg.ads.managerId ? queries(asOf).children : { ...queries(asOf).campaigns, limit: 1 };
+    const a = cfg.ads.mode === 'gaql' ? { ...cfg.ads.extraArgs, [cfg.ads.argCustomer]: id, [cfg.ads.argQuery]: assertReadOnly(toGaql(q)) } : { ...cfg.ads.extraArgs, [cfg.ads.argCustomer]: id, resource: q.resource, fields: q.fields, conditions: q.conditions };
+    try { console.log(JSON.stringify(shapeOf(await c.call(cfg.ads.tool, a)), null, 1)); } finally { c.close(); store.release(); }
+    process.exit(0);
+  }
+  const collector = new LiveCollector(cfg, salt);
+  console.log('Reading accounts (read-only) …');
+  const snap = await collector.fetchSnapshot(asOf);
+  // alias ↔ name, for the plan file. Written to the private folder; account numbers are not kept anywhere.
+  writeFileSync(join(dir, 'accounts.csv'), 'client_id,name,status\n' + collector.accounts.map((a) => `${a.alias},"${a.name.replace(/"/g, '')}",${a.note}`).join('\n') + '\n', { mode: 0o600 });
+  console.log(`${collector.accounts.filter((a) => a.note === 'read').length} of ${collector.accounts.length} accounts read. The list is in ${join(dir, 'accounts.csv')}.`);
+  const planFile = join(dir, 'plan.csv'), plan = existsSync(planFile) ? parsePlan(readFileSync(planFile, 'utf8')) : { goals: [], errors: [] };
+  for (const e of plan.errors) console.log(`plan.csv line ${e.line}: ${e.message}`);
+  // a copy of the daily totals (no search terms) so every number can be recomputed later; the last 14 mornings are kept
+  const snapDir = join(dir, 'snapshots'); mkdirSync(snapDir, { recursive: true, mode: 0o700 });
+  writeFileSync(join(snapDir, `${asOf}.json`), JSON.stringify({ ...snap, searchTerms: [] }), { mode: 0o600 });
+  for (const f of readdirSync(snapDir).filter((f) => f.endsWith('.json')).sort().slice(0, -14)) unlinkSync(join(snapDir, f));
+  const known = new Set(snap.clients.map((c) => c.id));
+  const desk = new Desk(plan.goals.filter((g) => known.has(g.clientId)), store.append, stored.events);
+  desk.morning(snap); desk.storeWarnings = stored.skipped + desk.quarantined;
+  const token = randomBytes(18).toString('hex'), server = startServer(desk, port, 'web', token);
+  server.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use.` : String(e)); store.release(); process.exit(1); });
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { store.release(); process.exit(0); });
+  console.log(`Decision desk (REAL accounts, read-only): open http://localhost:${port}/?k=${token}`);
 } else {
   console.log('commands: serve [--port n] [--data dir] |  replay [--seeds n] [--seed first] [--days n] [--quiet] [--detail]');
 }

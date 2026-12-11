@@ -1,0 +1,131 @@
+/**
+ * The collector for real accounts. It runs only on the owner's computer, asks the owner's own
+ * MCP server read-only questions, and turns the answers into a validated Snapshot.
+ * - No credentials here: the MCP server keeps its own login.
+ * - Account numbers are used only to address the MCP server. They never become ids, never reach
+ *   the screen or the log: each account gets a local alias made with a local secret.
+ * - Only accounts in euro with spend in the last 30 days are read (owner's decision, D26).
+ */
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+import { Snapshot, addDays, type Collector } from '../schema/index';
+import { connect, type McpClient, type ToolInfo } from './mcp';
+import { queries, toGaql, assertReadOnly, rowsOf, get, mapAccount, type Query, type AccountRows } from './gaql';
+
+const Digits = z.string().regex(/^\d{3}-?\d{3}-?\d{4}$/).transform((x) => x.replace(/-/g, ''));
+export const CollectorConfig = z.object({
+  ads: z.object({
+    command: z.string().min(1).max(300), args: z.array(z.string().max(300)).max(30).default([]),
+    /** the one tool the desk may call, and how it takes its question */
+    tool: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/), mode: z.enum(['gaql', 'structured']),
+    argCustomer: z.string().regex(/^[A-Za-z_]{1,40}$/).default('customer_id'), argQuery: z.string().regex(/^[A-Za-z_]{1,40}$/).default('query'),
+    extraArgs: z.record(z.string().max(40), z.union([z.string().max(100), z.number(), z.boolean()])).default({}),
+    /** the manager account to list client accounts from, or a fixed list of accounts */
+    managerId: Digits.optional(), customers: z.array(Digits).max(200).default([]),
+  }).strict(),
+  /** leadgen or ecommerce per account alias; when absent it is read from the data: an account with sales value is a shop */
+  verticals: z.record(z.string().max(40), z.enum(['leadgen', 'ecommerce'])).default({}),
+  historyDays: z.number().int().min(90).max(180).default(120),
+}).strict();
+export type CollectorConfig = z.infer<typeof CollectorConfig>;
+
+export function loadConfig(dataDir: string): CollectorConfig {
+  const f = join(dataDir, 'collector.json');
+  if (!existsSync(f)) throw new Error(`No collector.json in ${dataDir}. See README, "Connecting real accounts".`);
+  return CollectorConfig.parse(JSON.parse(readFileSync(f, 'utf8')));
+}
+/** A local secret that turns account numbers into aliases. Kept beside the signing key, never in the repository. */
+export function aliasSalt(keyDir: string): string {
+  const f = join(keyDir, 'alias.salt');
+  if (!existsSync(f)) writeFileSync(f, randomBytes(16).toString('hex'), { mode: 0o600, flag: 'wx' });
+  const s = readFileSync(f, 'utf8').trim(); if (!/^[0-9a-f]{32}$/.test(s)) throw new Error('alias.salt is damaged');
+  return s;
+}
+/** letters only, so an alias can never look like an account number or a tracking ID */
+export const aliasOf = (salt: string, customerId: string) => 'acc-' + createHash('sha256').update(salt).update(customerId).digest('hex').slice(0, 10).replace(/[0-9a-f]/g, (h) => 'abcdefghijklmnop'[parseInt(h, 16)]!);
+
+/**
+ * An error from the MCP server can quote account numbers or tokens. It is never passed on as it is:
+ * only one of these fixed descriptions reaches the snapshot, the screen or the log.
+ */
+export function describeFailure(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/PERMISSION|UNAUTHENTICATED|not authori[sz]ed|access denied|401|403/i.test(m)) return 'no permission to read this account';
+  if (/QUOTA|RESOURCE_EXHAUSTED|rate limit|429/i.test(m)) return 'the daily request allowance was used up';
+  if (/UNRECOGNI[SZ]ED_FIELD|INVALID_ARGUMENT|query|field|PROHIBITED/i.test(m)) return 'the account refused one of the questions (a field name or filter is not accepted)';
+  if (/not a list of rows/i.test(m)) return 'the answer was not in a form the desk can read';
+  if (/did not answer|stopped|could not start/i.test(m)) return 'the MCP server did not answer';
+  return 'the account could not be read';
+}
+
+export class LiveCollector implements Collector {
+  readonly name = 'google_ads_ga4'; readonly version = '0.1';
+  /** alias → account name, for the owner's own terminal and the plan file; filled by fetchSnapshot */
+  accounts: { alias: string; name: string; note: string }[] = [];
+  constructor(private cfg: CollectorConfig, private salt: string, private open: () => McpClient = () => connect(cfg.ads.command, cfg.ads.args, [cfg.ads.tool])) {}
+
+  private async ask(client: McpClient, customerId: string, q: Query) {
+    const gaql = assertReadOnly(toGaql(q)), a = this.cfg.ads;
+    const args = a.mode === 'gaql' ? { ...a.extraArgs, [a.argCustomer]: customerId, [a.argQuery]: gaql }
+      : { ...a.extraArgs, [a.argCustomer]: customerId, resource: q.resource, fields: q.fields, conditions: q.conditions, orderings: q.orderBy ? [q.orderBy] : [], ...(q.limit ? { limit: q.limit } : {}) };
+    return rowsOf(await client.call(a.tool, args));
+  }
+
+  async fetchSnapshot(asOf: string): Promise<Snapshot> {
+    const client = this.open(), Q = queries(asOf, this.cfg.historyDays), fetchedAt = new Date().toISOString();
+    const snap = { schemaVersion: 1 as const, asOf, collector: { name: this.name, version: this.version }, clients: [] as unknown[], campaigns: [] as unknown[], daily: [] as unknown[], searchTerms: [] as unknown[],
+      conversionActions: [] as unknown[], ads: [] as unknown[], changes: [] as unknown[], ga4Daily: [] as unknown[], sources: [] as unknown[] };
+    this.accounts = [];
+    try {
+      let ids = [...this.cfg.ads.customers];
+      if (this.cfg.ads.managerId) {
+        const kids = await this.ask(client, this.cfg.ads.managerId, Q.children);
+        ids.push(...kids.filter((r) => get(r, 'customer_client.manager') !== true && String(get(r, 'customer_client.manager')) !== 'true' && String(get(r, 'customer_client.status') ?? 'ENABLED').toUpperCase() === 'ENABLED')
+          .map((r) => String(get(r, 'customer_client.id') ?? '').replace(/\D/g, '')).filter((x) => /^\d{10}$/.test(x)));
+      }
+      ids = [...new Set(ids)];
+      for (const id of ids) {
+        const alias = aliasOf(this.salt, id);
+        try {
+          const head = await this.ask(client, id, Q.spend30), first = head[0] ?? {};
+          const spend = head.reduce((s, r) => s + Number(get(r, 'metrics.cost_micros') ?? 0), 0) / 1e6, name = String(get(first, 'customer.descriptive_name') ?? ''), currency = String(get(first, 'customer.currency_code') ?? '');
+          if (!(spend > 0)) { this.accounts.push({ alias, name, note: 'no spend in the last 30 days: not read' }); continue; }
+          if (currency !== 'EUR') { this.accounts.push({ alias, name, note: `currency ${currency.slice(0, 3)}: not read yet (euro accounts only)` }); continue; }
+          const rows: AccountRows = { campaigns: await this.ask(client, id, Q.campaigns), daily: await this.ask(client, id, Q.daily), terms: await this.ask(client, id, Q.terms),
+            conversionActions: await this.ask(client, id, Q.conversionActions), ads: await this.ask(client, id, Q.ads), changes: [] };
+          let note = '';
+          try { rows.changes = await this.ask(client, id, Q.changes); } catch (e) { note = 'change history could not be read: ' + describeFailure(e); }
+          const vertical = this.cfg.verticals[alias] ?? (rows.daily.some((r) => Number(get(r, 'metrics.conversions_value') ?? 0) > 0) ? 'ecommerce' : 'leadgen');
+          const m = mapAccount(alias, name, vertical, asOf, rows);
+          snap.clients.push(m.client); snap.campaigns.push(...m.campaigns); snap.daily.push(...m.daily); snap.searchTerms.push(...m.searchTerms);
+          snap.conversionActions.push(...m.conversionActions); snap.ads.push(...m.ads); snap.changes.push(...m.changes);
+          snap.sources.push({ source: 'google_ads', clientId: alias, ok: true, fetchedAt, note: [note, ...m.notes].filter(Boolean).join('. ').slice(0, 290) });
+          this.accounts.push({ alias, name, note: 'read' });
+        } catch (e) {
+          // one account failing never hides the others; it shows as a failed source with the reason
+          const msg = describeFailure(e);
+          snap.clients.push({ id: alias, name: 'account that could not be read', vertical: 'leadgen', currency: 'EUR', brandTerms: [] });
+          snap.sources.push({ source: 'google_ads', clientId: alias, ok: false, fetchedAt, note: msg });
+          this.accounts.push({ alias, name: '', note: 'failed: ' + msg });
+        }
+      }
+    } finally { client.close(); }
+    return Snapshot.parse(snap);
+  }
+}
+
+/** What the owner runs once on the Mac: the names and argument shapes of the MCP server's tools. No account data is requested or printed. */
+export async function probeTools(command: string, args: string[]): Promise<ToolInfo[]> {
+  const client = connect(command, args, []); // empty allow-list: nothing can be called
+  try { return (await client.tools()).map((t) => ({ name: t.name, description: (t.description ?? '').slice(0, 300), inputSchema: t.inputSchema })); } finally { client.close(); }
+}
+/** The shape of one answer with every value replaced by its type, so it can be shared without sharing data. */
+export function shapeOf(v: unknown, depth = 0): unknown {
+  if (Array.isArray(v)) return v.length ? [shapeOf(v[0], depth + 1), `… ${v.length} item(s)`] : [];
+  if (v !== null && typeof v === 'object') return depth > 6 ? 'object' : Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, shapeOf(x, depth + 1)]));
+  if (typeof v === 'string') { const t = v.trim(); if ((t.startsWith('{') || t.startsWith('[')) && depth < 6) { try { return { 'JSON text holding': shapeOf(JSON.parse(t), depth + 1) }; } catch { /* plain text */ } } return `text (${v.length} characters)`; }
+  return typeof v;
+}
+export { addDays };

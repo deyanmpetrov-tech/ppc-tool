@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "replay": "tsx src/cli.ts replay",
     "tasks": "node scripts/tasks.mjs",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "probe": "tsx src/cli.ts probe",
+    "live": "tsx scripts/build.ts && tsx src/cli.ts live"
   },
   "dependencies": {
     "zod": "^4.6.7"

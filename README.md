@@ -49,13 +49,37 @@ npm run replay -- --seeds 10 --quiet --cv 0.3 --small   # false alarms under har
 npm run tasks                    # task steps and times; browser safety and behaviour checks
 ```
 
-## Connecting real accounts (not done yet — checkpoint C)
+## Connecting real accounts (first version — not yet run against a live account)
 
-All data enters through one interface, `Collector` in `src/schema/index.ts`, which has only
-`fetch…` methods. The simulator is the only implementation today. A real collector will read
-Google Ads and GA4 through read-only connections and hand the engine the same validated
-snapshot; nothing else in the system changes. Before the first run on real data the owner
-confirms what is read, what is stored and where.
+Decided at checkpoint C (D26): the desk reads real accounts **only on the owner's computer**,
+through the owner's own local Google Ads MCP server. The desk holds no credentials: it starts
+that server, asks it read-only questions through one allowed tool, and turns the answers into the
+same validated snapshot the simulator produces. Only euro accounts with spend in the last 30 days
+are read. GA4 is not wired yet, so the "counting stopped" alarm has one witness instead of two.
+
+What has been run: the collector against a stand-in MCP server with invented accounts
+(`test/collect.test.ts`). What has not: any real account. Field names follow the Google Ads API
+reference and are confirmed only by the first local run; a refused field shows as a failed source.
+
+1. Find out what your MCP server offers (prints tool names and argument shapes, no account data):
+   `npm run probe -- <the command that starts your MCP server> [its arguments]`
+2. Write `collector.json` in the data folder (`~/Library/Application Support/ppc-decision-desk`):
+   ```json
+   { "ads": { "command": "<command>", "args": ["<arguments>"], "tool": "<name of the query tool>",
+              "mode": "gaql", "argCustomer": "customer_id", "argQuery": "query",
+              "managerId": "<manager account number>" } }
+   ```
+   `mode` is `gaql` when the tool takes one query string, `structured` when it takes resource,
+   fields and conditions separately. The file stays on your computer, outside the repository.
+3. If the mapping needs fixing, `npm run live -- --shape` prints the shape of one answer with
+   every value replaced by its type, which is safe to share.
+4. `npm run live` reads the accounts and prints the link to open. It writes `accounts.csv`
+   (alias and name of each account; account numbers are not kept) so that goals can be given in
+   `plan.csv` (`client_id,goal,target,monthly_budget[,value_per_result,margin]`). An account
+   without a goal gets a provisional one to confirm on its page.
+
+Stored on your computer, in the private data folder: the signed decision log and a copy of the
+last 14 mornings of daily totals (no search terms). Nothing is sent anywhere.
 
 ## Rules that never bend
 
