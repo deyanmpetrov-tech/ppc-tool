@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { replay } from './sim/replay';
 import { HARSH } from './sim/world';
 import { demoState, demoGoals } from './app/demo';
@@ -55,10 +56,11 @@ if (cmd === 'replay') {
     desk.morning(world.snapshot(day));
   }
   desk.storeWarnings = stored.skipped + desk.quarantined;
-  const server = startServer(desk, port, 'web');
+  const token = process.env.PPC_DESK_TOKEN && /^[A-Za-z0-9]{16,64}$/.test(process.env.PPC_DESK_TOKEN) ? process.env.PPC_DESK_TOKEN : randomBytes(18).toString('hex');
+  const server = startServer(desk, port, 'web', token);
   server.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use. Close the other desk or choose another with --port.` : String(e)); store.release(); process.exit(1); });
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { store.release(); process.exit(0); });
-  console.log(`Decision desk (practice data) on http://localhost:${port}  ·  log: ${store.file}  ·  ${stored.events.length} stored events${desk.storeWarnings ? `  ·  WARNING: ${desk.storeWarnings} unreadable or untrusted lines were set aside` : ''}`);
+  console.log(`Decision desk (practice data): open http://localhost:${port}/?k=${token}  ·  log: ${store.file}  ·  ${stored.events.length} stored events${desk.storeWarnings ? `  ·  WARNING: ${desk.storeWarnings} unreadable or untrusted lines were set aside` : ''}`);
 } else {
   console.log('commands: serve [--port n] [--data dir] |  replay [--seeds n] [--seed first] [--days n] [--quiet] [--detail]');
 }

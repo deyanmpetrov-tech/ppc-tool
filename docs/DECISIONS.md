@@ -210,3 +210,22 @@ Rejected: guessing brand words from client or campaign names (unbounded text ste
   80% of the time on synthetic accounts.
 Rejected: forecasting with a fitted seasonal model (too little history on small accounts to fit
 honestly); free-text notes on goals (text would enter the log).
+
+## D24 — Security round 4: allow-list for text, bound and roll-back-proof log, access token (2026-12-11)
+A fourth fresh reviewer broke the scrubber (a quote inside an ID survived) and the quotation
+(look-alike quotes not on the list), and found the log could be shortened unnoticed.
+Decided:
+- Text from outside is reduced to an allow-list (Latin, Cyrillic, Greek letters, digits, spaces,
+  plain punctuation) BEFORE identifiers are looked for. No list of bad characters remains.
+  Identifier patterns are broad and matched on a copy with look-alike letters folded.
+- A search term is kept only if it survives unchanged and holds nothing identifier-shaped;
+  otherwise its row is left out (it could be neither shown safely nor typed exactly).
+- Duplicate or future-dated rows reject the snapshot; clicks and impressions are whole numbers.
+- Log: every line's signature includes the account set; the key must be 64 hex characters in a
+  folder other than the log's; the place the log last ended is kept beside the key, so a
+  shortened or emptied log raises a warning; the lock is created exclusively.
+- The local server requires a per-start token (cookie set by the printed link).
+Rejected: extending the list of quote look-alikes again (third time it failed); showing names
+as separate chips without cleaning (the clipboard message would still carry them).
+Known limits, recorded: names in other scripts lose those characters; apostrophes are dropped
+from names; one altered log line still distrusts every later line (reported, not recovered).

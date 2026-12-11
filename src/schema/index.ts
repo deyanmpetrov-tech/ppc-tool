@@ -6,39 +6,59 @@ import { z } from 'zod';
 
 export const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => { const t = new Date(d + 'T00:00:00Z'); return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; }, 'not a calendar date');
 const RESERVED = new Set(['constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'toLocaleString', 'propertyIsEnumerable']);
-const Id = z.string().min(1).max(80).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/).refine((x) => !RESERVED.has(x) && !/^(AW|GTM|UA|G|DC)-/i.test(x) && !/^ya29\.|^eyJ|^\d{3}-\d{3}-\d{4}$|^\d{10}$/.test(x), 'reserved or identifier-like id');
-/** External text is data: bounded length, kept verbatim, never interpreted. */
-/** Characters that reorder or hide text on screen (bidi overrides, controls) are removed on entry. */
-const INVISIBLE = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202F\u2060-\u206F\uFEFF\uFFF9-\uFFFB]|[\u{E0000}-\u{E007F}]|[\u0300-\u036F]{3,}/gu;
-const SECRETS = /(?<![A-Za-z0-9])(?:AW[- ]?\d{6,}|G-[A-Z0-9]{8,}|GTM-[A-Z0-9]{4,}|UA-\d{4,}-\d+|DC-\d{6,}|ya29\.[\w.-]+|bearer\s+[A-Za-z0-9._~+/-]{16,}|AIza[\w-]{20,}|GOCSPX-[\w-]+|1\/\/0[\w-]{10,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+|\d{3}-\d{3}-\d{4})(?![A-Za-z0-9])/gi;
-const QUOTES = /["'`\u00AB\u00BB\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u2032\u2033\u2035\u2036\u2039\u203A\u275B\u275C\u275D\u275E\u276E\u276F\u301D\u301E\u301F\uFF02\uFF07\u05F3\u05F4\u02BA\u02B9\u02DD\u300C\u300D\u300E\u300F]/g;
-const BRACKETS_OPEN = /[\[\u27E6\u3014\u2772\u2045\uFF3B\u3010]/g, BRACKETS_CLOSE = /[\]\u27E7\u3015\u2773\u2046\uFF3D\u3011]/g;
-const FILLERS = /[\u3164\u115F\u1160\u2800\uFE00-\uFE0F\u0488\u0489\u20DD-\u20E4]/g;
-/** Neutralise anything that could end a quotation or a bracket inside an instruction, in any script: removed, not replaced by a look-alike. */
-function unquote(s: string): string { return s.replace(QUOTES, '').replace(BRACKETS_OPEN, '(').replace(BRACKETS_CLOSE, ')').replace(/\s+/g, ' ').trim(); }
 /**
- * Names, reasons and notes from outside: normalised, invisible and direction-changing characters removed first,
- * then links, tracking IDs, tokens and account numbers replaced (until stable), then quotes and brackets neutralised.
+ * Text from outside is data. It is reduced to an ALLOW-LIST of characters, never filtered by a list of bad ones:
+ * letters of the Latin, Cyrillic and Greek scripts, digits, spaces and a few plain punctuation marks.
+ * Everything else — every kind of quotation mark, bracket, symbol, combining mark, invisible or direction-changing
+ * character, in any script — is removed, so a name can never close a quotation or a bracket inside an instruction.
+ * Square brackets become round ones. Known limit, recorded: names in other scripts lose those characters.
  */
-export function cleanText(input: string): string {
-  let s = input.normalize('NFKC').replace(INVISIBLE, '').replace(FILLERS, '');
-  s = s.replace(/(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.)\S+/gi, '(link removed)');
-  for (let i = 0; i < 5; i++) { const next = s.replace(SECRETS, '(removed)'); if (next === s) break; s = next; }
-  return unquote(s);
+const KEEP = /[^\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Nd} .,\-–—/&+%:;!?()#@*=€$£_|]/gu, MODIFIERS = /[\p{Lm}\p{Sk}\p{M}]/gu;
+function allow(input: string): string {
+  return input.normalize('NFKC').replace(/[\[\uFF3B]/g, '(').replace(/[\]\uFF3D]/g, ')').replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029\u00A0\u202F\u3000]/g, ' ').replace(MODIFIERS, '').replace(KEEP, '').replace(/\s+/g, ' ').trim();
 }
+/** Letters of other scripts that look like Latin ones, folded only for DETECTING identifiers (the text itself is not changed). */
+const FOLD: Record<string, string> = { 'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X', 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x', 'Ѕ': 'S', 'Ј': 'J', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'Α': 'A', 'Β': 'B', 'Ε': 'E', 'Η': 'H', 'Ι': 'I', 'Κ': 'K', 'Μ': 'M', 'Ν': 'N', 'Ο': 'O', 'Ρ': 'P', 'Τ': 'T', 'Χ': 'X', 'ο': 'o', '–': '-', '—': '-' };
+const fold = (s: string) => s.replace(/[^\u0000-\u007F]/g, (ch) => FOLD[ch] ?? ch);
+/** Tracking IDs, tokens, client ids and account numbers. Deliberately broad: a name that loses a few characters is harmless, a displayed ID is not. */
+const SEP = '[-_ :.]?';
+const SECRETS = new RegExp([
+  `AW${SEP}\\d{6,}`, `GTM${SEP}(?=[A-Z0-9]*\\d)[A-Z0-9]{4,}`, `UA${SEP}\\d{4,}(?:-\\d+)?`, `DC${SEP}\\d{6,}`, `G[-_:](?=[A-Z0-9]*\\d)[A-Z0-9]{6,}`,
+  'ya29\\.[\\w.-]+', '(?<![A-Za-z])bearer\\s+[A-Za-z0-9._~+/-]{16,}', 'AIza[\\w-]{20,}', 'GOCSPX-[\\w-]+', '1//0[\\w-]{10,}', 'eyJ[\\w-]{10,}\\.[\\w-]{10,}(?:\\.[\\w-]+)?',
+  '\\d+-[a-z0-9]+\\.apps\\.googleusercontent\\.com', '(?<!\\d)\\d{3}[- .]?\\d{3}[- .]?\\d{4}(?!\\d)',
+].join('|'), 'gi');
+const LINKS = /(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/\S*/gi;
+/** True when the text contains something shaped like a tracking ID, token or account number (after folding look-alike letters). */
+export function looksSecret(s: string): boolean { SECRETS.lastIndex = 0; return SECRETS.test(fold(s)); }
+function scrub(s: string): string {
+  for (let i = 0; i < 6; i++) {
+    const shadow = fold(s); let out = '', at = 0, hit = false; // match on the folded copy, cut the same span from the original
+    for (const m of shadow.matchAll(new RegExp(`${LINKS.source}|${SECRETS.source}`, 'gi'))) { out += s.slice(at, m.index) + (/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.)|\//i.test(m[0]) && !looksSecret(m[0]) ? '(link removed)' : '(removed)'); at = m.index + m[0].length; hit = true; }
+    if (!hit) return s;
+    s = (out + s.slice(at)).replace(/\s+/g, ' ').trim();
+  }
+  return '(removed)'; // never stabilised: show nothing rather than something unchecked
+}
+/** Names, reasons and notes from outside: reduced to the allowed characters FIRST, then links and identifiers are replaced until nothing is left to replace. */
+export function cleanText(input: string): string { return scrub(allow(input)); }
 /**
- * Search terms are different: the user types them into Google Ads, so their words must stay exactly as searched.
- * Only invisible characters, quotes and brackets are neutralised; nothing is ever replaced by a placeholder.
+ * Search terms are typed back into Google Ads, so they are never rewritten with placeholders. A term is kept only if it
+ * survives unchanged (apart from spacing and letter-compatibility forms) and holds nothing shaped like an identifier;
+ * otherwise it becomes empty and its row is left out, because it could neither be shown safely nor typed exactly.
  */
-export function cleanTerm(input: string): string { return unquote(input.normalize('NFKC').replace(INVISIBLE, '').replace(FILLERS, '')); }
+export function cleanTerm(input: string): string {
+  const plain = input.normalize('NFKC').replace(/\s+/g, ' ').trim(), kept = allow(input);
+  return kept === plain && !looksSecret(kept) && !LINKS.test(kept) ? (LINKS.lastIndex = 0, kept) : (LINKS.lastIndex = 0, '');
+}
+const Id = z.string().min(1).max(80).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/).refine((x) => !RESERVED.has(x) && !looksSecret(x) && !/^\d{10}$/.test(x), 'reserved or identifier-like id');
 const ExternalText = z.string().max(300).transform(cleanText).refine((x) => x.length > 0 || true);
-const TermText = z.string().min(1).max(300).transform(cleanTerm).refine((x) => x.length > 0, 'empty search term');
+const TermText = z.string().min(1).max(300).transform(cleanTerm); // '' = cannot be shown safely or typed exactly; such rows are left out of the snapshot
 
 export const Vertical = z.enum(['leadgen', 'ecommerce']);
 export const Client = z.object({
   id: Id, name: ExternalText, vertical: Vertical, currency: z.literal('EUR'),
   /** words that make a search a search for this client by name (from the plan). Such searches are never proposed for blocking. */
-  brandTerms: z.array(TermText).max(20).default([]),
+  brandTerms: z.array(z.string().max(60).transform(cleanText)).max(20).default([]),
 });
 export const Goal = z.object({
   clientId: Id,
@@ -66,7 +86,7 @@ export const Campaign = z.object({
 });
 export const DailyRow = z.object({
   date: IsoDate, clientId: Id, campaignId: Id,
-  impressions: z.number().nonnegative(), clicks: z.number().nonnegative(),
+  impressions: z.number().int().nonnegative().max(1e10), clicks: z.number().int().nonnegative().max(1e9),
   cost: z.number().nonnegative().max(1e9), conversions: z.number().nonnegative().max(1e9),
   convValue: z.number().nonnegative().max(1e12),
   lostIsBudget: z.number().min(0).max(1).nullable(),
@@ -96,8 +116,8 @@ export const Snapshot = z.object({
   schemaVersion: z.literal(1),
   asOf: IsoDate,
   collector: z.object({ name: z.enum(['simulator', 'google_ads_ga4']), version: z.string().max(12).regex(/^\d+(\.\d+){0,2}$/) }),
-  clients: z.array(Client), campaigns: z.array(Campaign), daily: z.array(DailyRow),
-  searchTerms: z.array(SearchTermRow), conversionActions: z.array(ConversionAction),
+  clients: z.array(Client).max(200), campaigns: z.array(Campaign).max(5000), daily: z.array(DailyRow).max(1_500_000),
+  searchTerms: z.array(SearchTermRow).max(200_000).transform((rows) => rows.filter((r) => r.term !== '')), conversionActions: z.array(ConversionAction),
   ads: z.array(Ad), changes: z.array(ChangeEvent), ga4Daily: z.array(Ga4Daily),
   sources: z.array(SourceStatus),
 }).superRefine((s, ctx) => {
@@ -109,6 +129,11 @@ export const Snapshot = z.object({
     if (!clients.has(k.clientId)) ctx.addIssue({ code: 'custom', message: `campaign ${k.id} has no client` });
     camps.set(k.id, k.clientId);
   }
+  // one row per campaign and day, nothing dated in the future: duplicates or future rows would be counted as real money
+  const days = new Set<string>();
+  for (const r of s.daily) { const k = r.campaignId + '|' + r.date; if (days.has(k) || r.date >= s.asOf) { ctx.addIssue({ code: 'custom', message: `duplicate or future daily row for ${r.campaignId}` }); break; } days.add(k); }
+  const terms = new Set<string>();
+  for (const t of s.searchTerms) { const k = `${t.campaignId}|${t.term}|${t.from}|${t.to}`; if (terms.has(k) || t.to > s.asOf || t.from > t.to) { ctx.addIssue({ code: 'custom', message: `duplicate or future search-term row for ${t.campaignId}` }); break; } terms.add(k); }
   for (const r of s.daily) if (camps.get(r.campaignId) !== r.clientId) { ctx.addIssue({ code: 'custom', message: `daily row for ${r.campaignId} does not match its client` }); break; }
   for (const r of s.searchTerms) if (camps.get(r.campaignId) !== r.clientId) { ctx.addIssue({ code: 'custom', message: `search term row does not match its client` }); break; }
 });

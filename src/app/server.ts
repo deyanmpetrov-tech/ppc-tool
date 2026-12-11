@@ -4,6 +4,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync } from 'node:fs';
+import { timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import type { Desk } from './service';
 
@@ -13,7 +14,11 @@ const STATIC: Record<string, [string, string]> = {
 const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store',
   'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
 
-export function startServer(desk: Desk, port: number, webDir: string) {
+/**
+ * token: when given, every request must carry it as the cookie set by opening /?k=<token> once (the link printed at start).
+ * Other programs and users on this computer do not know it, so they can neither read the desk nor decide in it.
+ */
+export function startServer(desk: Desk, port: number, webDir: string, token: string | null = null) {
   const files = new Map(Object.entries(STATIC).map(([path, [f, type]]) => [path, { body: readFileSync(join(webDir, f), 'utf8'), type }])); // read once at start
   const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
   const send = (res: ServerResponse, code: number, body: string, type = 'application/json; charset=utf-8') => { res.writeHead(code, { ...HEADERS, 'content-type': type }); res.end(body); };
@@ -21,6 +26,14 @@ export function startServer(desk: Desk, port: number, webDir: string) {
     const host = req.headers.host ?? '';
     // only this machine, only this exact address (blocks other websites and look-alike hosts)
     if (!hosts.has(host)) return send(res, 403, '{"error":"forbidden"}');
+    if (token !== null) {
+      const url = new URL(req.url ?? '/', 'http://x'), given = url.searchParams.get('k') ?? '';
+      if (req.method === 'GET' && url.pathname === '/' && given.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token))) {
+        res.writeHead(303, { ...HEADERS, 'set-cookie': `desk=${token}; HttpOnly; SameSite=Strict; Path=/`, location: '/' }); return void res.end();
+      }
+      const cookie = (req.headers.cookie ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith('desk='))?.slice(5) ?? '';
+      if (cookie.length !== token.length || !timingSafeEqual(Buffer.from(cookie), Buffer.from(token))) return send(res, 403, 'Open the desk with the link that was printed when it started.', 'text/plain; charset=utf-8');
+    }
     const path = (req.url ?? '/').split('?')[0]!;
     const file = req.method === 'GET' ? files.get(path) : undefined;
     if (file) return send(res, 200, file.body, file.type);
