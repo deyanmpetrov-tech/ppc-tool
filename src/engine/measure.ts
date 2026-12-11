@@ -14,7 +14,7 @@ import { reduce, type LogEvent, type Outcome } from './desk';
 const M = 30.4;
 function hash(s: string): number { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 
-export function measureDue(snap: Snapshot, goals: Goal[], log: LogEvent[], params: Params, masks: Masks = {}): LogEvent[] {
+export function measureDue(snap: Snapshot, goals: Goal[], log: readonly LogEvent[], params: Params, masks: Masks = {}): LogEvent[] {
   const ctx = buildContext(snap, goals, params, masks), out: LogEvent[] = [];
   for (const it of reduce(log).values()) {
     if (it.status !== 'change_seen' || !it.changeDate) continue;

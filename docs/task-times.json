@@ -1,0 +1,115 @@
+{
+ "klm": "K 0.2 s, P 1.1 s, M 1.35 s; reading at 200 words per minute",
+ "results": [
+  {
+   "task": "T1 first correct action",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 1,
+   "clicks": 1,
+   "keys": 0,
+   "wordsRead": 58,
+   "klmSeconds": 20
+  },
+  {
+   "task": "T1 first correct action",
+   "mode": "keyboard",
+   "ok": true,
+   "steps": 1,
+   "clicks": 0,
+   "keys": 1,
+   "wordsRead": 58,
+   "klmSeconds": 19
+  },
+  {
+   "task": "T2 finish the morning",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 10,
+   "clicks": 10,
+   "keys": 0,
+   "wordsRead": 389,
+   "klmSeconds": 143
+  },
+  {
+   "task": "T2 finish the morning",
+   "mode": "keyboard",
+   "ok": true,
+   "steps": 10,
+   "clicks": 0,
+   "keys": 10,
+   "wordsRead": 389,
+   "klmSeconds": 132
+  },
+  {
+   "task": "Q1 is client X on course",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 1,
+   "clicks": 1,
+   "keys": 0,
+   "wordsRead": 26,
+   "klmSeconds": 10
+  },
+  {
+   "task": "Q2 why nothing for client X",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 2,
+   "clicks": 2,
+   "keys": 0,
+   "wordsRead": 80,
+   "klmSeconds": 29
+  },
+  {
+   "task": "Q3 did the last change work",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 1,
+   "clicks": 1,
+   "keys": 0,
+   "wordsRead": 14,
+   "klmSeconds": 7
+  },
+  {
+   "task": "state survives reload and restart of the page; back button works",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 4,
+   "clicks": 4,
+   "keys": 0,
+   "wordsRead": 0,
+   "klmSeconds": 11
+  },
+  {
+   "task": "shortcuts work on a Cyrillic keyboard layout",
+   "mode": "keyboard",
+   "ok": true,
+   "steps": 1,
+   "clicks": 0,
+   "keys": 1,
+   "wordsRead": 0,
+   "klmSeconds": 2
+  },
+  {
+   "task": "bad links and stored state cannot blank the page",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 0,
+   "clicks": 0,
+   "keys": 0,
+   "wordsRead": 0,
+   "klmSeconds": 0
+  },
+  {
+   "task": "hostile names and search terms are displayed, never executed",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 0,
+   "clicks": 0,
+   "keys": 0,
+   "wordsRead": 0,
+   "klmSeconds": 0
+  }
+ ]
+}

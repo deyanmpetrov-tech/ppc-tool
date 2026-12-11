@@ -1,11 +1,12 @@
 /**
- * Interface. Five layouts over the same components, data and texts (prototype stage).
- * All external text goes through text nodes, never through markup strings, so names and search terms
- * are displayed, never interpreted.
+ * Interface: ranked list + detail (layout A chosen at checkpoint B).
+ * All external text goes through text nodes, never through markup strings, so names and search
+ * terms are displayed, never interpreted. The page talks only to its own local server.
  */
 import type { ViewModel } from '../app/service';
 import type { Item, Status } from '../engine/desk';
-import { cardText, evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, type Lang } from './text';
+import { evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, type Lang } from './text';
+import { cardText, type CardText } from './cards';
 
 type Child = Node | string | null | undefined | false;
 export function h(tag: string, attrs: Record<string, string | boolean | ((e: Event) => void)> = {}, ...kids: Child[]): HTMLElement {
@@ -19,259 +20,244 @@ export function h(tag: string, attrs: Record<string, string | boolean | ((e: Eve
   return el;
 }
 
-// ---------- state ----------
-interface Decision { type: 'approve' | 'refuse' | 'defer'; reason?: string; at: string }
-const LS = 'desk.v1';
-const saved = (() => { try { return JSON.parse(localStorage.getItem(LS) ?? '{}'); } catch { return {}; } })();
+// ---------- state: only display preferences live in the browser; decisions live in the local log ----------
+const LS = 'desk.prefs.v2';
+const oneOf = <T extends string>(x: unknown, allowed: readonly T[], def: T): T => (typeof x === 'string' && (allowed as readonly string[]).includes(x) ? (x as T) : def);
+const saved: Record<string, unknown> = (() => { try { const v = JSON.parse(localStorage.getItem(LS) ?? '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } })();
 const params = new URLSearchParams(location.search);
 const state = {
-  lang: (params.get('lang') ?? saved.lang ?? 'bg') as Lang,
-  theme: (params.get('theme') ?? saved.theme ?? 'auto') as 'auto' | 'light' | 'dark',
-  decisions: (params.has('fresh') ? {} : saved.decisions ?? {}) as Record<string, Decision>,
-  evidence: {} as Record<string, number>,
+  lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
+  theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
+  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '',
 };
-function persist() { try { localStorage.setItem(LS, JSON.stringify({ lang: state.lang, theme: state.theme, decisions: state.decisions })); } catch { /* private mode */ } }
-declare global { interface Window { DATA: Record<string, ViewModel>; deskLog: { t: number; action: string; id?: string }[] } }
-const vm: ViewModel = window.DATA[params.get('data') ?? 'main'] ?? window.DATA.main!;
-const layout = document.body.dataset.ui ?? 'a';
-window.deskLog = [];
+function persist() { try { localStorage.setItem(LS, JSON.stringify({ lang: state.lang, theme: state.theme })); } catch { /* private mode */ } }
+let vm: ViewModel;
+let initialId = '';
 const t = (k: string, v: Record<string, string | number> = {}) => ui(k, state.lang, v);
 const F = () => formatters(state.lang);
 const verticalOf = (clientId: string) => vm.clients.find((c) => c.clientId === clientId)?.vertical ?? 'leadgen';
-const statusOf = (it: Item): Status => { const d = state.decisions[it.id]; return it.status === 'open' && d ? (d.type === 'approve' ? 'approved' : d.type === 'refuse' ? 'refused' : 'deferred') : it.status; };
-const openItems = () => vm.today.filter((i) => statusOf(i) === 'open');
+const openItems = () => vm.today.filter((i) => i.status === 'open');
+const text = (it: Item): CardText => cardText(it, vm.names, verticalOf(it.proposal.clientId), state.lang);
 /** The selected item is stable: deciding never moves the selection; the person moves on when ready. */
-const initialId = (vm.today.find((i) => statusOf(i) === 'open') ?? vm.today[0])?.id ?? '';
 const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : initialId);
 
-function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', reason?: string) {
-  if (type === 'undo') delete state.decisions[it.id]; else state.decisions[it.id] = { type, reason, at: vm.asOf };
-  window.deskLog.push({ t: Date.now(), action: type, id: it.id });
-  persist(); render();
-  announce(type === 'undo' ? t('undo') : type === 'approve' ? t('status_approved') : type === 'refuse' ? t('status_refused') : t('status_deferred'));
+async function api(path: string, body?: unknown): Promise<ViewModel> {
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1' }, body: JSON.stringify(body) } : {});
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error ?? 'error');
+  return json as ViewModel;
+}
+async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', reason?: string) {
+  try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
+  catch (e) { state.error = e instanceof Error ? e.message : String(e); }
+  render();
+  announce(state.error || (type === 'undo' ? t('undo') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
 function announce(msg: string) { const live = document.getElementById('live'); if (live) live.textContent = msg; }
 
 // ---------- routing: every view and item has a link; reload and back keep state ----------
-function route(): { view: string; id: string } { const [, view = 'today', ...rest] = location.hash.split('/'); return { view: view || 'today', id: decodeURIComponent(rest.join('/')) }; }
+function route(): { view: string; id: string } {
+  const [, view = 'today', ...rest] = location.hash.split('/');
+  let id = ''; try { id = decodeURIComponent(rest.join('/')); } catch { id = ''; }
+  return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
+}
 function go(view: string, id = '') { location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
 window.addEventListener('hashchange', () => render());
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
-function termChip(key: string): HTMLElement {
-  const g = GLOSSARY[key]!; const id = `g-${key}-${Math.random().toString(36).slice(2, 7)}`;
+let tipSeq = 0;
+function termChip(key: string, label?: string): HTMLElement {
+  const g = GLOSSARY[key]!; const id = `tip-${++tipSeq}`;
   const tip = h('span', { class: 'tip', role: 'tooltip', id }, g.meaning[state.lang], g.good ? ' ' + g.good[state.lang] : '');
-  return h('span', { class: 'term' }, h('button', { class: 'termbtn', type: 'button', 'aria-describedby': id, onclick: (e) => { (e.currentTarget as HTMLElement).parentElement!.classList.toggle('open'); } }, g.term[state.lang]), tip);
+  return h('span', { class: 'term' }, h('button', { class: 'termbtn', type: 'button', 'aria-describedby': id, onclick: (e) => { (e.currentTarget as HTMLElement).parentElement!.classList.toggle('open'); } }, label ?? g.term[state.lang]), tip);
 }
 /** Wrap glossary words found in a sentence. */
-function rich(text: string): DocumentFragment {
+function rich(textIn: string): DocumentFragment {
   const frag = document.createDocumentFragment();
   const terms = Object.keys(GLOSSARY).map((k) => ({ k, w: GLOSSARY[k]!.term[state.lang] })).sort((a, b) => b.w.length - a.w.length);
-  let rest = text;
-  outer: while (rest.length) {
-    let best: { i: number; k: string; w: string } | null = null;
-    const low = rest.toLowerCase();
+  let rest = textIn;
+  while (rest.length) {
+    let best: { i: number; k: string; w: string } | null = null; const low = rest.toLowerCase();
     for (const { k, w } of terms) { const i = low.indexOf(w.toLowerCase()); if (i >= 0 && (!best || i < best.i)) best = { i, k, w }; }
-    if (!best) break outer;
-    frag.append(rest.slice(0, best.i)); frag.append(termChip(best.k));
+    if (!best) break;
+    frag.append(rest.slice(0, best.i)); frag.append(termChip(best.k, rest.slice(best.i, best.i + best.w.length)));
     rest = rest.slice(best.i + best.w.length);
-    // keep a plural ending attached as plain text
   }
   frag.append(rest); return frag;
 }
-const p = (text: string, cls = '') => h('p', cls ? { class: cls } : {}, rich(text));
+const p = (s: string, cls = '') => h('p', cls ? { class: cls } : {}, rich(s));
+function section(title: string, ...body: Child[]): HTMLElement { return h('section', { class: 'sec' }, h('h3', {}, title), ...body); }
 
-// ---------- components ----------
+// ---------- card ----------
 function badge(it: Item): HTMLElement {
   const broken = it.proposal.cls === 'broken';
   return h('span', { class: `badge ${broken ? 'broken' : 'opp'}` }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, broken ? '!' : '+'), t(it.proposal.cls));
 }
-function worthLine(it: Item, c: ReturnType<typeof cardText>): HTMLElement {
-  return h('p', { class: 'worth' }, h('strong', {}, c.worth), c.worthRange ? h('span', { class: 'muted' }, ' — ', c.worthRange, ' ', termChip('range')) : null);
+function worthLine(it: Item, c: CardText): HTMLElement {
+  if (!it.proposal.value) return h('p', { class: 'worth plain' }, c.worth);
+  return h('p', { class: 'worth' }, h('strong', {}, c.worth), ' ', h('span', { class: 'muted' }, '(', termChip('range', c.worthRange), ')'));
 }
 function statusBanner(it: Item): HTMLElement | null {
-  const st = statusOf(it); if (st === 'open') return null;
-  const d = state.decisions[it.id];
-  const reason = d?.reason ? ` — ${REFUSE_REASONS[d.reason]?.[state.lang] ?? ''}` : '';
-  const local = !!d;
-  return h('div', { class: `banner st-${st}`, role: 'status' }, h('strong', {}, t('status_' + st), reason),
-    st === 'approved' && local ? h('span', {}, ' ', t('approveHelp')) : null,
-    local ? h('button', { type: 'button', class: 'btn ghost', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null);
+  if (it.status === 'open') return null;
+  const canUndo = it.status === 'approved' || it.status === 'refused' || it.status === 'deferred';
+  const reason = it.reason && REFUSE_REASONS[it.reason] ? ` — ${REFUSE_REASONS[it.reason]![state.lang]}` : '';
+  const extra = it.status === 'approved' ? t('waitingChange', { d: F().date(it.decidedOn ?? '') }) : it.status === 'change_seen' ? t('measuring', { d: F().date(it.changeDate ?? ''), r: F().date(it.proposal.readOn) }) : it.status === 'deferred' ? F().date(it.until ?? '') : '';
+  return h('div', { class: `banner st-${it.status}`, role: 'status' }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null),
+    canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null);
 }
-function actions(it: Item, c: ReturnType<typeof cardText>): HTMLElement | null {
-  if (statusOf(it) !== 'open') return null;
+function actionBar(it: Item, c: CardText): HTMLElement | null {
+  if (it.status !== 'open') return null;
   const reasons = h('div', { class: 'reasons', hidden: true }, h('p', { class: 'label' }, t('refuseTitle')),
     ...c.refuseReasons.map((r, i) => h('button', { type: 'button', class: 'btn reason', 'data-reason': r, onclick: () => decide(it, 'refuse', r) }, `${i + 1}. ${REFUSE_REASONS[r]![state.lang]}`)));
-  return h('div', { class: 'actions' },
+  return h('div', { class: 'actions' }, reasons,
     h('div', { class: 'row' },
-      h('button', { type: 'button', class: 'btn primary', 'data-act': 'approve', title: t('approveHelp'), onclick: () => decide(it, 'approve') }, t('approve')),
+      h('button', { type: 'button', class: 'btn primary', 'data-act': 'approve', onclick: () => decide(it, 'approve') }, t('approve')),
       h('button', { type: 'button', class: 'btn', 'data-act': 'defer', onclick: () => decide(it, 'defer') }, t('defer')),
-      h('button', { type: 'button', class: 'btn', 'data-act': 'refuse', 'aria-expanded': 'false', onclick: (e) => { reasons.hidden = !reasons.hidden; (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!reasons.hidden)); if (!reasons.hidden) (reasons.querySelector('button') as HTMLElement).focus(); } }, t('refuse'))),
-    h('p', { class: 'muted small' }, t('approveHelp')), reasons);
+      h('button', { type: 'button', class: 'btn', 'data-act': 'refuse', 'aria-expanded': 'false', onclick: (e) => { reasons.hidden = !reasons.hidden; (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!reasons.hidden)); if (!reasons.hidden) (reasons.querySelector('button') as HTMLElement).focus(); } }, t('refuse')),
+      h('span', { class: 'muted small grow' }, t('approveHelp'))));
 }
 function evidence(it: Item): HTMLElement {
-  const level = state.evidence[it.id] ?? 0;
-  const toggle = h('button', { type: 'button', class: 'btn ghost', 'data-act': 'evidence', 'aria-expanded': String(level > 0), onclick: () => { state.evidence[it.id] = level ? 0 : 1; render(); } }, level ? t('hideEvidence') : t('evidence'));
+  const level = state.evidence.get(it.id) ?? 0;
+  const toggle = h('button', { type: 'button', class: 'btn ghost', 'data-act': 'evidence', 'aria-expanded': String(level > 0), onclick: () => { state.evidence.set(it.id, level ? 0 : 1); render(); } }, level ? t('hideEvidence') : t('evidence'));
   if (!level) return h('div', { class: 'evidence' }, toggle);
-  const rows = it.proposal.evidence.map((e) => evidenceRow(e, state.lang));
-  const deep = level > 1;
+  const rows = it.proposal.evidence.map((e) => evidenceRow(e, state.lang)), deep = level > 1;
   const table = h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), deep ? h('th', {}, t('evHow')) : null, deep ? h('th', {}, t('evFrom')) : null)),
     h('tbody', {}, ...rows.map((r) => h('tr', {}, h('td', {}, r.metric), h('td', { class: 'num' }, r.value), h('td', {}, r.period), deep ? h('td', { class: 'mono' }, r.how) : null, deep ? h('td', { class: 'mono' }, r.from) : null))));
   return h('div', { class: 'evidence' }, toggle, table,
-    h('button', { type: 'button', class: 'btn ghost', onclick: () => { state.evidence[it.id] = deep ? 1 : 2; render(); } }, deep ? '−' : '+', ' ', t('evHow')),
-    h('p', { class: 'muted small' }, t('valueAssumption')));
+    h('button', { type: 'button', class: 'btn ghost', 'aria-expanded': String(deep), onclick: () => { state.evidence.set(it.id, deep ? 1 : 2); render(); } }, deep ? '− ' : '+ ', t('evHow')),
+    it.proposal.value ? h('p', { class: 'muted small' }, t('valueAssumption')) : null);
 }
-function section(title: string, ...body: Child[]): HTMLElement { return h('section', { class: 'sec' }, h('h3', {}, title), ...body); }
-
-function fullCard(it: Item, opts: { headingLevel?: string } = {}): HTMLElement {
-  const c = cardText(it, vm.names, verticalOf(it.proposal.clientId), state.lang);
-  const st = statusOf(it);
-  const outcome = it.outcome ? outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId)) : null;
-  return h('article', { class: `card ${it.proposal.cls}`, 'data-id': it.id, 'aria-labelledby': `h-${it.id}` },
-    h('header', {}, badge(it), h('span', { class: 'where' }, c.client, c.where ? ' · ' + c.where : '')),
-    h(opts.headingLevel ?? 'h2', { id: `h-${it.id}`, class: 'headline', tabindex: '-1' }, c.headline),
-    worthLine(it, c),
-    statusBanner(it),
-    outcome ? section(t('outcomeTitle'), h('p', {}, h('strong', {}, outcome.verdict)), ...outcome.lines.map((l) => p(l))) : null,
-    st === 'approved' && !state.decisions[it.id] ? p(t('waitingChange', { d: F().date(it.decidedOn ?? '') })) : null,
-    st === 'change_seen' ? p(t('measuring', { d: F().date(it.changeDate ?? ''), r: F().date(it.proposal.readOn) })) : null,
-    section(t('whyTitle'), h('p', { class: 'strength' }, h('span', { class: 'chip', title: c.strengthHelp }, c.strength), ' ', h('span', { class: 'muted small' }, c.strengthHelp)), h('ul', {}, ...c.why.map((w) => h('li', {}, rich(w))))),
+function handover(c: CardText): HTMLElement | null {
+  if (!c.handover) return null;
+  const msg = c.handover.message;
+  const btn = h('button', { type: 'button', class: 'btn', onclick: () => { navigator.clipboard?.writeText(msg).then(() => { btn.textContent = t('copied'); announce(t('copied')); }, () => {}); } }, t('copy'));
+  return section(t('handoverTitle'), h('p', { class: 'muted small' }, t('handoverTo'), ': ', c.handover.to), h('blockquote', { class: 'msg' }, msg), btn);
+}
+function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
+  const c = text(it), o = it.outcome ? outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId)) : null;
+  const more = h('details', { class: 'more', ...(state.more.has(it.id) ? { open: true } : {}), ontoggle: (e) => { const d = e.currentTarget as HTMLDetailsElement; if (d.open) state.more.add(it.id); else state.more.delete(it.id); } },
+    h('summary', {}, t('more')),
     section(t('sayTitle'), h('blockquote', {}, c.say)),
-    section(t('doTitle'), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
-      h('h4', {}, t('afterTitle')), h('p', {}, c.after),
-      h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w)))),
-      h('h4', {}, t('undoTitle')), h('p', {}, c.undo)),
     h('div', { class: 'three' }, section(t('changesTitle'), p(c.changes)), section(t('staysTitle'), p(c.stays)), section(t('nothingTitle'), p(c.ifNothing))),
-    section(t('checkTitle'), p(c.check)),
-    actions(it, c), evidence(it));
+    section(t('undoTitle'), p(c.undo)), section(t('checkTitle'), p(c.check)));
+  return h('article', { class: `card ${it.proposal.cls}`, 'data-id': it.id, 'aria-labelledby': `h-${cssId(it.id)}` },
+    h('div', { class: 'cardbody' },
+      h('header', {}, badge(it), h('span', { class: 'where' }, c.client, c.where ? ' · ' + c.where : '')),
+      h(headingLevel, { id: `h-${cssId(it.id)}`, class: 'headline', tabindex: '-1' }, c.headline),
+      worthLine(it, c), statusBanner(it),
+      o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
+      section(t('whyTitle'), h('p', { class: 'strength' }, h('strong', {}, c.strength, '. '), h('span', { class: 'muted' }, c.strengthHelp)), h('ul', {}, ...c.why.map((w) => h('li', {}, rich(w))))),
+      c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, b)))) : null,
+      section(t('doTitle'), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
+        h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w))))),
+      handover(c), more, evidence(it)),
+    actionBar(it, c));
 }
-function miniCard(it: Item, onOpen: () => void, selected = false): HTMLElement {
-  const c = cardText(it, vm.names, verticalOf(it.proposal.clientId), state.lang), st = statusOf(it);
-  return h('button', { type: 'button', class: `mini ${it.proposal.cls}${selected ? ' sel' : ''}${st !== 'open' ? ' done' : ''}`, 'data-id': it.id, 'aria-current': selected ? 'true' : 'false', onclick: onOpen },
-    h('span', { class: 'minihead' }, badge(it), st !== 'open' ? h('span', { class: 'chip' }, t('status_' + st)) : null),
-    h('span', { class: 'minititle' }, c.headline), h('span', { class: 'muted small' }, c.worth));
-}
+const cssId = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, '_');
 
+// ---------- today ----------
 function summary(): HTMLElement {
-  const open = openItems(), broken = open.filter((i) => i.proposal.cls === 'broken').length, s = vm.sinceLast;
+  const open = openItems(), broken = open.filter((i) => i.proposal.cls === 'broken').length, done = vm.today.length - open.length;
+  const waiting = vm.followed.filter((i) => i.status === 'approved').length, measuring = vm.followed.filter((i) => i.status === 'change_seen').length;
   const failed = vm.sources.filter((x) => !x.ok);
+  const head = open.length === 0 ? (vm.today.length ? t('allDone') : t('quiet', { n: vm.clients.length })) : open.length === 1 ? t('needsYou1') : t('needsYou', { n: open.length });
   return h('div', { class: 'summary' },
-    h('h1', { tabindex: '-1', id: 'top' }, open.length === 0 ? (vm.today.length ? t('allDone') : t('quiet', { n: vm.clients.length })) : open.length === 1 ? t('needsYou1') : t('needsYou', { n: open.length })),
+    h('h1', { tabindex: '-1', id: 'top' }, head),
     broken ? h('p', { class: 'lead' }, t('ofWhichBroken', { n: broken })) : null,
-    h('p', { class: 'muted' }, F().date(vm.asOf), ' · ', t('sinceLast', { a: s.newToday, b: s.changesSeen, c: s.resultsIn })),
-    vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit })) : null,
+    h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), vm.today.length ? ' ' + t('progress', { done, all: vm.today.length }) + '.' : ''),
+    waiting + measuring ? h('p', { class: 'muted' }, h('a', { href: '#/followed' }, t('inMotion', { a: waiting, b: measuring }))) : null,
+    vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
+    state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
+    state.error ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null,
     ...failed.map((x) => h('p', { class: 'banner st-refused', role: 'alert' }, t('sourceFail', { c: vm.names[x.clientId] ?? x.clientId, s: x.source }))));
 }
+function listItem(it: Item, n: number, selected: boolean): HTMLElement {
+  const c = text(it);
+  return h('a', { href: `#/today/${encodeURIComponent(it.id)}`, class: `mini ${it.proposal.cls}${selected ? ' sel' : ''}`, 'data-id': it.id, 'aria-current': selected ? 'true' : 'false' },
+    h('span', { class: 'ord', 'aria-hidden': 'true' }, String(n)),
+    h('span', { class: 'minibody' }, h('span', { class: 'minihead' }, badge(it), it.status !== 'open' ? h('span', { class: 'state' }, '✓ ', t('status_' + it.status)) : null),
+      h('span', { class: 'minititle' }, c.title), h('span', { class: 'muted small' }, c.client, it.proposal.value ? ` · ${F().money(it.proposal.value.mid)}` : '')));
+}
+function today(sel: string): HTMLElement {
+  const cur = vm.today.find((i) => i.id === currentId(sel));
+  return h('div', {}, summary(), vm.today.length ? h('div', { class: 'split' },
+    h('nav', { class: 'list', 'aria-label': t('navToday') }, ...vm.today.map((i, k) => listItem(i, k + 1, i === cur))),
+    h('div', { class: 'pane' }, cur ? fullCard(cur) : null)) : null);
+}
 
-function clientsTable(onOpen: (id: string) => void, expanded = ''): HTMLElement {
-  const Fm = F();
-  const rows = vm.clients.map((c) => {
+// ---------- clients ----------
+function clientsTable(): HTMLElement {
+  const Fm = F(), rank = { off: 0, at_risk: 1, unknown: 2, on: 3 } as Record<string, number>;
+  const sorted = [...vm.clients].sort((a, b) => b.open - a.open || rank[a.course]! - rank[b.course]! || a.name.localeCompare(b.name));
+  const rows = sorted.map((c) => {
     const W = resultWords(c.vertical, state.lang);
-    const goal = c.goalKind === 'cpa' ? t('goalCpa', { x: state.lang === 'bg' ? W.each : W.each, t: Fm.moneyExact(c.goalTarget) }) : t('goalRoas', { t: Fm.moneyExact(c.goalTarget) });
-    const now = c.actual === null ? '—' : c.goalKind === 'cpa' ? t('nowCpa', { a: Fm.moneyExact(c.actual), x: W.one, l: Fm.moneyExact(c.actualLow ?? 0), h: c.actualHigh === null ? '∞' : Fm.moneyExact(c.actualHigh) }) : t('nowRoas', { a: Fm.moneyExact(c.actual), l: Fm.moneyExact(c.actualLow ?? 0), h: Fm.moneyExact(c.actualHigh ?? 0) });
-    const open = vm.today.filter((i) => i.proposal.clientId === c.clientId && statusOf(i) === 'open').length;
-    const over = c.monthPlan > 0 && c.monthProjected > c.monthPlan * 1.15;
-    const tr = h('tr', { class: expanded === c.clientId ? 'sel' : '', 'data-client': c.clientId },
-      h('th', { scope: 'row' }, h('button', { type: 'button', class: 'link', 'aria-expanded': String(expanded === c.clientId), onclick: () => onOpen(c.clientId) }, c.name)),
+    const goal = c.goalKind === 'cpa' ? `≤ ${Fm.moneyExact(c.goalTarget)} / ${W.one}` : `≥ ${Fm.moneyExact(c.goalTarget)} / 1 €`;
+    const now = c.actual === null ? '—' : `${Fm.moneyExact(c.actual)} (${Fm.moneyExact(c.actualLow ?? 0)} – ${c.actualHigh === null ? '∞' : Fm.moneyExact(c.actualHigh)})`;
+    const overPct = c.monthPlan > 0 ? Math.round((c.monthProjected / c.monthPlan - 1) * 100) : 0, over = overPct >= 15;
+    return h('tr', { 'data-client': c.clientId },
+      h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name)),
       h('td', {}, goal, c.goalStatus === 'provisional' ? h('span', { class: 'chip warn' }, t('provisional')) : null),
       h('td', {}, now),
       h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '~' : '?'), t('course_' + c.course))),
-      h('td', { class: over ? 'mark' : '' }, t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) })),
-      h('td', { class: `num ${open ? 'mark' : ''}` }, String(open)), h('td', { class: 'num' }, String(c.inProgress)));
-    return tr;
+      h('td', { class: over ? 'mark' : '' }, t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
+      h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
-  return h('table', { class: 'data clients' }, h('caption', {}, t('navClients'), ' (', String(vm.clients.length), ')'),
-    h('thead', {}, h('tr', {}, ...['colClient', 'colGoal', 'colNow', 'colCourse', 'colMonth', 'colOpen', 'colProgress'].map((k) => h('th', { scope: 'col' }, k === 'colNow' ? rich(t(k)) : t(k))))),
-    h('tbody', {}, ...rows));
+  return h('div', {}, h('table', { class: 'data clients' },
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' ', termChip('range')), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
+    h('tbody', {}, ...rows)),
+    h('p', { class: 'muted small' }, t('legendMark'), ' ', t('course_on'), ': ', t('course_on_help'), ' ', t('course_at_risk'), ': ', t('course_at_risk_help'), ' ', t('course_off'), ': ', t('course_off_help'), ' ', t('course_unknown'), ': ', t('course_unknown_help')));
 }
-function clientDetail(clientId: string, inline = false): HTMLElement {
+function clientDetail(clientId: string): HTMLElement {
   const c = vm.clients.find((x) => x.clientId === clientId); if (!c) return h('p', {}, '—');
-  const items = vm.today.filter((i) => i.proposal.clientId === clientId);
-  const followed = vm.followed.filter((i) => i.proposal.clientId === clientId);
-  const refs = vm.refusals.filter((r) => r.clientId === clientId);
-  return h('div', { class: 'clientdetail' },
-    inline ? null : h('h1', { tabindex: '-1' }, c.name),
+  const items = vm.today.filter((i) => i.proposal.clientId === clientId), followed = vm.followed.filter((i) => i.proposal.clientId === clientId), refs = vm.refusals.filter((r) => r.clientId === clientId);
+  return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
     h('p', { class: 'muted' }, t(`course_${c.course}`), ' — ', t(`course_${c.course}_help`)),
     ...items.map((i) => fullCard(i)),
     section(t('whyNothing'), refs.length ? h('ul', {}, ...refs.map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
     followed.length ? section(t('navFollowed'), followedTable(followed)) : null);
 }
+
+// ---------- followed actions ----------
 function followedTable(items: Item[]): HTMLElement {
-  return h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('colClient')), h('th', {}, t('colItem')), h('th', {}, t('colStatus')), h('th', {}, t('colResult')))),
-    h('tbody', {}, ...items.map((i) => {
-      const o = i.outcome ? outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId)) : null;
-      return h('tr', { 'data-id': i.id }, h('td', {}, vm.names[i.proposal.clientId] ?? ''), h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, kindName(i.proposal.kind, state.lang)), i.proposal.campaignId ? ` — ${vm.names[i.proposal.campaignId]}` : '', i.proposal.term ? ` — "${i.proposal.term}"` : ''),
-        h('td', {}, t('status_' + i.status)), h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—', o && i.outcome!.kind === 'effect' ? ` · ${o.lines[2]}` : ''));
+  const order = { approved: 0, change_seen: 1, measured: 2 } as Record<string, number>;
+  const sorted = [...items].sort((a, b) => order[a.status]! - order[b.status]! || (b.decidedOn ?? '').localeCompare(a.decidedOn ?? ''));
+  return h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('colClient')), h('th', {}, t('colItem')), h('th', {}, t('colDecided')), h('th', {}, t('colStatus')), h('th', {}, t('colResult')))),
+    h('tbody', {}, ...sorted.map((i) => {
+      const o = i.outcome ? outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId)) : null, c = text(i);
+      return h('tr', { 'data-id': i.id }, h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)), h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
+        h('td', {}, F().dateShort(i.decidedOn ?? '')), h('td', {}, t('status_' + i.status), i.status === 'change_seen' ? ` · ${t('colDue')} ${F().dateShort(i.proposal.readOn)}` : ''),
+        h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—', o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', o.lines[2] ?? '') : null));
     })));
 }
 function followedView(): HTMLElement {
+  const cell = (n: number) => h('td', { class: 'num' }, n ? String(n) : '–');
   return h('div', {}, h('h1', { tabindex: '-1' }, t('navFollowed')), followedTable(vm.followed),
     h('h2', {}, t('trackTitle')),
-    h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('colItem')), ...['trProposed', 'trApproved', 'trRefused', 'trRestored', 'trConfirmed', 'trInconclusive', 'trContradicted'].map((k) => h('th', { class: 'num' }, t(k))))),
-      h('tbody', {}, ...vm.trackRecord.map((r) => h('tr', {}, h('th', { scope: 'row' }, kindName(r.kind, state.lang)), ...[r.proposed, r.approved, r.refused, r.restored, r.confirmed, r.inconclusive, r.contradicted].map((n) => h('td', { class: 'num' }, String(n))))))));
+    h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('colItem')), ...['trProposed', 'status_open', 'trApproved', 'trRefused', 'trRestored', 'trConfirmed', 'trInconclusive', 'trContradicted'].map((k) => h('th', { class: 'num' }, t(k))))),
+      h('tbody', {}, ...vm.trackRecord.map((r) => h('tr', {}, h('th', { scope: 'row' }, kindName(r.kind, state.lang)), ...[r.proposed, r.waiting, r.approved, r.refused, r.restored, r.confirmed, r.inconclusive, r.contradicted].map(cell))))));
 }
 function itemView(id: string): HTMLElement {
   const it = [...vm.today, ...vm.followed, ...vm.decided].find((i) => i.id === id);
-  return h('div', {}, h('p', {}, h('a', { href: '#/today' }, '← ', t('back'))), it ? fullCard(it, { headingLevel: 'h1' }) : h('p', {}, '—'));
-}
-
-// ---------- five home layouts ----------
-function homeA(sel: string): HTMLElement { // list + detail pane
-  const cur = vm.today.find((i) => i.id === currentId(sel));
-  return h('div', {}, summary(), vm.today.length ? h('div', { class: 'split' },
-    h('nav', { class: 'list', 'aria-label': t('navToday') }, ...vm.today.map((i) => miniCard(i, () => go('today', i.id), i === cur))),
-    h('div', { class: 'pane' }, cur ? fullCard(cur) : null)) : null);
-}
-function homeB(sel: string): HTMLElement { // one decision at a time
-  const cur = vm.today.find((x) => x.id === currentId(sel));
-  const i = cur ? vm.today.indexOf(cur) : 0;
-  if (!cur) return summary();
-  return h('div', { class: 'focus' }, summary(),
-    h('div', { class: 'stepper' }, h('button', { type: 'button', class: 'btn', disabled: i === 0, 'data-act': 'prev', onclick: () => go('today', vm.today[i - 1]!.id) }, '← ', t('prev')),
-      h('span', { class: 'dots', role: 'img', 'aria-label': `${i + 1} ${t('of')} ${vm.today.length}` }, ...vm.today.map((x, k) => h('span', { class: `dot ${k === i ? 'cur' : ''} ${statusOf(x) !== 'open' ? 'done' : ''}` }))),
-      h('span', {}, `${i + 1} ${t('of')} ${vm.today.length}`),
-      h('button', { type: 'button', class: 'btn', disabled: i === vm.today.length - 1, 'data-act': 'next', onclick: () => go('today', vm.today[i + 1]!.id) }, t('next'), ' →')),
-    fullCard(cur));
-}
-function homeC(sel: string): HTMLElement { // clients matrix first, expand in place
-  const table = clientsTable((id) => go('today', sel === id ? '' : id), sel);
-  if (sel) { const row = table.querySelector(`tr[data-client="${CSS.escape(sel)}"]`); row?.after(h('tr', { class: 'expand' }, h('td', { colspan: '7' }, clientDetail(sel, true)))); }
-  // clients needing a decision first
-  const body = table.querySelector('tbody')!; const rows = [...body.querySelectorAll('tr[data-client]')] as HTMLElement[];
-  rows.sort((a, b) => Number(b.children[5]!.textContent) - Number(a.children[5]!.textContent)).forEach((r) => { const ex = r.nextElementSibling?.classList.contains('expand') ? r.nextElementSibling : null; body.append(r); if (ex) body.append(ex); });
-  return h('div', {}, summary(), table);
-}
-function homeD(sel: string): HTMLElement { // lifecycle board
-  const col = (title: string, items: Item[]) => h('section', { class: 'col' }, h('h2', {}, title, ' (', String(items.length), ')'), ...items.slice(0, 8).map((i) => miniCard(i, () => go('today', i.id), i.id === sel)));
-  const cur = [...vm.today, ...vm.followed].find((i) => i.id === sel);
-  return h('div', {}, summary(), h('div', { class: 'board' },
-    col(t('status_open'), vm.today.filter((i) => statusOf(i) === 'open')),
-    col(t('status_approved'), [...vm.today.filter((i) => statusOf(i) === 'approved'), ...vm.followed.filter((i) => i.status === 'approved')]),
-    col(t('status_change_seen'), vm.followed.filter((i) => i.status === 'change_seen')),
-    col(t('status_measured'), vm.followed.filter((i) => i.status === 'measured'))),
-    cur ? h('div', { class: 'drawer', role: 'dialog', 'aria-modal': 'false', 'aria-label': t('open') }, h('button', { type: 'button', class: 'btn ghost', 'data-act': 'close', onclick: () => go('today') }, '✕ ', t('close')), fullCard(cur)) : null);
-}
-function homeE(): HTMLElement { // one morning page, everything in reading order
-  return h('div', { class: 'page' }, summary(),
-    vm.today.length ? h('nav', { class: 'toc', 'aria-label': t('navToday') }, h('ol', {}, ...vm.today.map((i) => h('li', {}, h('a', { href: `#/today/${encodeURIComponent(i.id)}` }, cardText(i, vm.names, verticalOf(i.proposal.clientId), state.lang).headline), statusOf(i) !== 'open' ? h('span', { class: 'chip' }, t('status_' + statusOf(i))) : null)))) : null,
-    ...vm.today.map((i) => fullCard(i)),
-    h('h2', {}, t('navClients')), clientsTable((id) => go('clients', id)), h('h2', {}, t('navFollowed')), followedTable(vm.followed.slice(0, 10)));
+  return h('div', { class: 'single' }, h('p', {}, h('a', { href: '#/followed' }, '← ', t('navFollowed'))), it ? fullCard(it, 'h1') : h('p', {}, '—'));
 }
 
 // ---------- shell ----------
+const KEYS: [string, string][] = [['↑ ↓', 'prev'], ['A', 'approve'], ['L', 'defer'], ['N', 'refuse'], ['U', 'undo'], ['E', 'evidence'], ['1 2 3', 'navToday']];
 function shell(content: HTMLElement): HTMLElement {
   const r = route();
-  const tab = (view: string, key: string, count?: number) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (view === 'today' && r.view === 'item') ? 'page' : 'false' }, t(key), count !== undefined ? ` (${count})` : '');
+  const tab = (view: string, label: string) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (view === 'followed' && r.view === 'item') ? 'page' : 'false' }, label);
+  const n = openItems().length;
   return h('div', { class: 'app' },
     h('a', { href: '#top', class: 'skip' }, t('navToday')),
     h('header', { class: 'bar' }, h('strong', { class: 'brand' }, t('appName')),
-      h('nav', { 'aria-label': t('appName') }, tab('today', 'navToday', openItems().length), layout === 'e' ? null : tab('clients', 'navClients', vm.clients.length), layout === 'e' ? null : tab('followed', 'navFollowed', vm.followed.length)),
+      h('nav', { 'aria-label': t('appName') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
       h('span', { class: 'spacer' }),
+      vm.practice ? h('span', { class: 'chip warn', title: t('syntheticBanner') }, t('practice')) : null,
+      h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': t('shortcuts'), onclick: () => { state.keysOpen = !state.keysOpen; render(); } }, '?'),
       h('button', { type: 'button', class: 'btn ghost', id: 'langbtn', lang: state.lang === 'bg' ? 'en' : 'bg', onclick: () => { state.lang = state.lang === 'bg' ? 'en' : 'bg'; persist(); render(); } }, t('lang')),
-      h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', onclick: () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; persist(); render(); } }, t('theme'))),
-    vm.generatedBy.startsWith('simulator') ? h('p', { class: 'synthetic' }, t('syntheticBanner')) : null,
+      h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', onclick: () => { const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); state.theme = dark ? 'light' : 'dark'; persist(); render(); } }, t('theme'))),
+    state.keysOpen ? h('div', { class: 'keys', role: 'note' }, h('strong', {}, t('shortcuts')), h('ul', {}, ...KEYS.map(([k, a]) => h('li', {}, h('kbd', {}, k), ' ', a === 'prev' ? `${t('prev')} / ${t('next')}` : a === 'evidence' ? t('evidence') : a === 'navToday' ? `${t('navToday')} · ${t('navClients')} · ${t('navFollowed')}` : t(a))))) : null,
     h('main', { id: 'main' }, content),
-    h('footer', { class: 'muted small' }, t('keys')),
     h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }));
 }
 
@@ -279,41 +265,39 @@ function render() {
   const r = route();
   document.documentElement.lang = state.lang;
   if (state.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = state.theme;
-  document.title = `${t('appName')} — ${t(r.view === 'clients' ? 'navClients' : r.view === 'followed' ? 'navFollowed' : 'navToday')}`;
-  let content: HTMLElement;
-  if (r.view === 'clients') content = r.id ? h('div', {}, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), clientDetail(r.id)) : h('div', {}, h('h1', { tabindex: '-1' }, t('navClients')), clientsTable((id) => go('clients', id)));
-  else if (r.view === 'followed') content = followedView();
-  else if (r.view === 'item') content = itemView(r.id);
-  else content = layout === 'b' ? homeB(r.id) : layout === 'c' ? homeC(r.id) : layout === 'd' ? homeD(r.id) : layout === 'e' ? homeE() : homeA(r.id);
-  const y = window.scrollY, focusId = (document.activeElement as HTMLElement | null)?.dataset?.act, focusItem = (document.activeElement as HTMLElement | null)?.closest?.('[data-id]')?.getAttribute('data-id');
+  document.title = `${t('appName')} — ${t(r.view === 'clients' ? 'navClients' : r.view === 'followed' || r.view === 'item' ? 'navFollowed' : 'navToday')}`;
+  const content = r.view === 'clients' ? (r.id ? clientDetail(r.id) : h('div', {}, h('h1', { tabindex: '-1' }, t('navClients')), clientsTable()))
+    : r.view === 'followed' ? followedView() : r.view === 'item' ? itemView(r.id) : today(r.id);
+  const active = document.activeElement as HTMLElement | null, act = active?.dataset?.act, inItem = active?.closest?.('[data-id]')?.getAttribute('data-id'), activeId = active?.id;
+  const pane = document.querySelector('.cardbody'), paneY = pane?.scrollTop ?? 0, paneFor = pane?.parentElement?.getAttribute('data-id'), y = window.scrollY;
   document.getElementById('root')!.replaceChildren(shell(content));
   window.scrollTo(0, y);
-  if (layout === 'e' && r.view === 'today' && r.id && r.id !== lastAnchor) { lastAnchor = r.id; document.querySelector(`article[data-id="${CSS.escape(r.id)}"]`)?.scrollIntoView(); }
-  if (focusId && focusItem) (document.querySelector(`[data-id="${CSS.escape(focusItem)}"] [data-act="${focusId}"]`) as HTMLElement | null)?.focus();
+  const pane2 = document.querySelector('.cardbody'); if (pane2 && pane2.parentElement?.getAttribute('data-id') === paneFor) pane2.scrollTop = paneY;
+  if (act && inItem) (document.querySelector(`[data-id="${CSS.escape(inItem)}"] [data-act="${CSS.escape(act)}"]`) as HTMLElement | null)?.focus();
+  else if (activeId) document.getElementById(activeId)?.focus();
 }
-let lastAnchor = '';
 
-// ---------- keyboard: every action reachable without a mouse ----------
+// ---------- keyboard: every action reachable without a mouse; physical keys, so a Cyrillic layout works too ----------
 document.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
-  if (e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
-  if (e.key === 'Escape') { document.querySelectorAll('.term.open').forEach((x) => x.classList.remove('open')); if (layout === 'd' && route().id) go('today'); return; }
-  const r = route(); if (r.view !== 'today' && r.view !== 'item') { if (e.key === '1') go('today'); if (e.key === '2') go('clients'); if (e.key === '3') go('followed'); return; }
-  const list = vm.today, curId = layout === 'c' || layout === 'd' ? r.id : currentId(r.id);
-  const cur = list.find((i) => i.id === curId) ?? (layout === 'c' ? list.find((i) => i.proposal.clientId === r.id && statusOf(i) === 'open') : undefined);
-  const idx = cur ? list.indexOf(cur) : -1;
+  if (!vm || e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.code === 'Escape') { document.querySelectorAll('.term.open').forEach((x) => x.classList.remove('open')); if (state.keysOpen) { state.keysOpen = false; render(); } return; }
+  if (e.code === 'Digit1' && !document.querySelector('.reasons:not([hidden])')) return go('today');
   const reasonsOpen = document.querySelector('.reasons:not([hidden])');
-  if (reasonsOpen && /^[1-9]$/.test(e.key)) { (reasonsOpen.querySelectorAll('button')[Number(e.key) - 1] as HTMLElement | undefined)?.click(); return; }
-  switch (e.key) {
-    case 'ArrowDown': case 'j': if (layout !== 'c' && idx < list.length - 1) { go('today', list[idx + 1]!.id); e.preventDefault(); } break;
-    case 'ArrowUp': case 'k': if (layout !== 'c' && idx > 0) { go('today', list[idx - 1]!.id); e.preventDefault(); } break;
-    case 'a': if (cur && statusOf(cur) === 'open') decide(cur, 'approve'); break;
-    case 'l': if (cur && statusOf(cur) === 'open') decide(cur, 'defer'); break;
-    case 'n': if (cur && statusOf(cur) === 'open') (document.querySelector(`[data-id="${CSS.escape(cur.id)}"] [data-act="refuse"]`) as HTMLElement | null)?.click(); break;
-    case 'u': if (cur && state.decisions[cur.id]) decide(cur, 'undo'); break;
-    case 'e': if (cur) { state.evidence[cur.id] = state.evidence[cur.id] ? 0 : 1; render(); } break;
-    case '1': go('today'); break; case '2': go('clients'); break; case '3': go('followed'); break;
+  if (reasonsOpen && /^Digit[1-9]$/.test(e.code)) { (reasonsOpen.querySelectorAll('button')[Number(e.code.slice(5)) - 1] as HTMLElement | undefined)?.click(); return; }
+  if (e.code === 'Digit2') return go('clients'); if (e.code === 'Digit3') return go('followed');
+  const r = route(); if (r.view !== 'today') return;
+  const list = vm.today, cur = list.find((i) => i.id === currentId(r.id)), idx = cur ? list.indexOf(cur) : -1;
+  switch (e.code) {
+    case 'ArrowDown': case 'KeyJ': if (idx < list.length - 1) { go('today', list[idx + 1]!.id); e.preventDefault(); } break;
+    case 'ArrowUp': case 'KeyK': if (idx > 0) { go('today', list[idx - 1]!.id); e.preventDefault(); } break;
+    case 'KeyA': if (cur?.status === 'open') void decide(cur, 'approve'); break;
+    case 'KeyL': if (cur?.status === 'open') void decide(cur, 'defer'); break;
+    case 'KeyN': if (cur?.status === 'open') (document.querySelector(`[data-id="${CSS.escape(cur.id)}"] [data-act="refuse"]`) as HTMLElement | null)?.click(); break;
+    case 'KeyU': if (cur && ['approved', 'refused', 'deferred'].includes(cur.status as Status)) void decide(cur, 'undo'); break;
+    case 'KeyE': if (cur) { state.evidence.set(cur.id, state.evidence.get(cur.id) ? 0 : 1); render(); } break;
   }
 });
 
-render();
+api('/api/vm').then((v) => { vm = v; initialId = (vm.today.find((i) => i.status === 'open') ?? vm.today[0])?.id ?? ''; render(); },
+  (e) => { document.getElementById('root')!.replaceChildren(h('p', { class: 'banner st-refused', role: 'alert' }, String(e))); });

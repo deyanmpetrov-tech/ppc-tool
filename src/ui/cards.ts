@@ -1,0 +1,234 @@
+/**
+ * The words of each decision card, English and Bulgarian. Pure: (item, names, language) -> text.
+ * Every number comes from `facts`/`value` computed by the engine. External names are passed
+ * through `q()` which only wraps them in quotes — the renderer shows them as plain text.
+ */
+import type { Item } from '../engine/desk';
+import { formatters, resultWords, ui, type Lang } from './text';
+
+export interface CardText {
+  cls: string; client: string; where: string;
+  /** short line for lists (no client name) */ title: string;
+  headline: string; worth: string; worthRange: string;
+  why: string[]; strength: string; strengthHelp: string; say: string;
+  /** things to check before touching anything */ before: string[];
+  steps: string[]; after: string; wrong: string[]; undo: string;
+  /** when the fix is not yours to make: who to tell and a message you can forward */ handover: { to: string; message: string } | null;
+  changes: string; stays: string; ifNothing: string; check: string; effort: string;
+  refuseReasons: string[];
+}
+
+export function cardText(item: Item, names: Record<string, string>, vertical: string, lang: Lang): CardText {
+  const p = item.proposal, f = p.facts, F = formatters(lang), en = lang === 'en';
+  // names are data: shown in quotes, cut if very long, never able to pose as part of an instruction
+  const clip = (x: string) => (x.length > 60 ? x.slice(0, 59) + '…' : x);
+  const client = clip(names[p.clientId] ?? p.clientId), camp = p.campaignId ? clip(names[p.campaignId] ?? p.campaignId) : '';
+  const W = resultWords(vertical, lang), one = W.one, many = W.many;
+  const n = (k: string) => Number(f[k] ?? 0), s = (k: string) => String(f[k] ?? '');
+  const q = (x: string) => (en ? `"${x}"` : `„${x}“`);
+  const days = (k: number) => (en ? `${k} ${k === 1 ? 'day' : 'days'}` : `${k} ${k === 1 ? 'ден' : 'дни'}`);
+  const results = (k: number) => `${F.int(k)} ${Math.round(k) === 1 ? one : many}`;
+  const open1 = en ? `Open Google Ads and choose the account ${q(client)} (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.`
+    : `Отвори Google Ads и избери акаунта ${q(client)} (името на акаунта е горе вляво). Провери името два пъти: няколко клиента имат кампании с подобни имена.`;
+  const budgetSteps = (to: number) => en ? [
+    open1, 'In the left menu click "Campaigns", then "Campaigns" again to see the list.', `Find the row ${q(camp)}.`,
+    'In the "Budget" column move the mouse over the amount and click the small pencil.',
+    `Type ${F.money(to)}. This is the amount PER DAY, not per month. Click "Save".`,
+  ] : [
+    open1, 'В лявото меню кликни „Campaigns“, после пак „Campaigns“, за да видиш списъка.', `Намери реда ${q(camp)}.`,
+    'В колоната „Budget“ посочи сумата с мишката и кликни малкия молив.',
+    `Напиши ${F.money(to)}. Това е сумата НА ДЕН, не на месец. Кликни „Save“.`,
+  ];
+  const budgetWrong = en ? ['If the "Budget" column shows a name with a small "shared" label instead of an amount, several campaigns draw from one budget. Do not change it. Choose "Ask me again in a week" and tell the team lead.', 'On a single day Google may spend up to twice the daily budget. That is normal and evens out over the month.']
+    : ['Ако в колоната „Budget“ вместо сума има име с малък етикет „shared“, няколко кампании теглят от един бюджет. Не го променяй. Избери „Попитай ме пак след седмица“ и кажи на ръководителя на екипа.', 'В отделен ден Google може да похарчи до двойно над дневния бюджет. Това е нормално и се изравнява в рамките на месеца.'];
+  const budgetUndo = (back: number) => en ? `Repeat the same steps and type the amount it has today, ${F.money(back)} per day.` : `Повтори същите стъпки и напиши сумата, която е днес: ${F.money(back)} на ден.`;
+  const prePost = (d: string) => en ? `On ${F.date(d)} the desk compares the two weeks after your change with the weeks before it, and uses this client's other campaigns to tell a real effect from a busy or quiet season. It waits until then because late conversions need time to arrive. You do not need to do anything.`
+    : `На ${F.date(d)} бюрото сравнява двете седмици след твоята промяна със седмиците преди нея и използва другите кампании на клиента, за да различи истински ефект от силен или слаб сезон. Чака дотогава, защото закъснелите конверсии имат нужда от време, за да пристигнат. Не е нужно да правиш нищо.`;
+
+  const base = {
+    cls: ui(p.cls, lang), client, where: camp,
+    worth: p.value ? ui('worth', lang, { mid: F.money(p.value.mid) }) : '',
+    worthRange: p.value ? ui('worthRange', lang, { low: F.money(p.value.low), high: F.money(p.value.high) }) : '',
+    strength: ui(p.strength === 'fact' ? 'stFact' : p.strength === 'strong' ? 'stStrong' : 'stModerate', lang),
+    strengthHelp: ui(p.strength === 'fact' ? 'stFactHelp' : p.strength === 'strong' ? 'stStrongHelp' : 'stModerateHelp', lang),
+    effort: ui('effort', lang, { n: p.effortMin }), before: [] as string[], handover: null as CardText['handover'],
+  };
+  const reasons = (...keys: string[]) => [...keys, 'client_asked_not_to', 'already_done', 'evidence_not_convincing', 'wrong_timing'];
+
+  switch (p.kind) {
+    case 'tracking_stopped': {
+      const known = n('statusKnown') === 1, site = n('siteEvents'), name = s('actionName'), long = n('longOutage') === 1;
+      const why = en ? [
+        known ? `In Google Ads the setting that counts results, ${q(name)}, is switched off or removed. This is read directly from the account.` : `In these ${days(n('zeroDays'))} the ads were clicked ${F.int(n('clicks'))} times. That many clicks normally bring at least ${results(Math.max(1, n('expected')))}, even in a slow week. Getting none by chance is very unlikely.`,
+        site > 0 ? `The website's own counter (Google Analytics, all visitors) still recorded ${results(site)} in the same days. So visitors are still converting — it is the counting in Google Ads that broke.` : 'The website\'s own counter (Google Analytics) recorded none either. The form or checkout itself may be broken — test it first.',
+      ] : [
+        known ? `В Google Ads настройката, която брои резултатите, ${q(name)}, е изключена или премахната. Това е прочетено директно от акаунта.` : `През тези ${days(n('zeroDays'))} рекламите са кликнати ${F.int(n('clicks'))} пъти. Толкова кликове обикновено носят поне ${results(Math.max(1, n('expected')))} дори в слаба седмица. Да няма нито едно по случайност е много малко вероятно.`,
+        site > 0 ? `Собственият брояч на сайта (Google Analytics, всички посетители) е записал ${results(site)} през същите дни. Значи посетителите продължават да стават клиенти — счупено е броенето в Google Ads.` : 'Собственият брояч на сайта (Google Analytics) също не е записал нищо. Възможно е самата форма или количка да е счупена — първо я изпробвай.',
+      ];
+      const steps = en ? [open1, 'In the left menu click "Goals", then "Conversions", then "Summary".',
+        `Find the row ${q(name)} and read its "Status" column.`,
+        `If the row is missing: above the table set the status filter to "All". If the row ${q(name)} then shows "Removed", tick only that row, click "Edit" and choose "Enable". Do not enable any other removed row — that could count results twice.`,
+        'If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.',
+        ...(long ? ['When counting works again: click "Tools", then "Bid strategies", then "Advanced controls", then "Data exclusions". Add an exclusion for the days without counting (dates are in "the numbers behind this"). This tells Google\'s automatic bidding to ignore those days.'] : []),
+        'Do not change budgets or ads while the counting is broken.']
+        : [open1, 'В лявото меню кликни „Goals“, после „Conversions“, после „Summary“.',
+          `Намери реда ${q(name)} и прочети колоната „Status“.`,
+          `Ако редът липсва: над таблицата сложи филтъра за статус на „All“. Ако тогава редът ${q(name)} показва „Removed“, сложи отметка само на него, кликни „Edit“ и избери „Enable“. Не включвай друг премахнат ред — това може да брои резултатите двойно.`,
+          'Ако статусът показва предупреждение като „No recent conversions“ или „Inactive“: кодът на сайта е спрял да изпраща данни. Това не е за теб да го поправяш. Изпрати съобщението по-долу на човека, който се грижи за сайта.',
+          ...(long ? ['Когато броенето тръгне отново: кликни „Tools“, после „Bid strategies“, после „Advanced controls“, после „Data exclusions“. Добави изключване за дните без броене (датите са в „числата зад това“). Така казваш на автоматичното наддаване на Google да не взима предвид тези дни.'] : []),
+          'Не променяй бюджети и реклами, докато броенето е счупено.'];
+      return { ...base,
+        title: en ? `No ${many} counted for ${days(n('zeroDays'))}` : `${days(n('zeroDays'))} без преброени ${many}`,
+        headline: en ? `The ads still get clicks, but ${W.none} been counted for ${days(n('zeroDays'))} (since ${F.date(s('zeroFrom'))}).` : `Рекламите получават кликове, но от ${days(n('zeroDays'))} (от ${F.date(s('zeroFrom'))}) не е ${W.noneCounted}.`,
+        worth: en ? 'Not valued in money: everything else we measure depends on this.' : 'Не се оценява в пари: всичко останало, което мерим, зависи от това.', worthRange: '',
+        why,
+        say: en ? `Google Ads has stopped counting your ${many}. The ads are still running, but until this is fixed we cannot see what works, and Google's automatic bidding has nothing to learn from.` : `Google Ads е спрял да брои вашите ${many}. Рекламите продължават да вървят, но докато това не се оправи, не виждаме кое работи, а автоматичното наддаване на Google няма от какво да се учи.`,
+        steps,
+        handover: { to: en ? 'The person who looks after the client\'s website' : 'Човекът, който се грижи за сайта на клиента',
+          message: en ? `Hello, since ${F.date(s('zeroFrom'))} Google Ads has not recorded any ${many} from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after ${W.a} is completed (the "thank you" page), and tell me when it is fixed? Thank you.`
+            : `Здравейте, от ${F.date(s('zeroFrom'))} Google Ads не е записал ${W.none} от сайта, въпреки че посетителите продължават да кликат на рекламите. Може ли да проверите дали Google тагът все още се зарежда на страницата, която се показва след завършване (страницата „Благодарим“), и да ми кажете, когато е оправено? Благодаря.` },
+        after: en ? `Within a day the "Status" of ${q(name)} shows no warning and today's "Conversions" figure is above zero.` : `До един ден „Status“ на ${q(name)} е без предупреждение, а числото „Conversions“ за днес е над нула.`,
+        wrong: en ? ['If after 24 hours nothing has changed, the cause is on the website. Send the message below and choose "Ask me again in a week".'] : ['Ако след 24 часа нищо не се е променило, причината е в сайта. Изпрати съобщението по-долу и избери „Попитай ме пак след седмица“.'],
+        undo: en ? 'Nothing to undo: you only switch the counting back on.' : 'Няма какво да се връща: само включваш броенето обратно.',
+        changes: en ? `New ${many} are counted again from the moment it is fixed.` : `Новите ${many} се броят отново от момента на поправката.`,
+        stays: en ? 'Budgets and ads are not touched. The days already missed cannot be recovered.' : 'Бюджетите и рекламите не се пипат. Вече пропуснатите дни не могат да се възстановят.',
+        ifNothing: en ? 'Each further day, automatic bidding has less to learn from and this month\'s report shows fewer results than really happened.' : 'С всеки следващ ден автоматичното наддаване има все по-малко, от което да се учи, а отчетът за месеца показва по-малко резултати от реалните.',
+        check: en ? `The desk looks again on ${F.date(p.readOn)}: "fixed" means new ${many} are being counted.` : `Бюрото поглежда пак на ${F.date(p.readOn)}: „оправено“ значи, че новите ${many} се броят.`,
+        refuseReasons: reasons(),
+      };
+    }
+    case 'ads_disapproved': {
+      const stopped = n('stopped') === 1, topic = s('topic');
+      return { ...base,
+        title: en ? (stopped ? `${q(camp)} is not shown: ad rejected` : `${q(camp)} shown ${n('dropPct')}% less: ad rejected`) : (stopped ? `${q(camp)} не се показва: отхвърлена реклама` : `${q(camp)} се показва с ${n('dropPct')}% по-малко: отхвърлена реклама`),
+        headline: en ? (stopped ? `Google rejected an ad and the campaign ${q(camp)} has stopped being shown.` : `Google rejected an ad and the campaign ${q(camp)} is shown ${n('dropPct')}% less than usual.`)
+          : (stopped ? `Google отхвърли реклама и кампанията ${q(camp)} спря да се показва.` : `Google отхвърли реклама и кампанията ${q(camp)} се показва с ${n('dropPct')}% по-малко от обичайното.`),
+        worth: p.value ? base.worth : (en ? 'Not valued in money: this campaign earned about what it cost.' : 'Не се оценява в пари: тази кампания носеше приблизително колкото струваше.'),
+        why: en ? [`Google marks ${n('adsRejected')} of ${n('adsTotal')} ad(s) in this campaign as "Disapproved". The reason it gives: ${q(topic)}.`, `The campaign is usually shown about ${F.int(n('impressionsUsual'))} times a day. Yesterday it was shown ${F.int(n('impressionsRecent'))} times.`]
+          : [`Google отбелязва ${n('adsRejected')} от ${n('adsTotal')} реклами в тази кампания като „Disapproved“ (неодобрена). Причината, която дава: ${q(topic)}.`, `Кампанията обикновено се показва около ${F.int(n('impressionsUsual'))} пъти на ден. Вчера е показана ${F.int(n('impressionsRecent'))} пъти.`],
+        say: en ? (stopped ? 'Google rejected an ad, so that campaign is not being shown at the moment.' : 'Google rejected one of the ads, so that campaign is being shown less than usual.') + ' We are having the cause fixed and asking Google to check the ad again; that usually takes one working day.'
+          : (stopped ? 'Google отхвърли реклама и в момента тази кампания не се показва.' : 'Google отхвърли една от рекламите и тази кампания се показва по-малко от обичайното.') + ' Отстраняваме причината и искаме от Google нова проверка; обикновено отнема един работен ден.',
+        steps: en ? [open1, 'In the left menu click "Campaigns", then "Ads".', `In the table find the ad of the campaign ${q(camp)} whose "Status" column says "Disapproved".`,
+          'Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.',
+          'If the reason is about the page the ad leads to (for example "Destination not working"): open the ad\'s address in your browser and on your phone. Whether or not it opens for you, send the message below to the person who looks after the website — Google\'s checker may be blocked even when the page opens for people. Then stop here.',
+          'If the reason is about the ad\'s wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.',
+          'When the website person confirms the page is fixed: open the same box, click "Appeal" and choose "Made changes to comply with policy".']
+          : [open1, 'В лявото меню кликни „Campaigns“, после „Ads“.', `В таблицата намери рекламата на кампанията ${q(camp)}, при която колоната „Status“ показва „Disapproved“.`,
+            'Посочи с мишката думата „Disapproved“. Отваря се прозорче с точната причина. Прочети я.',
+            'Ако причината е свързана със страницата, към която води рекламата (например „Destination not working“): отвори адреса на рекламата в браузъра и на телефона. Независимо дали при теб се отваря, изпрати съобщението по-долу на човека, който се грижи за сайта — проверката на Google може да е блокирана, дори когато страницата се отваря за хората. После спри дотук.',
+            'Ако причината е свързана с текста на рекламата: кликни молива до рекламата, поправи само частта, която причината назовава, и кликни „Save“. Google проверява рекламата отново автоматично.',
+            'Когато човекът за сайта потвърди, че страницата е оправена: отвори същото прозорче, кликни „Appeal“ и избери „Made changes to comply with policy“.'],
+        handover: { to: en ? 'The person who looks after the client\'s website' : 'Човекът, който се грижи за сайта на клиента',
+          message: en ? `Hello, Google has rejected an ad for the campaign ${q(camp)} with the reason ${q(topic)}. Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.`
+            : `Здравейте, Google отхвърли реклама за кампанията ${q(camp)} с причина ${q(topic)}. Може ли да проверите дали страницата, към която води рекламата, се отваря правилно на компютър и телефон, и дали автоматичната проверка на Google (AdsBot) не е блокирана от защитната стена или по държава? Моля, кажете ми, когато е оправено, за да поискам от Google нова проверка на рекламата. Благодаря.` },
+        after: en ? 'The ad\'s status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).' : 'Статусът на рекламата става „Under review“ (Google я проверява), а после, обикновено до един работен ден, „Eligible“ (може отново да се показва).',
+        wrong: en ? ['If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.'] : ['Ако отново стане „Disapproved“, причината още не е оправена. Прочети я пак. Не редактирай текста само за да предизвикаш нова проверка и не създавай копие на рекламата, за да я заобиколиш: Google смята и двете за нарушение.'],
+        undo: en ? 'Nothing to undo: you are restoring the ad, not changing the plan.' : 'Няма какво да се връща: възстановяваш рекламата, не променяш плана.',
+        changes: en ? `The campaign is shown as before. The lost showings were worth about ${results(n('conversionsLost'))} a month.` : `Кампанията се показва както преди. Изгубените показвания носеха около ${results(n('conversionsLost'))} на месец.`,
+        stays: en ? 'Budgets and the other campaigns are not touched.' : 'Бюджетите и останалите кампании не се пипат.',
+        ifNothing: en ? 'The rejected ad stays off and its results are lost every day.' : 'Отхвърлената реклама остава спряна и резултатите ѝ се губят всеки ден.',
+        check: en ? `The desk looks again on ${F.date(p.readOn)}: "fixed" means the ad is approved and the campaign is shown as usual.` : `Бюрото поглежда пак на ${F.date(p.readOn)}: „оправено“ значи, че рекламата е одобрена и кампанията се показва както обикновено.`,
+        refuseReasons: reasons(),
+      };
+    }
+    case 'budget_overpace': {
+      const changed = s('changedOn') !== '' && n('budgetOld') > 0;
+      const why = en ? [`${q(camp)} now spends about ${F.money(n('spendNow'))} a day. Before, it spent about ${F.money(n('spendBefore'))} a day.`] : [`${q(camp)} вече харчи около ${F.money(n('spendNow'))} на ден. Преди харчеше около ${F.money(n('spendBefore'))} на ден.`];
+      if (changed) why.push(en ? `On ${F.date(s('changedOn'))} someone changed its daily budget from ${F.money(n('budgetOld'))} to ${F.money(n('budgetNow'))}.` : `На ${F.date(s('changedOn'))} някой е променил дневния ѝ бюджет от ${F.money(n('budgetOld'))} на ${F.money(n('budgetNow'))}.`);
+      if (n('mayBeEarning') === 1) why.push(en ? 'We cannot yet tell whether the extra money brings enough results — there are too few to judge. Going over the agreed budget is a fact either way.' : 'Още не можем да кажем дали допълнителните пари носят достатъчно резултати — те са твърде малко за преценка. Превишаването на договорения бюджет е факт и в двата случая.');
+      return { ...base,
+        title: en ? `Heading ${n('overPct')}% over the agreed budget` : `Върви към ${n('overPct')}% над договорения бюджет`,
+        headline: en ? `This month is heading for ${F.money(n('projected'))} of spend. The agreed budget is ${F.money(n('plan'))}.` : `Този месец върви към ${F.money(n('projected'))} разход. Договореният бюджет е ${F.money(n('plan'))}.`,
+        worth: en ? `About ${F.money(n('overBy'))} over the agreed budget this month if nothing changes.` : `Около ${F.money(n('overBy'))} над договорения бюджет този месец, ако нищо не се промени.`, worthRange: '',
+        why,
+        before: en ? [changed ? `Ask who raised the budget on ${F.date(s('changedOn'))}. If the client agreed to spend more, do not change anything: choose "No — the client approved the higher budget".` : 'Ask the account lead whether the client agreed to spend more. If yes, choose "No — the client approved the higher budget".']
+          : [changed ? `Попитай кой е вдигнал бюджета на ${F.date(s('changedOn'))}. Ако клиентът се е съгласил да харчи повече, не променяй нищо: избери „Не — клиентът одобри по-високия бюджет“.` : 'Попитай отговорника за акаунта дали клиентът се е съгласил да харчи повече. Ако да, избери „Не — клиентът одобри по-високия бюджет“.'],
+        say: en ? `At the current pace we would spend about ${F.money(n('overBy'))} more than you approved this month, so I am bringing one campaign's daily budget back down. If you would rather keep the higher spend, tell me and we will update the plan.` : `С текущото темпо ще похарчим около ${F.money(n('overBy'))} повече от одобреното за месеца, затова връщам дневния бюджет на една кампания надолу. Ако предпочитате по-високия разход, кажете ми и ще обновим плана.`,
+        steps: budgetSteps(n('budgetNew')),
+        after: en ? `The "Budget" column of ${q(camp)} shows ${F.money(n('budgetNew'))}/day. From tomorrow its daily spend falls.` : `Колоната „Budget“ на ${q(camp)} показва ${F.money(n('budgetNew'))}/ден. От утре дневният ѝ разход намалява.`,
+        wrong: budgetWrong, undo: budgetUndo(n('budgetNow')),
+        changes: en ? `${q(camp)} may spend about ${F.money(n('budgetNew'))} a day instead of ${F.money(n('budgetNow'))}. Money already spent this month is not recovered.` : `${q(camp)} ще може да харчи около ${F.money(n('budgetNew'))} на ден вместо ${F.money(n('budgetNow'))}. Вече похарченото този месец не се връща.`,
+        stays: en ? 'The other campaigns, the ads and the bidding are not touched.' : 'Останалите кампании, рекламите и наддаването не се пипат.',
+        ifNothing: en ? `The month ends about ${F.money(n('overBy'))} above what the client approved.` : `Месецът приключва с около ${F.money(n('overBy'))} над одобреното от клиента.`,
+        check: prePost(p.readOn), refuseReasons: reasons('client_approved_budget'),
+      };
+    }
+    case 'budget_limited_winner': {
+      const cpa = s('goalKind') === 'cpa';
+      return { ...base,
+        title: en ? `${q(camp)}: beats the goal, short of budget` : `${q(camp)}: по-добра от целта, не ѝ стига бюджет`,
+        headline: en ? `${q(camp)} brings ${many} cheaper than the goal, but its daily budget is too small: it misses about ${F.pct(n('lost'))} of the searches it could appear for.` : `${q(camp)} носи ${many} по-евтино от целта, но дневният ѝ бюджет е малък: изпуска около ${F.pct(n('lost'))} от търсенията, при които може да се покаже.`,
+        why: en ? [cpa ? `In the last ${days(n('days'))} it brought ${results(n('conversions'))} for ${F.money(n('cost'))}. That is ${F.moneyExact(n('goalNow'))} each; the goal allows ${F.moneyExact(n('target'))}.` : `In the last ${days(n('days'))} it spent ${F.money(n('cost'))} and brought ${results(n('conversions'))}: ${F.moneyExact(n('goalNow'))} of sales for every €1; the goal is ${F.moneyExact(n('target'))}.`,
+          cpa ? `Small numbers jump around, so the honest statement is a range: ${W.a} costs between ${F.moneyExact(n('cpaLow'))} and ${F.moneyExact(n('cpaHigh'))}.` : 'Even allowing for luck, the return stays above the goal.',
+          `With the raise, the whole account would spend about ${F.money(n('afterRaise'))} a month; the agreed budget is ${F.money(n('plan'))}.`]
+          : [cpa ? `За последните ${days(n('days'))} донесе ${results(n('conversions'))} за ${F.money(n('cost'))}. Това е по ${F.moneyExact(n('goalNow'))}; целта позволява ${F.moneyExact(n('target'))}.` : `За последните ${days(n('days'))} похарчи ${F.money(n('cost'))} и донесе ${results(n('conversions'))}: ${F.moneyExact(n('goalNow'))} продажби на всяко 1 €; целта е ${F.moneyExact(n('target'))}.`,
+            cpa ? `Малките числа скачат, затова честното твърдение е диапазон: ${W.a} струва между ${F.moneyExact(n('cpaLow'))} и ${F.moneyExact(n('cpaHigh'))}.` : 'Дори с отчитане на случайността възвръщаемостта остава над целта.',
+            `С увеличението целият акаунт би харчил около ${F.money(n('afterRaise'))} на месец; договореният бюджет е ${F.money(n('plan'))}.`],
+        say: en ? 'This campaign gives the best value in the account and its daily budget holds it back, so we are giving it a little more. The account as a whole stays within the agreed monthly budget.' : 'Тази кампания дава най-добрата стойност в акаунта, а дневният бюджет я ограничава, затова ѝ даваме малко повече. Акаунтът като цяло остава в договорения месечен бюджет.',
+        steps: budgetSteps(n('budgetNew')),
+        after: en ? `The "Budget" column of ${q(camp)} shows ${F.money(n('budgetNew'))}/day.` : `Колоната „Budget“ на ${q(camp)} показва ${F.money(n('budgetNew'))}/ден.`,
+        wrong: budgetWrong, undo: budgetUndo(n('budgetNow')),
+        changes: en ? `About ${F.money(n('extraCost'))} more spend a month on this campaign (from ${F.money(n('budgetNow'))} to ${F.money(n('budgetNew'))} a day), and more ${many} at a cost under the goal.` : `Около ${F.money(n('extraCost'))} повече разход на месец за тази кампания (от ${F.money(n('budgetNow'))} на ${F.money(n('budgetNew'))} на ден) и повече ${many} на цена под целта.`,
+        stays: en ? 'The other campaigns are not touched.' : 'Останалите кампании не се пипат.',
+        ifNothing: en ? 'The best-value campaign keeps missing searches it could have answered.' : 'Кампанията с най-добра стойност продължава да изпуска търсения, на които можеше да отговори.',
+        check: prePost(p.readOn), refuseReasons: reasons(),
+      };
+    }
+    case 'wasted_search_term': {
+      const term = s('term');
+      return { ...base,
+        title: en ? `Search ${q(term)}: ${F.int(n('clicks'))} clicks, no ${many}` : `Търсене ${q(term)}: ${F.int(n('clicks'))} клика, без ${many}`,
+        headline: en ? `People who searched ${q(term)} clicked ${F.int(n('clicks'))} times and cost ${F.money(n('cost'))} in ${days(n('days'))}. None of them ${W.did}.` : `Хора, търсили ${q(term)}, са кликнали ${F.int(n('clicks'))} пъти и са стрували ${F.money(n('cost'))} за ${days(n('days'))}. Нито един не ${W.did}.`,
+        why: en ? [`In this campaign about ${F.num(n('usualPer100'))} of every 100 clicks become ${many}. So ${F.int(n('clicks'))} clicks would normally bring about ${results(n('expected'))}.`, `Even a search that is ${n('weakerPct')}% worse than usual would have brought about ${results(n('expectedReduced'))}. Zero is too unlikely to be bad luck.`]
+          : [`В тази кампания около ${F.num(n('usualPer100'))} от всеки 100 клика стават ${many}. Значи ${F.int(n('clicks'))} клика обикновено биха донесли около ${results(n('expected'))}.`, `Дори търсене, което е с ${n('weakerPct')}% по-слабо от обичайното, би донесло около ${results(n('expectedReduced'))}. Нула е твърде малко вероятно, за да е лош късмет.`],
+        before: en ? [`Read the search itself: ${q(term)}. If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, choose "No — this search is something the client sells".`]
+          : [`Прочети самото търсене: ${q(term)}. Ако не си сигурен дали клиентът продава това, попитай отговорника за акаунта, преди да го спреш. Ако клиентът го продава, избери „Не — това търсене е нещо, което клиентът продава“.`],
+        say: en ? `In ${days(n('days'))}, ${F.int(n('clicks'))} people who searched for ${q(term)} clicked your ad and none of them ${W.did}, so we will stop showing the ad for that search.` : `За ${days(n('days'))} ${F.int(n('clicks'))} души, търсили ${q(term)}, са кликнали на рекламата и нито един не ${W.did}, затова спираме да показваме рекламата при това търсене.`,
+        steps: en ? [open1,
+          'In the left menu click "Campaigns", then "Audiences, keywords and content", then "Search keywords".', 'At the top of the page click the tab "Negative search keywords".',
+          `Click the blue plus button. Choose "Add negative keywords", then under "Add to" choose "Campaign" and pick ${q(camp)}.`,
+          `In the text box type the search WITH the square brackets, exactly like this: [${term}]`, 'Before saving, look at the box again: the brackets must be there. Click "Save".']
+          : [open1,
+            'В лявото меню кликни „Campaigns“, после „Audiences, keywords and content“, после „Search keywords“.', 'В горната част на страницата кликни раздела „Negative search keywords“.',
+            `Кликни синия бутон с плюс. Избери „Add negative keywords“, после под „Add to“ избери „Campaign“ и посочи ${q(camp)}.`,
+            `В текстовото поле напиши търсенето С квадратните скоби, точно така: [${term}]`, 'Преди да запазиш, погледни полето още веднъж: скобите трябва да са там. Кликни „Save“.'],
+        after: en ? `The list shows [${term}] with "Exact match" in the "Match type" column and ${q(camp)} in the "Added to" column.` : `Списъкът показва [${term}] с „Exact match“ в колоната „Match type“ и ${q(camp)} в колоната „Added to“.`,
+        wrong: en ? ['If the "Match type" column says "Broad match" or "Phrase match", the square brackets were left out and Google will block more searches than intended. Remove the row and add it again with the brackets.'] : ['Ако колоната „Match type“ показва „Broad match“ или „Phrase match“, квадратните скоби са пропуснати и Google ще спре повече търсения от замисленото. Изтрий реда и го добави пак със скобите.'],
+        undo: en ? 'Open the same list, tick the box next to the row, click "Edit" and choose "Remove". Then, on this card, press "Undo my decision" and choose "No — the client asked us not to", so the desk does not propose it again.' : 'Отвори същия списък, сложи отметка до реда, кликни „Edit“ и избери „Remove“. После на тази карта натисни „Отмени решението ми“ и избери „Не — клиентът поиска да не го правим“, за да не го предлага бюрото отново.',
+        changes: en ? `The ad is no longer shown to people who type exactly ${q(term)}. The money it used goes to searches that do bring ${many}.` : `Рекламата вече не се показва на хора, които пишат точно ${q(term)}. Парите, които е харчила, отиват за търсения, които носят ${many}.`,
+        stays: en ? 'Every other search still shows the ads, including longer searches that contain these words. Budgets are not touched.' : 'При всички останали търсения рекламите се показват както досега, включително по-дълги търсения, които съдържат тези думи. Бюджетите не се пипат.',
+        ifNothing: en ? 'We keep paying for clicks that have never brought a result.' : 'Продължаваме да плащаме за кликове, които никога не са донесли резултат.',
+        check: prePost(p.readOn), refuseReasons: reasons('term_is_relevant'),
+      };
+    }
+    case 'campaign_over_target': {
+      const cpa = s('goalKind') === 'cpa';
+      const typed = cpa ? F.moneyExact(n('target')) : `${n('targetPct')}%`;
+      return { ...base,
+        title: en ? `${q(camp)}: costs more than the goal allows` : `${q(camp)}: струва повече, отколкото целта позволява`,
+        headline: en ? `${q(camp)} has cost clearly more per ${one} than the goal allows, for ${days(n('days'))}.` : `${q(camp)} от ${days(n('days'))} струва явно повече на ${one}, отколкото целта позволява.`,
+        why: en ? [cpa ? `In that time it spent ${F.money(n('cost'))} and brought ${results(n('conversions'))}: ${F.moneyExact(n('cpa'))} each. The goal allows ${F.moneyExact(n('target'))}.` : `In that time it spent ${F.money(n('cost'))} and brought ${results(n('conversions'))}: ${F.moneyExact(n('roas'))} of sales for every €1. The goal is ${F.moneyExact(n('target'))}.`,
+          `To meet the goal, that much money should have brought about ${results(n('shouldHave'))}. A gap this large over this long is too unlikely to be bad luck.`]
+          : [cpa ? `За това време похарчи ${F.money(n('cost'))} и донесе ${results(n('conversions'))}: по ${F.moneyExact(n('cpa'))}. Целта позволява ${F.moneyExact(n('target'))}.` : `За това време похарчи ${F.money(n('cost'))} и донесе ${results(n('conversions'))}: ${F.moneyExact(n('roas'))} продажби на всяко 1 €. Целта е ${F.moneyExact(n('target'))}.`,
+            `За да покрие целта, с толкова пари трябваше да донесе около ${results(n('shouldHave'))}. Толкова голяма разлика за толкова дълго време е твърде малко вероятно да е лош късмет.`],
+        before: en ? [`Open the campaign's search terms ("Campaigns" → "Insights and reports" → "Search terms", filtered to ${q(camp)}). If most of the money goes to searches the client does not sell, tell the account lead instead of continuing: the problem is the searches, not the price.`,
+          'If this is the campaign for the client\'s own brand name, stop and tell the account lead: a brand campaign this far from the goal usually means something else is wrong.']
+          : [`Отвори търсените фрази на кампанията („Campaigns“ → „Insights and reports“ → „Search terms“, филтрирано за ${q(camp)}). Ако повечето пари отиват за търсения, които клиентът не продава, кажи на отговорника за акаунта, вместо да продължаваш: проблемът е в търсенията, не в цената.`,
+            'Ако това е кампанията за собственото име (бранда) на клиента, спри и кажи на отговорника за акаунта: бранд кампания, толкова далеч от целта, обикновено значи, че нещо друго не е наред.'],
+        say: en ? `This campaign has been more expensive than your goal for long enough that it is not bad luck. We are telling Google the price we are willing to pay per ${one}, so it stops bidding on the clicks that cost too much.` : `Тази кампания е по-скъпа от вашата цел от достатъчно дълго време, за да не е лош късмет. Казваме на Google каква цена сме готови да платим за ${one}, за да спре да наддава за кликовете, които струват твърде много.`,
+        steps: en ? [open1, 'In the left menu click "Campaigns", then "Campaigns" again to see the list.', `Click the name ${q(camp)}, then click "Settings" in the menu of that campaign.`, 'Open the section "Bidding".',
+          cpa ? `Tick the box "Set a target cost per action" and type ${typed}.` : `Tick the box "Set a target return on ad spend" and type ${typed}.`, 'Click "Save".']
+          : [open1, 'В лявото меню кликни „Campaigns“, после пак „Campaigns“, за да видиш списъка.', `Кликни името ${q(camp)}, после „Settings“ в менюто на тази кампания.`, 'Отвори секцията „Bidding“.',
+            cpa ? `Сложи отметка на „Set a target cost per action“ и напиши ${typed}.` : `Сложи отметка на „Set a target return on ad spend“ и напиши ${typed}.`, 'Кликни „Save“.'],
+        after: en ? `In the campaign list, the "Bid strategy type" column of ${q(camp)} now shows the target. For about a week the status may say "Learning".` : `В списъка с кампании колоната „Bid strategy type“ на ${q(camp)} вече показва целта. Около седмица статусът може да е „Learning“.`,
+        wrong: en ? ['While the status says "Learning", Google\'s automatic bidding is settling in. Spend and results can swing in that week. Do not judge the campaign and do not change it again until the desk reports the result.', 'If spend drops to almost nothing after the first week, the target is too strict for this campaign. Undo it and tell the account lead.']
+          : ['Докато статусът е „Learning“, автоматичното наддаване на Google се настройва. Разходът и резултатите могат да се люлеят през тази седмица. Не оценявай кампанията и не я променяй пак, докато бюрото не съобщи резултата.', 'Ако след първата седмица разходът падне почти до нула, целта е твърде строга за тази кампания. Върни я и кажи на отговорника за акаунта.'],
+        undo: en ? 'Open the same "Bidding" section, untick the box and click "Save".' : 'Отвори същата секция „Bidding“, махни отметката и кликни „Save“.',
+        changes: en ? `Google bids less for this campaign's clicks and skips the most expensive ones. It will probably spend less and bring ${many} at a cost near the goal.` : `Google наддава по-малко за кликовете на тази кампания и пропуска най-скъпите. Вероятно ще харчи по-малко и ще носи ${many} на цена близо до целта.`,
+        stays: en ? 'The campaign keeps running with the same budget, ads and keywords. The other campaigns are not touched.' : 'Кампанията продължава със същия бюджет, реклами и ключови думи. Останалите кампании не се пипат.',
+        ifNothing: en ? 'It keeps spending at a cost the goal does not allow.' : 'Продължава да харчи на цена, която целта не позволява.',
+        check: prePost(p.readOn), refuseReasons: reasons(),
+      };
+    }
+  }
+}

@@ -1,40 +1,22 @@
-// Screenshots of every prototype, light and dark. Usage: node scripts/shots.mjs [outDir] [scale]
-import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
-// Playwright may be installed globally (as in the build environment) or locally.
-const req = createRequire(import.meta.url);
-let pw; try { pw = req('playwright'); } catch { pw = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'); }
-const { chromium } = pw;
-import http from 'node:http';
-import { readFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
-
-const out = process.argv[2] ?? 'docs/checkpoint-b', scale = Number(process.argv[3] ?? 1);
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-const server = http.createServer((req, res) => {
-  try { const f = join('prototypes', new URL(req.url, 'http://x').pathname); res.writeHead(200, { 'content-type': types[extname(f)] ?? 'text/plain' }); res.end(readFileSync(f)); }
-  catch { res.writeHead(404); res.end(); }
-}).listen(0);
-const base = `http://localhost:${server.address().port}`;
-const browser = await chromium.launch();
-const errors = [];
-for (const theme of ['light', 'dark']) {
+// Screenshots of the interface on practice data. Usage: node scripts/shots.mjs [outDir] [scale]
+import { chromium, startDesk } from './lib.mjs';
+const out = process.argv[2] ?? 'docs/screens', scale = Number(process.argv[3] ?? 2);
+const desk = await startDesk(), quiet = await startDesk(['--quiet', '--day', '110']);
+const browser = await chromium.launch(); const errors = [];
+for (const theme of ['light', 'dark']) for (const lang of ['bg', 'en']) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale, colorScheme: theme });
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', (e) => errors.push(String(e)));
-  for (const u of ['a', 'b', 'c', 'd', 'e']) {
-    await page.goto(`${base}/ui-${u}.html?fresh=1&lang=bg&theme=${theme}`); await page.waitForSelector('h1');
-    if (u === 'c') { await page.locator('tr[data-client] .link').first().click(); await page.waitForSelector('tr.expand'); }
-    if (u === 'd') { await page.locator('.col .mini').first().click(); await page.waitForSelector('.drawer'); }
-    await page.screenshot({ path: `${out}/${u}-${theme}-bg.png` });
-  }
+  const shot = async (base, hash, name, full = false) => { await page.goto(`${base}/?lang=${lang}&theme=${theme}${hash}`); await page.waitForSelector('h1'); await page.screenshot({ path: `${out}/${name}-${theme}-${lang}.png`, fullPage: full }); };
+  await shot(desk.base, '', 'today');
   if (theme === 'light') {
-    await page.goto(`${base}/ui-a.html?fresh=1&lang=en&theme=light`); await page.waitForSelector('h1'); await page.screenshot({ path: `${out}/a-light-en.png`, fullPage: true });
-    await page.goto(`${base}/ui-a.html?fresh=1&lang=bg&theme=light&data=quiet`); await page.waitForSelector('h1'); await page.screenshot({ path: `${out}/quiet-day-bg.png` });
-    await page.goto(`${base}/ui-a.html?fresh=1&lang=bg&theme=light#/clients`); await page.waitForSelector('table'); await page.screenshot({ path: `${out}/clients-bg.png` });
-    await page.goto(`${base}/ui-a.html?fresh=1&lang=bg&theme=light#/followed`); await page.waitForSelector('table'); await page.screenshot({ path: `${out}/followed-bg.png`, fullPage: true });
+    await shot(desk.base, '#/clients', 'clients'); await shot(desk.base, '#/followed', 'followed', true); await shot(quiet.base, '', 'quiet');
+    await page.goto(`${desk.base}/?lang=${lang}&theme=light`); await page.waitForSelector('.mini');
+    const n = await page.locator('.mini').count();
+    for (let i = 0; i < n; i++) { await page.locator('.mini').nth(i).click(); await page.waitForTimeout(100); await page.locator('details.more summary').click(); await page.locator('[data-act="evidence"]').click();
+      await page.screenshot({ path: `${out}/card${i + 1}-${lang}.png`, fullPage: true }); await page.reload(); await page.waitForSelector('.mini'); }
   }
   await ctx.close();
 }
-await browser.close(); server.close();
+await browser.close(); desk.stop(); quiet.stop();
 console.log(errors.length ? 'CONSOLE ERRORS:\n' + errors.join('\n') : 'no console errors');

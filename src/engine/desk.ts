@@ -16,7 +16,10 @@ export type LogEvent =
   | { type: 'undo'; id: string; date: string }
   | { type: 'withdrawn'; id: string; date: string }
   | { type: 'change_seen'; id: string; date: string; changeDate: string }
-  | { type: 'measured'; id: string; date: string; outcome: Outcome };
+  | { type: 'measured'; id: string; date: string; outcome: Outcome }
+  | { type: 'param_changed'; id: string; date: string; from: number; to: number; by: 'human' | 'learning' };
+/** Reasons a human may give for saying no. A fixed list: free text never enters the log. */
+export const REFUSE_REASON_KEYS = ['client_asked_not_to', 'already_done', 'term_is_relevant', 'client_approved_budget', 'evidence_not_convincing', 'wrong_timing'] as const;
 export interface Outcome {
   kind: 'restored' | 'not_restored' | 'effect';
   /** net value per month: low, middle, high */
@@ -31,9 +34,10 @@ export type Status = 'open' | 'approved' | 'refused' | 'deferred' | 'change_seen
 export interface Item { id: string; status: Status; proposal: Proposal; firstShown: string; decidedOn: string | null; until: string | null; reason: string | null; changeDate: string | null; outcome: Outcome | null; history: LogEvent[] }
 
 /** Derive the current state of every item from the log. `undo` reverts the last human decision. */
-export function reduce(log: LogEvent[]): Map<string, Item> {
+export function reduce(log: readonly LogEvent[]): Map<string, Item> {
   const items = new Map<string, Item>();
   for (const e of log) {
+    if (e.type === 'param_changed') continue;
     let it = items.get(e.id);
     if (e.type === 'shown') {
       if (!it || it.status === 'refused' || it.status === 'measured' || it.status === 'withdrawn') {
@@ -66,7 +70,7 @@ export function isEvalDay(clientId: string, asOf: string, every: number): boolea
 export interface DeskDay { today: Proposal[]; held: { proposal: Proposal; reasonKey: 'over_budget' }[]; events: LogEvent[] }
 
 /** Decide what is shown this morning. Returns the new log events to append (shown / withdrawn). */
-export function planDay(res: EngineResult, log: LogEvent[], params: Params): DeskDay {
+export function planDay(res: EngineResult, log: readonly LogEvent[], params: Params): DeskDay {
   const items = reduce(log), events: LogEvent[] = [], asOf = res.asOf;
   const live = new Map(res.candidates.map((p) => [p.id, p]));
   for (const it of items.values()) if (it.status === 'open' && !live.has(it.id)) events.push({ type: 'withdrawn', id: it.id, date: asOf });
@@ -94,7 +98,7 @@ export function planDay(res: EngineResult, log: LogEvent[], params: Params): Des
 }
 
 /** Look for the approved change in the account's change history and in the current facts. */
-export function detectChanges(snap: Snapshot, log: LogEvent[]): LogEvent[] {
+export function detectChanges(snap: Snapshot, log: readonly LogEvent[]): LogEvent[] {
   const out: LogEvent[] = [];
   for (const it of reduce(log).values()) {
     if (it.status !== 'approved') continue;
@@ -120,7 +124,7 @@ export function detectChanges(snap: Snapshot, log: LogEvent[]): LogEvent[] {
 }
 
 /** Days on which a client's results were not being counted (from tracking items in the log); performance is not judged on them. */
-export function outageMasks(log: LogEvent[], asOf: string): Record<string, [string, string][]> {
+export function outageMasks(log: readonly LogEvent[], asOf: string): Record<string, [string, string][]> {
   const out: Record<string, [string, string][]> = {};
   for (const e of log) if (e.type === 'shown' && e.proposal.kind === 'tracking_stopped') {
     const from = String(e.proposal.facts.zeroFrom ?? e.date);

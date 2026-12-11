@@ -33,12 +33,21 @@ first: it decides every trade-off. `PROGRESS.md` says where the work stands.
 
 ## Layout
 
-- `SCORECARD.md` — criteria, targets, current numbers.
-- `PROGRESS.md` — round log and what is next.
-- `docs/RESEARCH.md` — sources for every method adopted.
-- `docs/ALTERNATIVES.md` — product-shape and architecture alternatives with scores.
-- `docs/DECISIONS.md` — decision log.
+- `SCORECARD.md` — criteria, targets, current numbers. `PROGRESS.md` — round log and what is next.
+- `docs/` — `RESEARCH.md` (sources), `ALTERNATIVES.md`, `DECISIONS.md`, `review/` (reviewer
+  dossiers and findings), `screens/` (current screenshots), `checkpoint-b/` (the five layouts judged).
+- `src/schema` — one schema per concept + the read-only `Collector` interface.
+- `src/stats` — statistics core and seeded RNG. `src/checks` — the checks. `src/engine` — run,
+  desk (log, plan, change detection), measure, params (bounds).
+- `src/sim` — synthetic world with planted cases, replay harness.
+- `src/app` — desk service, append-only store (outside the repo), loopback server, demo state.
+- `src/ui` — texts (`text.ts`, `cards.ts`, EN + BG) and the interface (`app.ts`). `web/` — shell + CSS.
 
 ## Commands
 
-None yet (no code before checkpoint A). This section is filled in when the first package lands.
+- `npm start` — build the interface and serve the desk on practice data at http://localhost:4173
+  (decisions are kept outside the repo; `PPC_DESK_DATA` overrides the folder).
+- `npm test` — all suites (SEED=n picks the seed). `npm run typecheck`.
+- `npm run replay -- --seeds 10 [--quiet] [--small] [--cv 0.3] [--detail]` — scorecard numbers on synthetic accounts.
+- `npm run tasks -- docs/task-times.json` — task steps/time and browser behaviour checks.
+- `npm run shots -- docs/screens 2` — screenshots. `npx tsx scripts/dossier.ts` — reviewer dossiers.

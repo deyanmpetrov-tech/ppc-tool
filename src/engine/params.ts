@@ -30,6 +30,8 @@ export const PARAM_DEFS = {
   evalEveryDays:        { value: 7,    min: 7,    max: 14,   learnable: false, safeguard: 'none' },
   rangeWidth:           { value: 1.0,  min: 0.8,  max: 1.5,  learnable: true,  safeguard: 'none' },
 } satisfies Record<string, ParamDef>;
+for (const d of Object.values(PARAM_DEFS)) Object.freeze(d);
+Object.freeze(PARAM_DEFS);
 export type ParamName = keyof typeof PARAM_DEFS;
 export type Params = Record<ParamName, number>;
 export const PARAMS_VERSION = 1;
@@ -39,6 +41,7 @@ export function defaultParams(): Params {
 }
 /** Validated change of one setting. Returns the new params or throws with a plain reason. */
 export function setParam(p: Params, name: ParamName, value: number, by: 'human' | 'learning'): Params {
+  if (!Object.hasOwn(PARAM_DEFS, name)) throw new Error(`unknown setting`);
   const d: ParamDef = PARAM_DEFS[name];
   if (!Number.isFinite(value)) throw new Error(`${name}: not a number`);
   if (value < d.min || value > d.max) throw new Error(`${name}: ${value} is outside ${d.min}–${d.max}`);

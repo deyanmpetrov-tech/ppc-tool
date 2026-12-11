@@ -1,0 +1,17 @@
+// Shared helpers for browser scripts: find Playwright, start the desk server on practice data in a temp folder.
+import { createRequire } from 'node:module';
+import { execSync, spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const req = createRequire(import.meta.url);
+let pw; try { pw = req('playwright'); } catch { pw = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright'); }
+export const chromium = pw.chromium;
+export async function startDesk(extra = []) {
+  const port = 4200 + Math.floor(Math.random() * 500), dir = mkdtempSync(join(tmpdir(), 'desk-'));
+  const child = spawn('npx', ['tsx', 'src/cli.ts', 'serve', '--port', String(port), '--data', dir, ...extra], { stdio: ['ignore', 'pipe', 'inherit'], detached: true });
+  await new Promise((res, rej) => { child.stdout.on('data', (d) => { if (String(d).includes('http://localhost')) res(); }); child.on('exit', () => rej(new Error('server exited'))); });
+  const stop = () => { try { process.kill(-child.pid); } catch { child.kill(); } };
+  process.on('exit', stop); process.on('SIGTERM', () => { stop(); process.exit(1); }); process.on('SIGINT', () => { stop(); process.exit(1); });
+  return { base: `http://localhost:${port}`, dir, stop };
+}

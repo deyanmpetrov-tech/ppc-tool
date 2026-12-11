@@ -2,7 +2,8 @@
 import { writeFileSync } from 'node:fs';
 import { replay } from '../src/sim/replay';
 import { World } from '../src/sim/world';
-import { cardText, evidenceRow, formatters, GLOSSARY, UI, REFUSE_REASONS, refusalText, type Lang } from '../src/ui/text';
+import { evidenceRow, formatters, GLOSSARY, UI, REFUSE_REASONS, type Lang } from '../src/ui/text';
+import { cardText } from '../src/ui/cards';
 import type { Item } from '../src/engine/desk';
 import type { Proposal } from '../src/engine/types';
 
@@ -10,12 +11,14 @@ const asItem = (p: Proposal): Item => ({ id: p.id, status: 'open', proposal: p, 
 function cardMd(p: Proposal, names: Record<string, string>, vertical: string, lang: Lang, withEvidence = true): string {
   const c = cardText(asItem(p), names, vertical, lang), L = (k: string) => UI[k]![lang];
   const ev = p.evidence.map((e) => evidenceRow(e, lang));
-  return [`**[${c.cls}] ${c.client}${c.where ? ' · ' + c.where : ''}**`, `## ${c.headline}`, `${c.worth}${c.worthRange ? ' — ' + c.worthRange : ''}`, '',
-    `**${L('whyTitle')}** (${c.strength}: ${c.strengthHelp})`, ...c.why.map((w) => `- ${w}`), '', `**${L('sayTitle')}**`, `> ${c.say}`, '',
+  return [`**[${c.cls}] ${c.client}${c.where ? ' · ' + c.where : ''}**`, `(title in the list: ${c.title})`, `## ${c.headline}`, `${c.worth}${c.worthRange ? ' (' + c.worthRange + ')' : ''}`, '',
+    `**${L('whyTitle')}** — ${c.strength}. ${c.strengthHelp}`, ...c.why.map((w) => `- ${w}`), '',
+    ...(c.before.length ? [`**${L('beforeTitle')}**`, ...c.before.map((w) => `- ${w}`), ''] : []),
     `**${L('doTitle')}** (${c.effort}. ${L('menuNote')})`, ...c.steps.map((s, i) => `${i + 1}. ${s}`), '', `**${L('afterTitle')}** ${c.after}`, '', `**${L('wrongTitle')}**`, ...c.wrong.map((w) => `- ${w}`), '',
-    `**${L('undoTitle')}** ${c.undo}`, '', `**${L('changesTitle')}** ${c.changes}`, `**${L('staysTitle')}** ${c.stays}`, `**${L('nothingTitle')}** ${c.ifNothing}`, '', `**${L('checkTitle')}** ${c.check}`, '',
-    `Buttons: [${L('approve')}] [${L('defer')}] [${L('refuse')}: ${c.refuseReasons.map((r) => REFUSE_REASONS[r]![lang]).join(' / ')}]`, `(${L('approveHelp')})`, '',
-    ...(withEvidence ? [`**${L('evidence')}**`, `| ${L('evMetric')} | ${L('evValue')} | ${L('evPeriod')} | ${L('evHow')} |`, '|---|---|---|---|', ...ev.map((r) => `| ${r.metric} | ${r.value} | ${r.period} | ${r.how} |`)] : []), '', '---', ''].join('\n');
+    ...(c.handover ? [`**${L('handoverTitle')}** (${L('handoverTo')}: ${c.handover.to}) [button: ${L('copy')}]`, `> ${c.handover.message}`, ''] : []),
+    `_Behind the link "${L('more')}":_`, `**${L('sayTitle')}**`, `> ${c.say}`, '', `**${L('changesTitle')}** ${c.changes}`, `**${L('staysTitle')}** ${c.stays}`, `**${L('nothingTitle')}** ${c.ifNothing}`, '', `**${L('undoTitle')}** ${c.undo}`, '', `**${L('checkTitle')}** ${c.check}`, '',
+    `Buttons, always visible at the bottom: [${L('approve')}] [${L('defer')}] [${L('refuse')}: ${c.refuseReasons.map((r) => REFUSE_REASONS[r]![lang]).join(' / ')}]`, `(${L('approveHelp')})`, '',
+    ...(withEvidence ? [`**${L('evidence')}** (one click)`, `| ${L('evMetric')} | ${L('evValue')} | ${L('evPeriod')} | ${L('evHow')} (second click) |`, '|---|---|---|---|', ...ev.map((r) => `| ${r.metric} | ${r.value} | ${r.period} | ${r.how} |`)] : []), '', '---', ''].join('\n');
 }
 
 // 1. one card of every kind, both languages, for the newcomer review
@@ -45,7 +48,7 @@ for (const seed of [51, 52, 53]) {
   const F = formatters('en');
   for (const s of r.shown) {
     const cs = w.clients.find((c) => c.client.id === s.proposal.clientId)!;
-    out.push(`# Proposal ${++n}`, `Account context: ${cs.client.vertical === 'leadgen' ? 'lead generation' : 'online shop'}; goal: ${cs.goal.kind === 'cpa' ? `cost per enquiry at most ${F.moneyExact(cs.goal.target)}` : `at least ${F.moneyExact(cs.goal.target)} of sales per €1`}; agreed monthly budget ${F.money(cs.goal.monthlyBudget)}; ${cs.camps.length} search campaigns, automated bidding (maximise conversions).`, '',
+    out.push(`# Proposal ${++n}`, `Account context: ${cs.client.vertical === 'leadgen' ? 'lead generation' : 'online shop'}; goal: ${cs.goal.kind === 'cpa' ? `cost per enquiry at most ${F.moneyExact(cs.goal.target)}` : `at least ${F.moneyExact(cs.goal.target)} of sales per €1`}; agreed monthly budget ${F.money(cs.goal.monthlyBudget)}; ${cs.camps.length} search campaigns, automated bidding (maximise conversions, no bid target set).`, '',
       cardMd(s.proposal, names, cs.client.vertical, 'en'));
   }
 }

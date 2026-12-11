@@ -4,10 +4,14 @@
  */
 import { z } from 'zod';
 
-export const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const Id = z.string().min(1).max(80);
+export const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => { const t = new Date(d + 'T00:00:00Z'); return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; }, 'not a calendar date');
+const Id = z.string().min(1).max(80).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/);
 /** External text is data: bounded length, kept verbatim, never interpreted. */
-const ExternalText = z.string().max(300);
+/** Characters that reorder or hide text on screen (bidi overrides, controls) are removed on entry. */
+const SECRETS = /\b(?:AW-\d{6,}|G-[A-Z0-9]{8,}|GTM-[A-Z0-9]{4,}|UA-\d{4,}-\d+|ya29\.[\w.-]+|Bearer\s+\S+|AIza[\w-]{20,})/g;
+/** Tracking IDs and tokens are never stored or shown, even if a source hands them over inside a text. */
+export function cleanText(s: string): string { return s.replace(SECRETS, '[removed]').replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, ''); }
+const ExternalText = z.string().max(300).transform(cleanText);
 
 export const Vertical = z.enum(['leadgen', 'ecommerce']);
 export const Client = z.object({
@@ -38,8 +42,8 @@ export const Campaign = z.object({
 export const DailyRow = z.object({
   date: IsoDate, clientId: Id, campaignId: Id,
   impressions: z.number().nonnegative(), clicks: z.number().nonnegative(),
-  cost: z.number().nonnegative(), conversions: z.number().nonnegative(),
-  convValue: z.number().nonnegative(),
+  cost: z.number().nonnegative().max(1e9), conversions: z.number().nonnegative().max(1e9),
+  convValue: z.number().nonnegative().max(1e12),
   lostIsBudget: z.number().min(0).max(1).nullable(),
 });
 export const SearchTermRow = z.object({
@@ -66,11 +70,22 @@ export const SourceStatus = z.object({
 export const Snapshot = z.object({
   schemaVersion: z.literal(1),
   asOf: IsoDate,
-  collector: z.object({ name: z.string(), version: z.string() }),
+  collector: z.object({ name: z.string().max(40), version: z.string().max(20) }),
   clients: z.array(Client), campaigns: z.array(Campaign), daily: z.array(DailyRow),
   searchTerms: z.array(SearchTermRow), conversionActions: z.array(ConversionAction),
   ads: z.array(Ad), changes: z.array(ChangeEvent), ga4Daily: z.array(Ga4Daily),
   sources: z.array(SourceStatus),
+}).superRefine((s, ctx) => {
+  // ids must be unique and every reference must resolve: a row can never be attributed to another client
+  const clients = new Set<string>(), camps = new Map<string, string>();
+  for (const c of s.clients) { if (clients.has(c.id)) ctx.addIssue({ code: 'custom', message: `duplicate client id ${c.id}` }); clients.add(c.id); }
+  for (const k of s.campaigns) {
+    if (camps.has(k.id) || clients.has(k.id)) ctx.addIssue({ code: 'custom', message: `duplicate id ${k.id}` });
+    if (!clients.has(k.clientId)) ctx.addIssue({ code: 'custom', message: `campaign ${k.id} has no client` });
+    camps.set(k.id, k.clientId);
+  }
+  for (const r of s.daily) if (camps.get(r.campaignId) !== r.clientId) { ctx.addIssue({ code: 'custom', message: `daily row for ${r.campaignId} does not match its client` }); break; }
+  for (const r of s.searchTerms) if (camps.get(r.campaignId) !== r.clientId) { ctx.addIssue({ code: 'custom', message: `search term row does not match its client` }); break; }
 });
 
 export type Vertical = z.infer<typeof Vertical>;
