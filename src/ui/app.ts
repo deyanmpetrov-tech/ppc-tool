@@ -200,7 +200,7 @@ function clientsTable(): HTMLElement {
   const rows = sorted.map((c) => {
     const W = resultWords(c.vertical, state.lang);
     const goal = c.goalKind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(c.goalTarget), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(c.goalTarget) });
-    const now = c.actual === null ? '—' : `${Fm.moneyExact(c.actual)} (${Fm.moneyExact(c.actualLow ?? 0)} – ${c.actualHigh === null ? '∞' : Fm.moneyExact(c.actualHigh)})`;
+    const now = c.actual === null ? '—' : `${c.goalKind === 'cpa' ? t('perOne', { v: Fm.moneyExact(c.actual), x: W.one }) : t('perEuro', { v: Fm.moneyExact(c.actual) })} (${Fm.moneyExact(c.actualLow ?? 0)} – ${c.actualHigh === null ? '∞' : Fm.moneyExact(c.actualHigh)})`;
     const overPct = c.monthPlan > 0 ? Math.round((c.monthProjected / c.monthPlan - 1) * 100) : 0, over = overPct >= 15;
     return h('tr', { 'data-client': c.clientId },
       h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name)),
@@ -296,7 +296,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
 // ---------- followed actions ----------
 function followedTable(items: Item[]): HTMLElement {
   const order = { approved: 0, change_seen: 1, measured: 2 } as Record<string, number>;
-  const sorted = [...items].sort((a, b) => order[a.status]! - order[b.status]! || (b.decidedOn ?? '').localeCompare(a.decidedOn ?? ''));
+  void order; const sorted = [...items].sort((a, b) => (b.decidedOn ?? '').localeCompare(a.decidedOn ?? '')); // newest decision first, so "the last change" is the top row
   return h('table', { class: 'data followed' }, h('thead', {}, h('tr', {}, h('th', {}, t('colClient')), h('th', {}, t('colItem')), h('th', {}, t('colDecided')), h('th', {}, t('colStatus')), h('th', {}, t('colResult')))),
     h('tbody', {}, ...sorted.map((i) => {
       const o = i.outcome ? outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId)) : null, c = text(i);

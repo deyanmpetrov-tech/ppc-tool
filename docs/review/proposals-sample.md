@@ -48,7 +48,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Clicks from this search | 2,654 | 1 Jun – 28 Jul | sum(clicks) for this search term |
 | Money spent on this search | €3,196.77 | 1 Jun – 28 Jul | sum(cost) for this search term |
@@ -106,7 +106,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 22 August | approval status of the ad |
 | Times shown per day, now | 21 | 21 August | impressions yesterday |
@@ -124,6 +124,7 @@ Account context: lead generation; goal: cost per enquiry at most €37.78; agree
 Expected gain: about €297 a month (most likely between €0 and €726)
 
 **Why we think so** — Good evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a hundred times.
+- In short: for this one campaign we ask Google to pay a little less for each enquiry, one small step at a time, and then we watch what happens.
 - In that time it spent €4,693 and brought 64 enquiries: €73.33 each. The goal allows €37.78.
 - To meet the goal, that much money should have brought about 124 enquiries. A gap this large over this long is too unlikely to be bad luck.
 - We move one step at a time: the price we ask Google to aim for is 15% better than today's, not the full goal. Asking for the full goal at once would make Google stop showing the ads.
@@ -163,7 +164,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Money spent | €4,692.89 | 27 May – 18 Aug | sum(cost) |
 | Results counted | 64 | 27 May – 18 Aug | sum(conversions) |
@@ -221,7 +222,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 27 August | approval status of the ad |
 | Times shown per day, now | 0 | 26 August | impressions yesterday |
@@ -279,7 +280,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 1 September | approval status of the ad |
 | Times shown per day, now | 104 | 31 August | impressions yesterday |
@@ -337,7 +338,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 22 September | approval status of the ad |
 | Times shown per day, now | 72 | 21 September | impressions yesterday |
@@ -391,7 +392,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Results counted | 0 | 22 Sept – 23 Sept | sum(conversions) |
 | Clicks | 1,208 | 22 Sept – 23 Sept | sum(clicks) |
@@ -451,7 +452,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Status of the result counter | Lead form sent: removed | 27 September | name and status of the primary conversion action |
 | Results counted | 0 | 11 Sept – 26 Sept | sum(conversions) |
@@ -510,7 +511,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 7 October | approval status of the ad |
 | Times shown per day, now | 137 | 6 October | impressions yesterday |
@@ -566,7 +567,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €516.03 | 1 Oct – 9 Oct | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €350 | 1 October | monthly budget in the plan |
@@ -622,7 +623,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Clicks from this search | 251 | 1 Jun – 2 Aug | sum(clicks) for this search term |
 | Money spent on this search | €515.13 | 1 Jun – 2 Aug | sum(cost) for this search term |
@@ -677,7 +678,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Clicks from this search | 1,381 | 1 Jun – 31 Jul | sum(clicks) for this search term |
 | Money spent on this search | €2,071.22 | 1 Jun – 31 Jul | sum(cost) for this search term |
@@ -733,7 +734,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €8,479.81 | 1 Aug – 17 Aug | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €7,010 | 1 August | monthly budget in the plan |
@@ -789,7 +790,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Clicks from this search | 447 | 1 Jun – 9 Aug | sum(clicks) for this search term |
 | Money spent on this search | €765.36 | 1 Jun – 9 Aug | sum(cost) for this search term |
@@ -846,7 +847,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €218.99 | 1 Aug – 27 Aug | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €170 | 1 August | monthly budget in the plan |
@@ -905,7 +906,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 29 August | approval status of the ad |
 | Times shown per day, now | 87 | 28 August | impressions yesterday |
@@ -959,7 +960,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Results counted | 0 | 2 Sept – 3 Sept | sum(conversions) |
 | Clicks | 321 | 2 Sept – 3 Sept | sum(clicks) |
@@ -1014,7 +1015,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €939.88 | 1 Sept – 4 Sept | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €780 | 1 September | monthly budget in the plan |
@@ -1073,7 +1074,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 12 September | approval status of the ad |
 | Times shown per day, now | 144 | 11 September | impressions yesterday |
@@ -1131,7 +1132,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 12 September | approval status of the ad |
 | Times shown per day, now | 531 | 11 September | impressions yesterday |
@@ -1189,7 +1190,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 16 September | approval status of the ad |
 | Times shown per day, now | 98 | 15 September | impressions yesterday |
@@ -1245,7 +1246,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Results counted | 0 | 11 Sept – 18 Sept | sum(conversions) |
 | Clicks | 257 | 11 Sept – 18 Sept | sum(clicks) |
@@ -1301,7 +1302,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €733.11 | 1 Oct – 11 Oct | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €500 | 1 October | monthly budget in the plan |
@@ -1360,7 +1361,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 18 October | approval status of the ad |
 | Times shown per day, now | 0 | 17 October | impressions yesterday |
@@ -1415,7 +1416,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Clicks from this search | 195 | 1 Jun – 4 Aug | sum(clicks) for this search term |
 | Money spent on this search | €217.07 | 1 Jun – 4 Aug | sum(cost) for this search term |
@@ -1473,7 +1474,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 12 September | approval status of the ad |
 | Times shown per day, now | 0 | 11 September | impressions yesterday |
@@ -1530,7 +1531,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €247.01 | 1 Sept – 14 Sept | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €180 | 1 September | monthly budget in the plan |
@@ -1588,7 +1589,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Status of the result counter | Lead form sent: removed | 25 September | name and status of the primary conversion action |
 | Results counted | 0 | 24 September | sum(conversions) |
@@ -1647,7 +1648,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 30 September | approval status of the ad |
 | Times shown per day, now | 53 | 29 September | impressions yesterday |
@@ -1702,7 +1703,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €307.57 | 24 Sept – 30 Sept | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €230 | 1 October | monthly budget in the plan |
@@ -1759,7 +1760,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €710.61 | 1 Oct – 4 Oct | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €400 | 1 October | monthly budget in the plan |
@@ -1819,7 +1820,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Results counted | 0 | 26 Aug – 4 Oct | sum(conversions) |
 | Clicks | 448 | 26 Aug – 4 Oct | sum(clicks) |
@@ -1876,7 +1877,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Status of the result counter | Purchase: removed | 17 October | name and status of the primary conversion action |
 | Results counted | 0 | 16 October | sum(conversions) |
@@ -1935,7 +1936,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 22 October | approval status of the ad |
 | Times shown per day, now | 0 | 21 October | impressions yesterday |
@@ -1993,7 +1994,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €251.45 | 1 Oct – 24 Oct | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €200 | 1 October | monthly budget in the plan |
@@ -2052,7 +2053,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 27 October | approval status of the ad |
 | Times shown per day, now | 0 | 26 October | impressions yesterday |
@@ -2111,7 +2112,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Results counted | 0 | 27 Sept – 26 Oct | sum(conversions) |
 | Clicks | 205 | 27 Sept – 26 Oct | sum(clicks) |

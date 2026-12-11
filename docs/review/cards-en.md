@@ -6,6 +6,7 @@
 Expected gain: about €122 a month (most likely between €0 and €584)
 
 **Why we think so** — Good evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a hundred times.
+- In short: for this one campaign we ask Google to pay a little less for each order, one small step at a time, and then we watch what happens.
 - In that time it spent €1,579 and brought 9 orders: €3.34 of sales for every €1. The goal is €7.27.
 - To meet the goal, that much money should have brought about 21 orders. A gap this large over this long is too unlikely to be bad luck.
 - We move one step at a time: the price we ask Google to aim for is 15% better than today's, not the full goal. Asking for the full goal at once would make Google stop showing the ads.
@@ -46,7 +47,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Money spent | €1,579.06 | 3 Jun – 28 Jul | sum(cost) |
 | Results counted | 9 | 3 Jun – 28 Jul | sum(conversions) |
@@ -101,7 +102,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Google's decision on the ad | disapproved | 16 August | approval status of the ad |
 | Times shown per day, now | 0 | 15 August | impressions yesterday |
@@ -155,7 +156,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Status of the result counter | Purchase: removed | 1 October | name and status of the primary conversion action |
 | Results counted | 0 | 30 September | sum(conversions) |
@@ -209,7 +210,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Where this month's spend is heading | €635.60 | 1 October | spend so far this month + (daily spend of the other campaigns + this campaign's daily spend since its budget change) × days left |
 | Agreed monthly budget | €330 | 1 October | monthly budget in the plan |
@@ -262,7 +263,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
 
 **Show the numbers behind this** (one click)
-| What was measured | Value | Period | How it was calculated (second click) |
+| What was measured | Value | Period | How it was calculated (for the account lead) (second click) |
 |---|---|---|---|
 | Clicks from this search | 1,727 | 1 Jun – 7 Aug | sum(clicks) for this search term |
 | Money spent on this search | €3,005.85 | 1 Jun – 7 Aug | sum(cost) for this search term |
@@ -303,13 +304,13 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - {pct}% over plan
 - Blue cell: a decision waits for you — open the client. Yellow cell: spend is heading over the agreed budget; if no decision waits there, tell the account lead.
 - You decided
-- Result due
+- result expected on
 - Show them
 - The goal comes from the client's media plan.
 - {n} lines in the decision log could not be read or trusted and were set aside. Nothing from them was applied. Tell the team lead.
 - +{v} a month
 - no money estimate
-- Not seen for {n} days. If you made the change, tell the account lead; if not, make it or press "Undo my decision".
+- The change has not been seen in the account for {n} days. If you made it, tell the account lead; if not, make it, or open the item (click its name) and press "Undo my decision".
 - Nothing for you to do.
 - Anywhere from a loss of {a} to a gain of {b} a month.
 - The desk will not measure this again: the effect is too small to tell apart from chance. That is not a failure.
@@ -327,13 +328,40 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - Later
 - No longer needed
 - Change found
-- Result read
+- Result measured
 - Not saved. Your decision was not recorded. Try again.
 - The desk could not be reached. Check that it is still running on this computer, then try again.
 - Try again
 - Single-key shortcuts are on
 - Single-key shortcuts are off
 - {n} changes you approved more than a week ago are still not visible in the account — check them
+- Draft for the client report (last full month)
+- Copy the draft
+- Settings, and what the desk has learned
+- The desk may adjust a few thresholds from your refusals and from measured results, only inside written limits and only towards more caution. Every change is listed here. Nothing else about the desk changes by itself.
+- No setting has been changed. All are at their written defaults.
+- Setting
+- Now
+- Default
+- Limits
+- Changed
+- Put back to default
+- by the desk on {d}: {why}
+- by a person on {d}
+- All settings (for the team lead)
+- blocked-search proposals were refused several times as "evidence not convincing", so stronger evidence is now required
+- opportunity proposals were refused several times as "evidence not convincing", so stronger evidence is now required
+- overspend alarms met "the client approved the higher budget" several times, so a clearer jump is now required when no budget change is on record
+- measured effects went the wrong way more than once, so only larger opportunities are now proposed
+- stated ranges missed what was measured too often, so ranges are now stated wider
+- How unlikely "no results" must be before a search is proposed for blocking
+- How unlikely a difference must be by chance before an opportunity is proposed
+- How large a jump in spend must be to raise an alarm without a recorded budget change
+- Smallest monthly gain worth a proposal (€)
+- How wide stated ranges are (1 = as computed)
+- Most decisions shown in one day
+- {v} per {x}
+- {v} of sales per €1
 - This month
 - Spent so far: {a}. At the current pace the month ends at about {mid} (most likely between {low} and {high}).
 - Agreed budget for the month: {p}.
@@ -393,7 +421,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - What was measured
 - Value
 - Period
-- How it was calculated
+- How it was calculated (for the account lead)
 - Read from
 - A fact read from the account
 - Strong evidence
@@ -404,7 +432,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - Waits for your decision
 - You said yes — the desk is waiting to see your change
 - Change found in the account — measuring
-- Result read
+- Result measured
 - You said no
 - Postponed
 - No longer needed
