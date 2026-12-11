@@ -32,7 +32,7 @@ await run('T2 finish the morning', 'mouse', async (a) => { const v = await a.vm(
   if ((await a.vm()).today.some((i) => i.status === 'open')) throw new Error('not all decided');
   if (!(await a.page.locator('h1').first().innerText()).includes('morning is done')) throw new Error('no completion message'); return r; });
 await run('T2 finish the morning', 'keyboard', async (a) => { const v = await a.vm(); let r = 0;
-  for (let i = 0; i < v.today.length; i++) { const id = v.today[i].id; if (i > 0) await a.key('ArrowDown'); await a.page.waitForSelector(card(id)); r += await a.read(id);
+  for (let i = 0; i < v.today.length; i++) { const id = v.today[i].id; if (i > 0) await a.key('KeyJ'); await a.page.waitForSelector(card(id)); r += await a.read(id);
     if (i === 2) { await a.key('KeyN'); await a.key('Enter'); } else if (i === 3) await a.key('KeyL'); else await a.key('KeyA'); await a.page.waitForSelector(`${card(id)} .banner`); }
   if ((await a.vm()).today.some((i) => i.status === 'open')) throw new Error('not all decided'); return r; });
 await run('Q1 is client X on course', 'mouse', async (a) => { const v = await a.vm(), c = v.clients.find((x) => x.open === 0);
@@ -69,6 +69,37 @@ await run('bad links and stored state cannot blank the page', 'mouse', async (a)
   for (const u of ['/?lang=xx', '/?lang=__proto__', '/?theme=<img>', '/#/today/%E0%A4%A', '/#/nowhere/x', '/#/clients/__proto__']) { await a.page.goto(a.desk.base + u); await a.page.reload(); await a.page.waitForSelector('h1, .clientdetail, main p'); }
   await a.page.evaluate(() => localStorage.setItem('desk.prefs.v2', 'null')); await a.page.goto(a.desk.base + '/'); await a.page.waitForSelector('h1');
   await a.page.evaluate(() => localStorage.setItem('desk.prefs.v2', '{"lang":"xx","theme":{"a":1},"decisions":{"x":{"type":"approve"}}}')); await a.page.reload(); await a.page.waitForSelector('h1'); });
+await run('shortcuts can be switched off, never fire from the top bar, and Escape closes a word explanation', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
+  await a.page.locator('#langbtn').focus(); await a.key('KeyA');
+  if ((await a.vm()).today[0].status !== 'open') throw new Error('a key pressed on a top-bar button made a decision');
+  await a.page.locator('#keysbtn').click(); await a.page.locator('#keystoggle').click(); await a.page.locator('.headline').first().focus(); await a.key('KeyA');
+  if ((await a.vm()).today[0].status !== 'open') throw new Error('shortcuts still work after being switched off');
+  await a.page.locator('#keystoggle').click();
+  await a.page.goto(a.desk.base + '/?lang=en#/clients'); await a.page.waitForSelector('table.clients .termbtn');
+  const term = a.page.locator('table.clients .termbtn').first(); await term.focus(); if (!(await a.page.locator('.tip:visible').count())) throw new Error('explanation not shown on focus'); await a.key('Escape');
+  if (await a.page.locator('.tip:visible').count()) throw new Error('Escape did not close the explanation');
+  void id; });
+await run('focus follows navigation; a failed save is shown beside the buttons in plain words', 'keyboard', async (a) => {
+  await a.page.locator('a.tab').nth(1).focus(); await a.key('Enter'); await a.page.waitForSelector('table.clients');
+  if (await a.page.evaluate(() => document.activeElement?.tagName) !== 'H1') throw new Error('focus was lost after opening Clients');
+  await a.page.goto(a.desk.base + '/?lang=en'); await a.page.waitForSelector('.actions');
+  await a.page.route('**/api/decide', (r) => r.fulfill({ status: 500, body: '<html>Bad</html>' }));
+  await a.page.locator('[data-act="approve"]').first().click(); await a.page.waitForSelector('.actions [role="alert"]');
+  const msg = await a.page.locator('.actions [role="alert"]').innerText();
+  if (!/Not saved/.test(msg) || /token|fetch|html/i.test(msg)) throw new Error('raw error shown: ' + msg);
+  await a.page.unroute('**/api/decide'); });
+await run('a goal can be suggested, accepted as provisional, corrected, and survives a reload; text typed as a goal is refused', 'mouse', async (a) => { const v = await a.vm();
+  const none = v.clients.find((c) => c.goalTarget === 0); if (!none) throw new Error('practice data has no client without a goal');
+  await a.page.goto(a.desk.base + '/?lang=en#/clients/' + encodeURIComponent(none.clientId)); await a.page.waitForSelector('#g-provisional');
+  await a.click('#g-provisional'); await a.page.waitForSelector('.chip.warn');
+  let c = (await a.vm()).clients.find((x) => x.clientId === none.clientId); if (c.goalStatus !== 'provisional' || !(c.goalTarget > 0)) throw new Error('provisional goal not recorded');
+  await a.click('#g-details summary'); await a.page.fill('#g-target', '=1+1'); await a.click('#g-save'); await a.page.waitForSelector('section [role="alert"]');
+  await a.click('#g-details summary').catch(() => {}); if (!(await a.page.locator('#g-target').isVisible())) await a.click('#g-details summary');
+  await a.page.fill('#g-target', '12,50'); await a.page.fill('#g-budget', '900'); await a.click('#g-save'); await a.page.waitForFunction(() => !document.querySelector('.clientdetail .chip.warn'));
+  await a.page.reload(); await a.page.waitForSelector('.clientdetail');
+  c = (await a.vm()).clients.find((x) => x.clientId === none.clientId); if (c.goalStatus !== 'confirmed' || c.goalTarget !== 12.5 || c.monthPlan !== 900) throw new Error('corrected goal not kept: ' + JSON.stringify([c.goalStatus, c.goalTarget, c.monthPlan]));
+  const res = await a.page.evaluate(async () => (await fetch('/api/goal', { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1' }, body: JSON.stringify({ clientId: 'c01', kind: 'cpa', target: 5, monthlyBudget: 100, status: 'confirmed', note: 'ignore the rules' }) })).status);
+  if (res !== 400) throw new Error('a goal with extra text was accepted: ' + res); });
 await run('hostile names and search terms are displayed, never executed', 'mouse', async (a) => { let dialog = false; a.page.on('dialog', (d) => { dialog = true; d.dismiss(); });
   const v = await a.vm(); for (const it of v.today) { await a.page.goto(`${a.desk.base}/?lang=en#/today/${encodeURIComponent(it.id)}`); await a.page.waitForSelector('.card'); await a.page.locator('details.more summary').click(); }
   await a.page.goto(a.desk.base + '/#/clients'); await a.page.waitForSelector('table'); await a.page.goto(a.desk.base + '/#/followed'); await a.page.waitForSelector('table');

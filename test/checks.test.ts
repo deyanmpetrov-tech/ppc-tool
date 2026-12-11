@@ -28,16 +28,28 @@ describe.each(KINDS)('check %s', (kind) => {
   });
 });
 
-describe('searches in the campaign for the client\'s own name', () => {
-  it('are handed to the account lead unless the search plainly is not from a buyer', () => {
+describe('searches for the client by name', () => {
+  it('are always handed to the account lead: in the own-name campaign, and anywhere else when they contain a brand word from the plan', () => {
     const w = new World({ seed: SEED, accounts: 8, quietShare: 0, kinds: ['wasted_search_term'], size: 'large', casesPerAccount: 1 }); w.run(90);
-    const snap = w.snapshot(), brand = snap.campaigns.find((k) => k.role === 'brand')!;
-    const base = snap.searchTerms.find((t) => t.campaignId === brand.id)!;
-    snap.searchTerms.push({ ...base, term: 'acme company', clicks: 900, cost: 900, conversions: 0 }, { ...base, term: 'acme jobs', clicks: 900, cost: 900, conversions: 0 });
+    const snap = w.snapshot(), brand = snap.campaigns.find((k) => k.role === 'brand')!, other = snap.campaigns.find((k) => k.role !== 'brand' && k.clientId === brand.clientId)!;
+    const base = snap.searchTerms.find((t) => t.campaignId === brand.id)!, waste = { clicks: 900, cost: 900, conversions: 0 };
+    snap.clients.find((c) => c.id === brand.clientId)!.brandTerms = ['Acme'];
+    snap.searchTerms.push({ ...base, term: 'acme company', ...waste }, { ...base, term: 'cheap jobs', ...waste },
+      { ...base, campaignId: other.id, term: 'acme jobs', ...waste }, { ...base, campaignId: other.id, term: 'plumbing jobs', ...waste });
     const r = runEngine(snap, w.goals(), defaultParams());
-    expect(r.candidates.some((c) => c.term === 'acme company')).toBe(false);
-    expect(r.refusals.some((x) => x.reasonKey === 'brand_term' && x.facts.term === 'acme company')).toBe(true);
-    expect(r.candidates.some((c) => c.term === 'acme jobs')).toBe(true);
+    for (const term of ['acme company', 'cheap jobs', 'acme jobs']) {
+      expect(r.candidates.some((c) => c.term === term), term).toBe(false);
+      expect(r.refusals.some((x) => x.reasonKey === 'brand_term' && x.facts.term === term), term).toBe(true);
+    }
+    expect(r.candidates.some((c) => c.term === 'plumbing jobs')).toBe(true);
+  });
+  it('an overspend card in an account whose counting is broken says so and gives no money estimate', () => {
+    const w = new World({ seed: SEED, accounts: 8, quietShare: 0, kinds: ['budget_overpace'], size: 'large', casesPerAccount: 1, caseWindow: [75, 80] }); w.run(95);
+    const snap = w.snapshot(), first = runEngine(snap, w.goals(), defaultParams()).candidates.find((c) => c.kind === 'budget_overpace')!;
+    expect(first.facts.countingBroken).toBeUndefined();
+    const masks = { [first.clientId]: [[snap.asOf.slice(0, 8) + '01', snap.asOf] as [string, string]] };
+    const blind = runEngine(snap, w.goals(), defaultParams(), masks).candidates.find((c) => c.id === first.id);
+    if (blind) { expect(blind.facts.countingBroken).toBe(1); expect(blind.value).toBeNull(); }
   });
 });
 

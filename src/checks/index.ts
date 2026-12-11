@@ -184,6 +184,8 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     let spendNow = best.now;
     if (raisedOnRecord) { const a = ctx.agg(camp.id, change!.date, y, true); if (a.days >= 2) spendNow = a.cost / a.days; }
     const newBudget = Math.max(1, Math.round(raisedOnRecord ? Number(change!.oldValue) : best.before * 1.2));
+    // project the month at the pace since the change, not at a 7-day mean that mixes days before and after it
+    const projectedNow = raisedOnRecord ? (first ? 0 : mtd.cost) + (run.cost / 7 - best.now + spendNow) * remaining : projected;
     // Is the jump beyond chance? Clicks this week against the earlier weekly level, as an over-dispersed count
     // (variance inflated for day-to-day demand swings), not a normal approximation.
     const weeks: number[] = [], wClicks: number[] = [];
@@ -209,12 +211,12 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     const earning = !(vpc > 0) || v.low <= 0;
     out.candidates.push({
       id: `budget_overpace:${camp.id}`, kind: 'budget_overpace', cls: 'broken', clientId: c.id, campaignId: camp.id, term: null,
-      facts: { projected: r2(projected), plan: g.monthlyBudget, overBy: r2(projected - g.monthlyBudget), overPct: Math.round((projected / g.monthlyBudget - 1) * 100), spendNow: r2(spendNow), spendBefore: r2(best.before),
+      facts: { projected: r2(projectedNow), plan: g.monthlyBudget, overBy: r2(projectedNow - g.monthlyBudget), overPct: Math.round((projectedNow / g.monthlyBudget - 1) * 100), daysSinceChange: raisedOnRecord ? dayDiff(y, change!.date) + 1 : 0, spendNow: r2(spendNow), spendBefore: r2(best.before),
         budgetNow: camp.dailyBudget, budgetNew: newBudget, changedOn: raisedOnRecord ? change!.date : '', budgetOld: raisedOnRecord ? Number(change!.oldValue) : 0, mayBeEarning: earning ? 1 : 0,
         // late in the month the overspend can no longer be won back: the card then says so and the step protects next month
-        daysLeft: remaining, canStillSave: r2(Math.min(projected - g.monthlyBudget, savedDay * remaining)), tooLate: savedDay * remaining < 0.25 * (projected - g.monthlyBudget) ? 1 : 0 },
+        daysLeft: remaining, canStillSave: r2(Math.min(projectedNow - g.monthlyBudget, savedDay * remaining)), tooLate: savedDay * remaining < 0.25 * (projectedNow - g.monthlyBudget) ? 1 : 0 },
       evidence: [
-        tr('month_projected_spend', projected, 'eur', 'daily rows, all campaigns', first ? addDays(y, -6) : monthStart(ctx.snap.asOf), y, 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
+        tr('month_projected_spend', projectedNow, 'eur', 'daily rows, all campaigns', first ? addDays(y, -6) : monthStart(ctx.snap.asOf), y, raisedOnRecord ? 'spend so far this month + (daily spend of the other campaigns + this campaign\'s daily spend since its budget change) × days left' : 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
         tr('month_plan', g.monthlyBudget, 'eur', 'media plan', monthStart(ctx.snap.asOf), monthStart(ctx.snap.asOf), 'monthly budget in the plan'),
         tr('spend_per_day_now', spendNow, 'eur', 'daily rows, this campaign', raisedOnRecord ? change!.date : addDays(y, -6), y, 'sum(cost) ÷ days'),
         tr('spend_per_day_before', best.before, 'eur', 'daily rows, this campaign', addDays(y, -41), addDays(y, -14), 'sum(cost) ÷ days'),
@@ -290,9 +292,6 @@ export function budgetLimitedWinner(ctx: Ctx): CheckOut {
 /** Words that show the searcher wants to buy or enquire. Zero results on such a search points at the page or the offer, not at the search. */
 const BUYING = /(^|\s)(price|prices|buy|order|shop|cost|quote|offer|book|цена|цени|купи|поръчай|поръчка|оферта|магазин)(\s|$)/i;
 
-/** Words that show the searcher is not a buyer at all. Only such searches may be blocked in the campaign for the client's own name. */
-const NOT_A_BUYER = /(^|\s)(free|jobs?|careers?|salary|internship|wiki|wikipedia|diy|course|courses|second hand|used|pdf|download|meaning|definition|безплатно|безплатен|безплатна|работа|заплата|стаж|уикипедия|втора ръка|значение|курс|курсове)(\s|$)/i;
-
 /** Opportunity: a search term keeps costing money and has never led to a conversion. */
 export function wastedSearchTerm(ctx: Ctx): CheckOut {
   const out: CheckOut = { candidates: [], refusals: [], tests: 0 };
@@ -305,15 +304,16 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
     if (cConv === 0) continue; // nothing to compare against (or tracking is down)
     const clientRate = cConv / cClicks;
     const role = ctx.snap.campaigns.find((k) => k.id === campId)?.role ?? 'unknown';
+    const brandWords = (ctx.client(clientId).brandTerms ?? []).map((w) => w.toLowerCase()).filter((w) => w.length >= 3);
     // usual rate = the campaign's OTHER searches, shrunk toward the client's rate
     for (const t of terms) {
       const rest = terms.filter((x) => x !== t && !(x.conversions === 0 && x.clicks >= 20)), p0 = shrinkRate(sum(rest.map((x) => x.conversions)), sum(rest.map((x) => x.clicks)), clientRate, 200);
       out.tests++; // every term of the campaign is part of the family of comparisons
       if (t.conversions > 0 || t.clicks < 20) continue;
-      // In the campaign for the client's own name, a search without results is usually an existing customer finding the
-      // site (log-in, address, phone). Blocking it hides the client from people who look for them by name: the lead decides.
-      // The exception is a search that plainly is not from a buyer ("free", "jobs"): that one is proposed as usual.
-      if (role === 'brand' && !NOT_A_BUYER.test(t.term)) { if (Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks) < ctx.params.termMaxP) out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'brand_term', facts: { term: t.term, clicks: t.clicks } }); continue; }
+      // A search for the client by name (any search in the own-name campaign, or one containing a brand word from the plan)
+      // is usually an existing customer finding the site. Blocking it gives up the client's place on its own name, and the
+      // query may be picked up elsewhere at a higher price. That is the account lead's decision, never a routine step.
+      if (role === 'brand' || brandWords.some((w) => t.term.toLowerCase().includes(w))) { if (Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks) < ctx.params.termMaxP) out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'brand_term', facts: { term: t.term, clicks: t.clicks } }); continue; }
       if (BUYING.test(t.term)) { if (Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks) < ctx.params.termMaxP) out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'buying_intent', facts: { term: t.term, clicks: t.clicks } }); continue; }
       // Terms differ naturally. To call one wasted it must be clearly worse than a share of the usual rate,
       // not merely below average: p = chance of zero conversions if it converted at that reduced rate.

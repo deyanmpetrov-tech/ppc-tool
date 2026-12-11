@@ -17,7 +17,10 @@ export type LogEvent =
   | { type: 'withdrawn'; id: string; date: string }
   | { type: 'change_seen'; id: string; date: string; changeDate: string }
   | { type: 'measured'; id: string; date: string; outcome: Outcome }
-  | { type: 'param_changed'; id: string; date: string; from: number; to: number; by: 'human' | 'learning' };
+  | { type: 'param_changed'; id: string; date: string; from: number; to: number; by: 'human' | 'learning' }
+  /** a goal entered or corrected by a human in the desk; id is the client */
+  | { type: 'goal_set'; id: string; date: string; goal: StoredGoal };
+export interface StoredGoal { kind: 'cpa' | 'roas'; target: number; monthlyBudget: number; valuePerConversion: number | null; marginRate: number | null; status: 'confirmed' | 'provisional' }
 /** Reasons a human may give for saying no. A fixed list: free text never enters the log. */
 export const REFUSE_REASON_KEYS = ['client_asked_not_to', 'already_done', 'term_is_relevant', 'client_approved_budget', 'evidence_not_convincing', 'wrong_timing'] as const;
 export interface Outcome {

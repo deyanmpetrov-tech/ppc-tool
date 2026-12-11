@@ -7,10 +7,14 @@
 import { z } from 'zod';
 import { Snapshot, Goal, IsoDate, addDays, dayDiff, cleanText, cleanTerm } from '../schema/index';
 import { runEngine } from '../engine/run';
-import { planDay, detectChanges, reduce, outageMasks, ownRaises, REFUSE_REASON_KEYS, type LogEvent, type Item } from '../engine/desk';
+import { planDay, detectChanges, reduce, outageMasks, ownRaises, REFUSE_REASON_KEYS, type LogEvent, type Item, type StoredGoal } from '../engine/desk';
 import { measureDue } from '../engine/measure';
 import { defaultParams, setParam, PARAM_DEFS, type Params, type ParamName } from '../engine/params';
 import type { Proposal, Refusal, ClientSummary } from '../engine/types';
+import { buildContext } from '../engine/context';
+import { forecastMonth, provisionalGoal, type Forecast, type Suggestion } from '../engine/plan';
+
+export interface Planning { forecast: Forecast; suggestion: Suggestion | null; history: { date: string; goal: StoredGoal }[] }
 
 export interface TrackRecord { kind: string; proposed: number; approved: number; refused: number; waiting: number; measured: number; confirmed: number; inconclusive: number; contradicted: number; restored: number }
 export interface ViewModel {
@@ -24,6 +28,8 @@ export interface ViewModel {
   sources: Snapshot['sources'];
   sinceLast: { newToday: number; changesSeen: number; resultsIn: number; withdrawn: number };
   params: { name: string; value: number; min: number; max: number }[];
+  /** per client: where the month is heading, a suggested goal when none exists, and the goal's history */
+  planning: Record<string, Planning>;
   run: { rows: number; tests: number; ms: number };
 }
 
@@ -35,6 +41,10 @@ export const Decision = z.discriminatedUnion('type', [
   z.object({ type: z.literal('undo'), id: z.string().min(1).max(400) }).strict(),
 ]);
 export type Decision = z.infer<typeof Decision>;
+const GoalFields = { kind: z.enum(['cpa', 'roas']), target: z.number().finite().positive().max(1e5), monthlyBudget: z.number().finite().positive().max(1e7),
+  valuePerConversion: z.number().finite().positive().max(1e6).nullable().default(null), marginRate: z.number().positive().max(1).nullable().default(null), status: z.enum(['confirmed', 'provisional']) };
+/** A goal as a human may enter it. Numbers only: no free text travels with a goal. */
+export const GoalInput = z.object({ clientId: z.string().min(1).max(64), ...GoalFields }).strict();
 const Num = z.number().finite().min(-1e7).max(1e7);
 // stored text is treated exactly like text from outside: cleaned again on the way back in
 const Txt = z.string().max(400).transform(cleanText), Term = z.string().max(300).transform(cleanTerm), Ref = z.string().min(1).max(400).refine((x) => !/^(__proto__|constructor|prototype)$/.test(x) && cleanTerm(x) === x.replace(/\s+/g, ' ').trim(), 'unsafe reference');
@@ -60,6 +70,7 @@ export const StoredEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('refuse'), ...base, reason: z.enum(REFUSE_REASON_KEYS) }).strict(), z.object({ type: z.literal('defer'), ...base, until: IsoDate }).strict(),
   z.object({ type: z.literal('change_seen'), ...base, changeDate: IsoDate }).strict(), z.object({ type: z.literal('measured'), ...base, outcome: StoredOutcome }).strict(),
   z.object({ type: z.literal('param_changed'), ...base, from: Num, to: Num, by: z.enum(['human', 'learning']) }).strict(),
+  z.object({ type: z.literal('goal_set'), ...base, goal: z.object(GoalFields).strict() }).strict(),
 ]);
 
 export class Desk {
@@ -67,7 +78,7 @@ export class Desk {
   #params: Params = defaultParams();
   #goals: Goal[];
   #persist: (e: LogEvent) => void;
-  #last: { snap: Snapshot; todayIds: string[]; held: Proposal[]; refusals: Refusal[]; clients: ClientSummary[]; since: ViewModel['sinceLast']; run: ViewModel['run'] } | null = null;
+  #last: { planning: Record<string, Planning>; snap: Snapshot; todayIds: string[]; held: Proposal[]; refusals: Refusal[]; clients: ClientSummary[]; since: ViewModel['sinceLast']; run: ViewModel['run'] } | null = null;
 
   constructor(goals: unknown, persist: (e: LogEvent) => void = () => {}, stored: unknown[] = []) {
     this.#goals = Goal.array().parse(goals); this.#persist = persist;
@@ -75,6 +86,7 @@ export class Desk {
       try {
         const e = StoredEvent.parse(raw) as LogEvent;
         if (e.type === 'shown') { if (e.proposal.id !== e.id) throw new Error('item does not match its proposal'); const z0 = e.proposal.facts.zeroFrom; if (z0 !== undefined && !IsoDate.safeParse(z0).success) throw new Error('bad date'); if (e.proposal.value && Math.abs(e.proposal.value.mid) > 1e6) throw new Error('implausible value'); }
+        else if (e.type === 'goal_set') this.#applyGoal(e.id, e.goal);
         else if (e.type !== 'param_changed' && !reduce(this.#log).has(e.id)) throw new Error('decision about an item that was never shown');
         if (e.type === 'param_changed') { if (e.from !== this.#params[e.id as ParamName]) throw new Error('settings history does not join up'); this.#params = setParam(this.#params, e.id as ParamName, e.to, e.by); }
         this.#log.push(e);
@@ -89,6 +101,20 @@ export class Desk {
   get params(): Readonly<Params> { return { ...this.#params }; }
   get asOf(): string | null { return this.#last?.snap.asOf ?? null; }
   #append(events: LogEvent[]) { for (const e of events) { this.#persist(e); this.#log.push(e); } }
+
+  #applyGoal(clientId: string, g: StoredGoal) {
+    const goal = Goal.parse({ clientId, ...g, source: 'entered in the desk' });
+    this.#goals = [...this.#goals.filter((x) => x.clientId !== clientId), goal];
+  }
+  /** Enter or correct a client's goal. Validated, logged, and the morning is recomputed with it. */
+  setGoal(input: unknown): ViewModel {
+    const g = GoalInput.parse(input); if (!this.#last) throw new Error('no morning run yet');
+    if (!this.#last.snap.clients.some((c) => c.id === g.clientId)) throw new Error('unknown client');
+    const { clientId, ...goal } = g;
+    this.#append([{ type: 'goal_set', id: clientId, date: this.#last.snap.asOf, goal }]);
+    this.#applyGoal(clientId, goal);
+    return this.morning(this.#last.snap);
+  }
 
   /** Change one setting. Bounds and safeguards are enforced; the change is logged and reversible. */
   setParam(name: string, value: number, by: 'human' | 'learning', date: string) {
@@ -125,7 +151,10 @@ export class Desk {
     this.#append(plan.events.filter((e) => !(e.type === 'shown' && shownToday.has(e.id)))); // a second run on the same day (or after a restart) does not duplicate entries
     for (const id of shownToday) if (!prevIds.includes(id)) prevIds.push(id);
     const todayIds = [...new Set([...prevIds, ...plan.today.map((p) => p.id)])];
-    this.#last = { snap, todayIds, held: plan.held.map((h) => h.proposal), refusals: res.refusals, clients: res.clients,
+    const ctx = buildContext(snap, this.#goals, this.#params, masks), planning: Record<string, Planning> = Object.create(null);
+    for (const c of snap.clients) planning[c.id] = { forecast: forecastMonth(ctx, c.id), suggestion: this.#goals.some((g) => g.clientId === c.id) ? null : provisionalGoal(snap, c.id, this.#params),
+      history: this.#log.filter((e) => e.type === 'goal_set' && e.id === c.id).map((e) => ({ date: e.date, goal: (e as Extract<LogEvent, { type: 'goal_set' }>).goal })) };
+    this.#last = { snap, todayIds, held: plan.held.map((h) => h.proposal), refusals: res.refusals, clients: res.clients, planning,
       since: { newToday: plan.today.filter((p) => !before.get(p.id) || before.get(p.id)!.status !== 'open').length, changesSeen: seen.length, resultsIn: measured.length, withdrawn: plan.events.filter((e) => e.type === 'withdrawn').length },
       run: { rows: res.stats.rows, tests: res.stats.tests, ms: Math.round(performance.now() - t0) } };
     return this.view();
@@ -134,7 +163,7 @@ export class Desk {
   /** The current picture, derived from the log and the last run. Safe to call after every decision. */
   view(): ViewModel {
     if (!this.#last) throw new Error('no morning run yet');
-    const { snap, todayIds, held, refusals, clients, since, run } = this.#last;
+    const { snap, todayIds, held, refusals, clients, since, run, planning } = this.#last;
     const items = reduce(this.#log), all = [...items.values()];
     const today = todayIds.map((id) => items.get(id)).filter((i): i is Item => !!i);
     const followed = all.filter((i) => i.status === 'approved' || i.status === 'change_seen' || i.status === 'measured').sort((a, b) => (b.decidedOn ?? '').localeCompare(a.decidedOn ?? ''));
@@ -155,7 +184,7 @@ export class Desk {
       today, held, followed, decided: all.filter((i) => i.status === 'refused' || i.status === 'deferred'),
       refusals, names, trackRecord, sources: snap.sources, sinceLast: since,
       params: (Object.keys(PARAM_DEFS) as ParamName[]).map((name) => ({ name, value: this.#params[name], min: PARAM_DEFS[name].min, max: PARAM_DEFS[name].max })),
-      run,
+      planning, run,
     };
   }
 }

@@ -181,3 +181,32 @@ campaign names (text would then steer behaviour in an unbounded way).
 - Fire fixtures use 20 planted cases instead of 8, with a 65% floor: over 80 cases the weakest
   check handles 81%, and with 8 cases a 70% floor failed by chance in 2 of 10 seeds.
   Rejected: keeping 8 cases and lowering the floor further (hides a real regression).
+
+## D22 — Round-7 PPC findings: brand words from the plan; cards know about each other (2026-12-11)
+A fresh senior reviewer signed 38 of 42 and refused three negatives on searches containing the
+client's name and one overspend card that ignored a counting outage in the same account.
+Decided:
+- `Client.brandTerms` (from the plan). A search in the own-name campaign, or any search containing
+  a brand word, is never proposed for blocking: it goes to the account lead with a reason. The
+  D20 exception for "plainly non-buyer" words is withdrawn — the reviewer refused exactly those.
+  Without brand words in the plan the card itself stops the reader on the client's name.
+- An overspend card for a client whose counting is broken says results cannot be read, gives no
+  money estimate, requires the lead's confirmation, and is named on the tracking card as the one
+  budget change allowed during the outage.
+- The month-end figure on an overspend card is a projection (at the pace since the change) and is
+  labelled as one; only the budget change is called a fact.
+Cost, stated: every planted wasted search in the simulator that contains the brand word is now a
+hand-off, so opportunity recall and decision value in replay fall. Precision ranks above both.
+Rejected: guessing brand words from client or campaign names (unbounded text steering behaviour).
+
+## D23 — Planning stage, first slice (2026-12-11)
+- Goals come from a media plan table (`parsePlan`: one row per client; cells are data, amounts
+  must be plain numbers, bad rows are reported by line and skipped).
+- A goal can be entered or corrected in the desk (`goal_set` events in the signed log, numbers
+  only, replayed on restart; the morning is recomputed with the new goal).
+- With no goal the desk suggests a provisional one: what the account achieved over 12 weeks,
+  labelled provisional, or "not enough data" under 10 results.
+- Month forecast: spend and results as 90% ranges; tested to hold the real month end at least
+  80% of the time on synthetic accounts.
+Rejected: forecasting with a fitted seasonal model (too little history on small accounts to fit
+honestly); free-text notes on goals (text would enter the log).

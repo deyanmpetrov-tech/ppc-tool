@@ -28,8 +28,8 @@
    "steps": 6,
    "clicks": 6,
    "keys": 0,
-   "wordsRead": 223,
-   "klmSeconds": 83
+   "wordsRead": 231,
+   "klmSeconds": 85
   },
   {
    "task": "T2 finish the morning",
@@ -38,8 +38,8 @@
    "steps": 6,
    "clicks": 0,
    "keys": 6,
-   "wordsRead": 223,
-   "klmSeconds": 76
+   "wordsRead": 231,
+   "klmSeconds": 79
   },
   {
    "task": "Q1 is client X on course",
@@ -130,6 +130,36 @@
    "keys": 0,
    "wordsRead": 0,
    "klmSeconds": 0
+  },
+  {
+   "task": "shortcuts can be switched off, never fire from the top bar, and Escape closes a word explanation",
+   "mode": "keyboard",
+   "ok": true,
+   "steps": 3,
+   "clicks": 0,
+   "keys": 3,
+   "wordsRead": 0,
+   "klmSeconds": 5
+  },
+  {
+   "task": "focus follows navigation; a failed save is shown beside the buttons in plain words",
+   "mode": "keyboard",
+   "ok": true,
+   "steps": 1,
+   "clicks": 0,
+   "keys": 1,
+   "wordsRead": 0,
+   "klmSeconds": 2
+  },
+  {
+   "task": "a goal can be suggested, accepted as provisional, corrected, and survives a reload; text typed as a goal is refused",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 5,
+   "clicks": 5,
+   "keys": 0,
+   "wordsRead": 0,
+   "klmSeconds": 13
   },
   {
    "task": "hostile names and search terms are displayed, never executed",

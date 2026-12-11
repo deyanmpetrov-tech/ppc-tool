@@ -2,9 +2,15 @@
 import { World, type WorldConfig } from '../sim/world';
 import { Desk, type ViewModel } from './service';
 
+/** Practice plan: the last client with nothing planted has no goal yet, so the provisional-goal flow can be practised. */
+export function demoGoals(world: World) {
+  const none = [...world.clients].reverse().find((c) => !world.cases.some((k) => k.clientId === c.client.id))?.client.id;
+  return world.goals().filter((g) => g.clientId !== none);
+}
+
 export function demoState(cfg: Partial<WorldConfig> = {}, days = 150, awayDays = 6, persist: ConstructorParameters<typeof Desk>[1] = () => {}, prepare: (w: World) => void = () => {}): { vm: ViewModel; desk: Desk; world: World } {
   const world = new World({ seed: 11, ...cfg }); prepare(world); world.run(70);
-  const desk = new Desk(world.goals(), persist);
+  const desk = new Desk(demoGoals(world), persist);
   let vm!: ViewModel, n = 0;
   for (let d = 70; d <= days; d++) {
     vm = desk.morning(world.snapshot(d));

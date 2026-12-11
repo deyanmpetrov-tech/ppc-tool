@@ -110,7 +110,7 @@ export class World {
       const drawn = (['small', 'small', 'mid', 'mid', 'large'] as const)[r.int(5)]!; const size = this.cfg.size ?? drawn;
       const vertical: Vertical = r.next() < 0.6 ? 'leadgen' : 'ecommerce';
       const id = `c${String(i + 1).padStart(2, '0')}`;
-      const client: Client = { id, name: `Synthetic ${vertical === 'leadgen' ? 'Services' : 'Shop'} ${i + 1}`, vertical, currency: 'EUR' };
+      const client: Client = { id, name: `Synthetic ${vertical === 'leadgen' ? 'Services' : 'Shop'} ${i + 1}`, vertical, currency: 'EUR', brandTerms: ['brand'] };
       const convPerMonth = size === 'small' ? 6 + r.int(8) : size === 'mid' ? 30 + r.int(30) : 150 + r.int(150);
       const cpc = 0.4 + r.next() * 1.6;
       const cvr = vertical === 'leadgen' ? 0.03 + r.next() * 0.05 : 0.012 + r.next() * 0.02;

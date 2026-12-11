@@ -25,12 +25,12 @@ export function startServer(desk: Desk, port: number, webDir: string) {
     const file = req.method === 'GET' ? files.get(path) : undefined;
     if (file) return send(res, 200, file.body, file.type);
     if (req.method === 'GET' && path === '/api/vm') return send(res, 200, JSON.stringify(desk.view()));
-    if (req.method === 'POST' && path === '/api/decide') {
+    if (req.method === 'POST' && (path === '/api/decide' || path === '/api/goal')) {
       const origin = req.headers.origin, type = String(req.headers['content-type'] ?? '').split(';')[0]!.trim();
       if (req.headers['x-desk'] !== '1' || (origin !== undefined && origin !== `http://${host}`) || type !== 'application/json') return send(res, 403, '{"error":"forbidden"}');
       let body = ''; req.on('data', (c) => { body += c; if (body.length > 2000) req.destroy(); });
       req.on('end', () => {
-        try { desk.decide(JSON.parse(body)); send(res, 200, JSON.stringify(desk.view())); }
+        try { if (path === '/api/goal') desk.setGoal(JSON.parse(body)); else desk.decide(JSON.parse(body)); send(res, 200, JSON.stringify(desk.view())); }
         catch (e) { send(res, 400, JSON.stringify({ error: e instanceof Error ? e.message.slice(0, 200) : 'bad request' })); }
       });
       return;

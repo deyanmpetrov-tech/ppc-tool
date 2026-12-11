@@ -1,6 +1,6 @@
 import { replay } from './sim/replay';
 import { HARSH } from './sim/world';
-import { demoState } from './app/demo';
+import { demoState, demoGoals } from './app/demo';
 import { Desk } from './app/service';
 import type { World } from './sim/world';
 import { openStore, defaultDataDir } from './app/store';
@@ -51,7 +51,7 @@ if (cmd === 'replay') {
   } else {
     // later runs: the log on disk is the truth. Every line is re-checked; the accounts are rebuilt from the same scenario.
     const { world } = demoState(cfg, day, 6, () => {}, prepare);
-    desk = new Desk(world.goals(), store.append, stored.events);
+    desk = new Desk(demoGoals(world), store.append, stored.events);
     desk.morning(world.snapshot(day));
   }
   desk.storeWarnings = stored.skipped + desk.quarantined;

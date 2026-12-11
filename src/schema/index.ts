@@ -37,6 +37,8 @@ const TermText = z.string().min(1).max(300).transform(cleanTerm).refine((x) => x
 export const Vertical = z.enum(['leadgen', 'ecommerce']);
 export const Client = z.object({
   id: Id, name: ExternalText, vertical: Vertical, currency: z.literal('EUR'),
+  /** words that make a search a search for this client by name (from the plan). Such searches are never proposed for blocking. */
+  brandTerms: z.array(TermText).max(20).default([]),
 });
 export const Goal = z.object({
   clientId: Id,
