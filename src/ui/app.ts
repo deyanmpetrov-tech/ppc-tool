@@ -1,6 +1,6 @@
 /**
  * Interface. Five layouts over the same components, data and texts (prototype stage).
- * All external text goes through text nodes — never innerHTML — so names and search terms
+ * All external text goes through text nodes, never through markup strings, so names and search terms
  * are displayed, never interpreted.
  */
 import type { ViewModel } from '../app/service';
