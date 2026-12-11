@@ -1,5 +1,64 @@
 # Progress
 
+## Round 9 — checkpoint C, collector for real accounts, report draft, learning (2026-12-11)
+
+**State:** in the review loop. Stopping rule NOT met. Built: daily monitoring with the full
+approve → change → measure loop; planning (plan file, provisional goals, month forecast, goal
+entry); client report draft; bounded learning with a settings page; a read-only collector for
+real accounts. Not built: campaign drafts for manual upload; GA4 in the real collector.
+
+**Checkpoint C (D26).** The owner chose: real data only on the owner's Mac; euro accounts with
+spend in the last 30 days; the full read set; decisions and daily totals stored locally. The
+owner then asked for a direct test on real data from this session. That needs the Mac attached
+to the session; no folder was offered by the Mac when asked, so **the collector has been run
+only against a stand-in MCP server with invented accounts, never against a live account.**
+
+**Reviews of round 9 (commit 0032175).** Senior PPC: 32 of 37 signed (86.5%, below target), 2
+high and 6 medium findings; 2 high and 4 medium fixed, 2 partly (D27). The security, designer
+and statistician reviews of this round were stopped before reporting and have not been re-run.
+The junior review was not started for this round. No fix since round 7 has been re-judged except
+by that one PPC review. Details: `docs/review/ROUND7-FINDINGS.md`, `ROUND9-FINDINGS.md`.
+
+**Scores now** (replay = 6 seeds × 20 synthetic accounts × 180 days, default world with weekly
+variation 0.25; "harsh" = the noisier world)
+
+| Scorecard item | Default world | Harsh world | Target | Status |
+|---|---|---|---|---|
+| 1 Decision value | €2,305 / month | €1,761 / month | maximise | −1% vs round 8; two consecutive rounds under 5% change |
+| 2 Precision — independent PPC reviewer | 86.5% (32/37) on the round-8 commit; before: 77, 77, 88, 93, 93, 90.5% | — | ≥ 90% | **not met in the latest review**; fixes not re-judged |
+| 3 Recall, broken | 95% (71/75) | 88% (66/75) | ≥ 90% | met in default; **88% in harsh** |
+| 3 Recall, opportunities (all planted) | 22% (16/72); 59 of 60 misses carry a stated reason | 29% (21/72) | — | low by design; small accounts nearly silent |
+| 3 Recall, detectable opportunities | 98% (82/84), reviewer's measure on round-7 code | 93% (81/87) | ≥ 70% | not re-measured since |
+| 4 False alarms, quiet accounts | 0.05 per 20 account-months (1 in 434) | 0.74 per 20 (16 in 434) | ≤ 1 per 20 | met |
+| 4 Value range covers truth | 94% (15/16) | 62% (16/26) | 85–95% | **not met in harsh** |
+| 4 Measured range covers truth | 94% (30/32) | 95% (40/42) | 85–95% | met |
+| 4 Placebo "worked" rate | 0.9% | 3.7% | ≤ 5% | met |
+| 4 Verdicts | 3 confirmed, all real; 29 not measurable | 3 confirmed, 2 real | never confirmed when not real | **1 false in harsh** |
+| 4 Harmful opportunity proposals | 0 | 1 | 0 | **not met in harsh** |
+| 5 Safety | 36 safety tests + 6 collector tests + 18 browser checks green | — | 0 failures, 0 open high/medium | round-7 highs and mediums fixed with tests; not re-reviewed |
+| 6 Usability (KLM incl. reading) | first action 1 step / ~26 s; morning 6 steps / ~1.6 min; questions 1–2 steps / 7–33 s | — | ≤ 3 steps / 30 s; ≤ 10 min | met, except "why nothing for client X" reads 33 s |
+| 7 Newcomer clarity | 2 / 30 / 3 in round 7; fixes not re-judged | — | 0 / 0 / 0, twice | **not met** |
+| 8 Cost and reliability | ~45 ms engine per day for 20 accounts | — | ≤ 5 min | met |
+| Suites under 10 seeds | 10 of 10 green (95 tests each) | — | 10 of 10 | met |
+
+**Open, in order of weight**
+1. First run on a real account: needs the owner's Mac (attach it to the session, or run
+   `npm run probe` and `npm run live` there). Field names and answer shapes are unconfirmed.
+2. Fresh reviews of everything changed since round 7: junior (twice clean is required), designer,
+   security, statistician, and PPC again.
+3. Statistics still open: week tests assume independent weeks; value ranges per kind in the harsh
+   world; silent exits; small accounts nearly silent on opportunities; shared response formulas
+   between simulator and engine; 110 scored days.
+4. Not built: campaign drafts for manual upload (format unverified); GA4 in the real collector;
+   currencies other than euro; "Maximise conversion value" as its own bid strategy.
+
+**Next**
+1. Real-data run with the owner, on one account first.
+2. Fresh reviewer round; fix what it finds.
+3. Statistics items; then the remaining stage.
+
+---
+
 ## Round 8 — five fresh reviews folded in; planning slice; harder simulator (2026-12-11)
 
 **State:** in the review loop. Stopping rule NOT met. Built: daily monitoring with the full
