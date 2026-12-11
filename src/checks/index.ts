@@ -69,7 +69,7 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     if (removed || statFire) {
       out.candidates.push({
         id: `tracking_stopped:${c.id}`, kind: 'tracking_stopped', cls: 'broken', clientId: c.id, campaignId: null, term: null,
-        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0 },
+        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
         evidence, strength: removed ? 'fact' : 'strong', pValue: removed ? null : Math.min(pBase, pGa),
         action: { type: 'fix_tracking', clientId: c.id }, value: null, valueReasonKey: 'value_unknown_tracking',
         effortMin: 30, readOn: addDays(ctx.snap.asOf, 3), method: 'fact_restored', restartsLearning: false, gateOk: true,
@@ -168,7 +168,7 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
       facts: { projected: r2(projected), plan: g.monthlyBudget, overBy: r2(projected - g.monthlyBudget), overPct: Math.round((projected / g.monthlyBudget - 1) * 100), spendNow: r2(spendNow), spendBefore: r2(best.before),
         budgetNow: camp.dailyBudget, budgetNew: newBudget, changedOn: raisedOnRecord ? change!.date : '', budgetOld: raisedOnRecord ? Number(change!.oldValue) : 0, mayBeEarning: earning ? 1 : 0 },
       evidence: [
-        tr('month_projected_spend', projected, 'eur', 'daily rows, all campaigns', monthStart(ctx.snap.asOf), y, 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
+        tr('month_projected_spend', projected, 'eur', 'daily rows, all campaigns', first ? addDays(y, -6) : monthStart(ctx.snap.asOf), y, 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
         tr('month_plan', g.monthlyBudget, 'eur', 'media plan', monthStart(ctx.snap.asOf), monthStart(ctx.snap.asOf), 'monthly budget in the plan'),
         tr('spend_per_day_now', spendNow, 'eur', 'daily rows, this campaign', raisedOnRecord ? change!.date : addDays(y, -6), y, 'sum(cost) ÷ days'),
         tr('spend_per_day_before', best.before, 'eur', 'daily rows, this campaign', addDays(y, -41), addDays(y, -14), 'sum(cost) ÷ days'),
@@ -206,7 +206,7 @@ export function budgetLimitedWinner(ctx: Ctx): CheckOut {
     const newBudget = Math.max(k.dailyBudget + 1, Math.round(k.dailyBudget * (1 + step)));
     const extraCost = (newBudget - k.dailyBudget) * M;
     const y = addDays(ctx.snap.asOf, -1), runRate = ctx.aggClient(k.clientId, addDays(y, -6), y, true).cost / 7 * M;
-    if (runRate + extraCost > g.monthlyBudget * 1.05) {
+    if (runRate + extraCost > g.monthlyBudget) {
       out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'budget_limited_winner', reasonKey: 'would_exceed_plan', facts: { runRate: r2(runRate), extra: r2(extraCost), plan: g.monthlyBudget } });
       continue;
     }
@@ -239,6 +239,9 @@ export function budgetLimitedWinner(ctx: Ctx): CheckOut {
   return out;
 }
 
+/** Words that show the searcher wants to buy or enquire. Zero results on such a search points at the page or the offer, not at the search. */
+const BUYING = /(^|\s)(price|prices|buy|order|shop|cost|quote|offer|book|цена|цени|купи|поръчай|поръчка|оферта|магазин)(\s|$)/i;
+
 /** Opportunity: a search term keeps costing money and has never led to a conversion. */
 export function wastedSearchTerm(ctx: Ctx): CheckOut {
   const out: CheckOut = { candidates: [], refusals: [], tests: 0 };
@@ -255,6 +258,7 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
     for (const t of terms) {
       out.tests++; // every term of the campaign is part of the family of comparisons
       if (t.conversions > 0 || t.clicks < 20) continue;
+      if (BUYING.test(t.term)) { if (Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks) < ctx.params.termMaxP) out.refusals.push({ clientId, campaignId: campId, check: 'wasted_search_term', reasonKey: 'buying_intent', facts: { term: t.term, clicks: t.clicks } }); continue; }
       // Terms differ naturally. To call one wasted it must be clearly worse than a share of the usual rate,
       // not merely below average: p = chance of zero conversions if it converted at that reduced rate.
       const p = Math.pow(1 - p0 * ctx.params.termNullFactor, t.clicks);
@@ -304,22 +308,39 @@ export function campaignOverTarget(ctx: Ctx): CheckOut {
     // A campaign picked for looking bad is partly unlucky (regression to the mean): add back the shrinkage toward the client's rate.
     const cl = ctx.aggClient(k.clientId, from, to), clientRate = cl.clicks > 0 ? cl.conversions / cl.clicks : 0;
     const lift = a.clicks > 0 ? Math.max(0, shrinkRate(a.conversions, a.clicks, clientRate, ctx.params.shrinkClicks) * a.clicks - a.conversions) : 0;
-    // with a bid target at the goal the campaign stops losing: the value is the loss it makes today
-    const loss = (conv: number, part: number) => r2((a.cost - (conv + lift * part) * vpc) / a.days * M);
-    const v = widen({ low: loss(ci.high, 1), mid: loss(a.conversions, 0.5), high: loss(ci.low, 0) }, ctx.params.rangeWidth);
+    // The target is set one step (15%) better than what the campaign achieves today, never straight at the goal:
+    // a target far from reality makes automated bidding stop showing the ads.
+    const step = ctx.params.targetStep, r = 1 - step;
+    const actual = g.kind === 'cpa' ? a.cost / Math.max(a.conversions, 0.5) : a.convValue / a.cost;
+    const newTarget = g.kind === 'cpa' ? Math.max(g.target, r2(actual * r)) : Math.min(g.target, r2(actual / r));
+    // Expected effect: bids and volume scale by r = target ÷ the campaign's TRUE cost per result, so cost by r² and
+    // results by r. The true cost is uncertain (few results), so r is too: if the campaign is really better than it
+    // looked, the new target changes little (r near 1); if worse, it changes more.
+    const gainAt = (trueConv: number) => {
+      const rr = g.kind === 'cpa' ? Math.min(1, newTarget / (a.cost / Math.max(trueConv, 0.5))) : Math.min(1, ((trueConv * (a.convValue / Math.max(a.conversions, 0.5))) / a.cost) / newTarget);
+      const rc = Math.max(0.1, rr);
+      return r2(((trueConv * rc * vpc - a.cost * rc * rc) - (trueConv * vpc - a.cost)) / a.days * M);
+    };
+    const pts = [gainAt(ci.low), gainAt(a.conversions), gainAt(a.conversions + lift), gainAt(ci.high + lift)];
+    const v = widen({ low: Math.min(...pts), mid: gainAt(a.conversions + lift / 2), high: Math.max(...pts) }, ctx.params.rangeWidth);
     const gi = cpaInterval(a.cost, a.conversions, ctx.params.intervalLevel);
-    out.candidates.push({
+    const cand: Proposal = {
       id: `campaign_over_target:${k.id}`, kind: 'campaign_over_target', cls: 'opportunity', clientId: k.clientId, campaignId: k.id, term: null,
-      facts: { goalKind: g.kind, target: g.target, targetPct: Math.round(g.target * 100), cpa: a.conversions > 0 ? r2(a.cost / a.conversions) : 0, cpaLow: r2(gi.low), cpaHigh: Number.isFinite(gi.high) ? r2(gi.high) : 0,
+      facts: { goalKind: g.kind, target: g.target, newTarget, newTargetPct: Math.round(newTarget * 100), stepPct: Math.round(step * 100), cpa: a.conversions > 0 ? r2(a.cost / a.conversions) : 0, cpaLow: r2(gi.low), cpaHigh: Number.isFinite(gi.high) ? r2(gi.high) : 0,
         roas: a.cost > 0 ? r2(a.convValue / a.cost) : 0, conversions: a.conversions, cost: r2(a.cost), days: a.days, spendDay: r2(a.cost / a.days), shouldHave: Math.round(shouldHave), timesOver: r2(point) },
       evidence: [
         tr('cost', a.cost, 'eur', 'daily rows, this campaign', from, to, 'sum(cost)'),
         tr('conversions', a.conversions, 'count', 'daily rows, this campaign', from, to, 'sum(conversions)'),
         tr('conversions_needed_at_goal', shouldHave, 'count', 'daily rows, this campaign; media plan', from, to, 'sum(cost) ÷ value of one result at the goal'),
+        tr('new_bid_target', newTarget, g.kind === 'cpa' ? 'eur' : 'ratio', 'daily rows, this campaign', from, to, g.kind === 'cpa' ? 'cost per result today × (1 − step), not below the goal' : 'sales per €1 today ÷ (1 − step), not above the goal'),
       ],
-      strength: p < 0.001 ? 'strong' : 'moderate', pValue: p, action: { type: 'set_target', campaignId: k.id, target: g.target },
-      value: v, valueReasonKey: null, effortMin: 10, readOn: readOn(ctx, k.clientId, 7), method: 'pre_post_with_control', restartsLearning: true, gateOk: v.low > 0,
-    });
+      strength: p < 0.001 ? 'strong' : 'moderate', pValue: p, action: { type: 'set_target', campaignId: k.id, target: newTarget },
+      value: v, valueReasonKey: null, effortMin: 10, readOn: readOn(ctx, k.clientId, 7), method: 'pre_post_with_control', restartsLearning: true, gateOk: v.mid > 0 && v.high > 0,
+    };
+    const significant = p < ctx.params.maxP;
+    if (significant && k.role === 'brand') { out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'brand_needs_lead', facts: { timesOver: r2(point) } }); continue; }
+    if (significant && a.conversions < ctx.params.minConvForTarget) { out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'too_few_for_target', facts: { conversions: a.conversions, need: ctx.params.minConvForTarget, timesOver: r2(point) } }); continue; }
+    out.candidates.push(cand);
     if (p >= ctx.params.maxP && point > ctx.params.overTargetFactor) {
       out.refusals.push({ clientId: k.clientId, campaignId: k.id, check: 'campaign_over_target', reasonKey: 'within_noise', facts: { conversions: a.conversions, shouldHave: r2(shouldHave), days: a.days } });
     }

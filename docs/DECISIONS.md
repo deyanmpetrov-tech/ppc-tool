@@ -86,3 +86,26 @@ The statistician showed 76% of harmful random budget cuts were "confirmed". Verd
 confirmed only if the low end of the net-value range is above zero; contradicted if the high end
 is below zero; otherwise "change made, effect not measurable yet". The before-rate is shrunk
 toward the client's rate to counter regression to the mean; a placebo test guards it.
+
+## D14 — Bid targets move one step at a time; brand and low-volume campaigns go to the lead (2026-12-11)
+Round-2 PPC review refused 5 of 5 "set the target at the goal" proposals: a target 47–64% tighter
+than reality stops delivery, and shops on "maximise conversions" have no target-return box.
+Now: target = today's cost per result improved by 15% (never past the goal); at least 15 results in
+the window; for shops the recipe first switches the strategy to conversion value; a campaign marked
+"brand" in the media plan is never given a recipe — it is reported to the account lead.
+The campaign's role comes from the plan (`Campaign.role`), never from its name: names are data.
+Measured (6 seeds): decision value €3,089 → €2,419 a month, opportunity recall 49% → 39%; the
+price of proposing only what a specialist would sign. Rejected: target at goal (refused);
+budget cuts (refused in round 1); inferring "brand" from the campaign name (breaks hard rule 3).
+
+## D15 — Searches that show buying intent are never proposed for blocking (2026-12-11)
+A fixed word list (price, buy, order… EN and BG) routes such terms to "tell the account lead: the
+page is the likelier problem". Rejected: blocking on statistics alone (refused by the reviewer).
+
+## D16 — Outside text cannot end a quotation; the whole log is persisted and re-checked (2026-12-11)
+Security round 2: names could break out of quotes inside recipe steps and the forwarded message;
+a failed disk write left a decision applied in memory; stored events were loosely checked.
+Now: quotes, brackets, links, invisible characters and identifier-like strings are neutralised at
+the schema; every event goes to disk before it takes effect, through the desk itself; each stored
+line is validated against a strict per-type schema on reload and set aside (with a visible
+warning) if it fails; settings changes replay with their recorded author.

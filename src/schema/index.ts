@@ -5,12 +5,24 @@
 import { z } from 'zod';
 
 export const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => { const t = new Date(d + 'T00:00:00Z'); return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; }, 'not a calendar date');
-const Id = z.string().min(1).max(80).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/);
+const RESERVED = new Set(['constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'toLocaleString', 'propertyIsEnumerable']);
+const Id = z.string().min(1).max(80).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/).refine((x) => !RESERVED.has(x) && !/^(AW|GTM|UA|G)-/i.test(x), 'reserved or identifier-like id');
 /** External text is data: bounded length, kept verbatim, never interpreted. */
 /** Characters that reorder or hide text on screen (bidi overrides, controls) are removed on entry. */
-const SECRETS = /\b(?:AW-\d{6,}|G-[A-Z0-9]{8,}|GTM-[A-Z0-9]{4,}|UA-\d{4,}-\d+|ya29\.[\w.-]+|Bearer\s+\S+|AIza[\w-]{20,})/g;
-/** Tracking IDs and tokens are never stored or shown, even if a source hands them over inside a text. */
-export function cleanText(s: string): string { return s.replace(SECRETS, '[removed]').replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, ''); }
+const INVISIBLE = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202F\u2060-\u206F\uFEFF\uFFF9-\uFFFB]|[\u{E0000}-\u{E007F}]|[\u0300-\u036F]{3,}/gu;
+const SECRETS = /(?:AW-\d{6,}|G-[A-Z0-9]{8,}|GTM-[A-Z0-9]{4,}|UA-\d{4,}-\d+|ya29\.[\w.-]+|bearer\s+\S+|AIza[\w-]{20,}|GOCSPX-[\w-]+|1\/\/0[\w-]{10,}|\b\d{3}-\d{3}-\d{4}\b)/gi;
+/**
+ * Every outside string passes through here: normalised, invisible and direction-changing characters
+ * removed first, then tracking IDs, tokens and account numbers replaced (repeated until stable), then
+ * characters that could end a quotation or bracket in an instruction swapped for harmless look-alikes.
+ */
+export function cleanText(input: string): string {
+  let s = input.normalize('NFKC').replace(INVISIBLE, '');
+  s = s.replace(/(?:https?:\/\/|www\.)\S+/gi, '(link removed)'); // a name or reason never needs a link; a link in a forwarded message is a phishing risk
+  for (let i = 0; i < 5; i++) { const next = s.replace(SECRETS, '[removed]'); if (next === s) break; s = next; }
+  return s.replace(/["“”„«»]/g, '\u02BA').replace(/\[/g, '(').replace(/\]/g, ')').replace(/\s+/g, ' ').trim();
+}
+/** Search terms keep their words exactly (they are typed into Google Ads), minus anything that could break out of the brackets. */
 const ExternalText = z.string().max(300).transform(cleanText);
 
 export const Vertical = z.enum(['leadgen', 'ecommerce']);
@@ -36,6 +48,8 @@ export const Campaign = z.object({
   dailyBudget: z.number().nonnegative(),
   bidStrategy: z.enum(['max_conversions', 'target_cpa', 'target_roas', 'manual_cpc']),
   learning: z.boolean(),
+  /** what the campaign is for, from the media plan — never guessed from its name */
+  role: z.enum(['brand', 'other', 'unknown']),
   /** target cost per result or target return set on the bid strategy; null when none */
   bidTarget: z.number().positive().nullable(),
 });
@@ -65,12 +79,12 @@ export const ChangeEvent = z.object({
 });
 export const Ga4Daily = z.object({ date: IsoDate, clientId: Id, sessions: z.number().nonnegative(), keyEvents: z.number().nonnegative() });
 export const SourceStatus = z.object({
-  source: z.enum(['google_ads', 'ga4']), clientId: Id, ok: z.boolean(), fetchedAt: z.string(), note: ExternalText,
+  source: z.enum(['google_ads', 'ga4']), clientId: Id, ok: z.boolean(), fetchedAt: z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/), note: ExternalText,
 });
 export const Snapshot = z.object({
   schemaVersion: z.literal(1),
   asOf: IsoDate,
-  collector: z.object({ name: z.string().max(40), version: z.string().max(20) }),
+  collector: z.object({ name: z.string().max(40).regex(/^[a-z0-9_-]+$/), version: z.string().max(20).regex(/^[A-Za-z0-9._-]+$/) }),
   clients: z.array(Client), campaigns: z.array(Campaign), daily: z.array(DailyRow),
   searchTerms: z.array(SearchTermRow), conversionActions: z.array(ConversionAction),
   ads: z.array(Ad), changes: z.array(ChangeEvent), ga4Daily: z.array(Ga4Daily),

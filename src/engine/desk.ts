@@ -125,7 +125,7 @@ export function detectChanges(snap: Snapshot, log: readonly LogEvent[]): LogEven
 
 /** Days on which a client's results were not being counted (from tracking items in the log); performance is not judged on them. */
 export function outageMasks(log: readonly LogEvent[], asOf: string): Record<string, [string, string][]> {
-  const out: Record<string, [string, string][]> = {};
+  const out: Record<string, [string, string][]> = Object.create(null);
   for (const e of log) if (e.type === 'shown' && e.proposal.kind === 'tracking_stopped') {
     const from = String(e.proposal.facts.zeroFrom ?? e.date);
     (out[e.proposal.clientId] ??= []).push([from, asOf]);

@@ -8,8 +8,8 @@
    "steps": 1,
    "clicks": 1,
    "keys": 0,
-   "wordsRead": 58,
-   "klmSeconds": 20
+   "wordsRead": 62,
+   "klmSeconds": 21
   },
   {
    "task": "T1 first correct action",
@@ -18,8 +18,8 @@
    "steps": 1,
    "clicks": 0,
    "keys": 1,
-   "wordsRead": 58,
-   "klmSeconds": 19
+   "wordsRead": 62,
+   "klmSeconds": 20
   },
   {
    "task": "T2 finish the morning",
@@ -28,8 +28,8 @@
    "steps": 10,
    "clicks": 10,
    "keys": 0,
-   "wordsRead": 389,
-   "klmSeconds": 143
+   "wordsRead": 397,
+   "klmSeconds": 146
   },
   {
    "task": "T2 finish the morning",
@@ -38,18 +38,18 @@
    "steps": 10,
    "clicks": 0,
    "keys": 10,
-   "wordsRead": 389,
-   "klmSeconds": 132
+   "wordsRead": 397,
+   "klmSeconds": 135
   },
   {
    "task": "Q1 is client X on course",
    "mode": "mouse",
-   "ok": true,
+   "ok": false,
    "steps": 1,
    "clicks": 1,
    "keys": 0,
-   "wordsRead": 26,
-   "klmSeconds": 10
+   "wordsRead": 0,
+   "klmSeconds": 3
   },
   {
    "task": "Q2 why nothing for client X",
@@ -68,7 +68,7 @@
    "steps": 1,
    "clicks": 1,
    "keys": 0,
-   "wordsRead": 14,
+   "wordsRead": 13,
    "klmSeconds": 7
   },
   {
@@ -90,6 +90,36 @@
    "keys": 1,
    "wordsRead": 0,
    "klmSeconds": 2
+  },
+  {
+   "task": "digits never record a reason; Escape closes the reason list; focus lands on Undo after a decision",
+   "mode": "keyboard",
+   "ok": true,
+   "steps": 6,
+   "clicks": 0,
+   "keys": 6,
+   "wordsRead": 0,
+   "klmSeconds": 9
+  },
+  {
+   "task": "usable at 200% zoom and in a small window",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 0,
+   "clicks": 0,
+   "keys": 0,
+   "wordsRead": 0,
+   "klmSeconds": 0
+  },
+  {
+   "task": "the server survives malformed requests",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 0,
+   "clicks": 0,
+   "keys": 0,
+   "wordsRead": 0,
+   "klmSeconds": 0
   },
   {
    "task": "bad links and stored state cannot blank the page",

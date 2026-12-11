@@ -31,7 +31,7 @@ export function buildContext(snap: Snapshot, goals: Goal[], params: Params, mask
   for (const c of snap.campaigns) { let a = campaignsByClient.get(c.clientId); if (!a) campaignsByClient.set(c.clientId, a = []); a.push(c); }
   const clients = new Map(snap.clients.map((c) => [c.id, c]));
   const goalMap = new Map(goals.map((g) => [g.clientId, g]));
-  const masked = (clientId: string, date: string) => (masks[clientId] ?? []).some(([a, b]) => date >= a && date <= b);
+  const masked = (clientId: string, date: string) => (Object.hasOwn(masks, clientId) ? masks[clientId]! : []).some(([a, b]) => date >= a && date <= b);
   const agg = (campaignId: string, from: string, to: string, raw = false): Agg => {
     const out: Agg = { cost: 0, clicks: 0, conversions: 0, convValue: 0, impressions: 0, days: 0, lostIsBudget: 0 };
     let lost = 0;

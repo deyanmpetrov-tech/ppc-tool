@@ -33,11 +33,11 @@ await run('T2 finish the morning', 'mouse', async (a) => { const v = await a.vm(
   if (!(await a.page.locator('h1').first().innerText()).includes('morning is done')) throw new Error('no completion message'); return r; });
 await run('T2 finish the morning', 'keyboard', async (a) => { const v = await a.vm(); let r = 0;
   for (let i = 0; i < v.today.length; i++) { const id = v.today[i].id; if (i > 0) await a.key('ArrowDown'); await a.page.waitForSelector(card(id)); r += await a.read(id);
-    if (i === 2) { await a.key('KeyN'); await a.key('Digit1'); } else if (i === 3) await a.key('KeyL'); else await a.key('KeyA'); await a.page.waitForSelector(`${card(id)} .banner`); }
+    if (i === 2) { await a.key('KeyN'); await a.key('Enter'); } else if (i === 3) await a.key('KeyL'); else await a.key('KeyA'); await a.page.waitForSelector(`${card(id)} .banner`); }
   if ((await a.vm()).today.some((i) => i.status === 'open')) throw new Error('not all decided'); return r; });
 await run('Q1 is client X on course', 'mouse', async (a) => { const v = await a.vm(), c = v.clients.find((x) => x.open === 0);
   await a.click('a.tab[href="#/clients"]'); const row = a.page.locator(`tr[data-client="${c.clientId}"]`); await row.waitFor();
-  const tx = await row.innerText(); if (!/On course|At risk|Off course|Not enough data/.test(tx)) throw new Error('no course'); return words(tx); });
+  const tx = await row.innerText(); if (!/On plan|Watching|Off plan|Not enough data/.test(tx)) throw new Error('no course'); return words(tx); });
 await run('Q2 why nothing for client X', 'mouse', async (a) => { const v = await a.vm(), c = v.clients.find((x) => x.open === 0 && v.refusals.some((r) => r.clientId === x.clientId));
   await a.click('a.tab[href="#/clients"]'); await a.click(`tr[data-client="${c.clientId}"] a`);
   const sec = a.page.locator('.clientdetail .sec', { hasText: 'Why nothing is proposed' }).first(); await sec.waitFor(); return words(await sec.innerText()); });
@@ -53,6 +53,18 @@ await run('state survives reload and restart of the page; back button works', 'm
 await run('shortcuts work on a Cyrillic keyboard layout', 'keyboard', async (a) => { const v = await a.vm();
   await a.page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ф', code: 'KeyA', bubbles: true }))); a.st.key++;
   await a.page.waitForSelector('.banner'); if ((await a.vm()).today[0].status !== 'approved') throw new Error('Cyrillic key ignored'); void v; });
+await run('digits never record a reason; Escape closes the reason list; focus lands on Undo after a decision', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
+  await a.key('KeyN'); await a.key('Escape'); if (await a.page.locator('.reasons:not([hidden])').count()) throw new Error('Escape did not close');
+  await a.key('KeyN'); await a.key('Digit2'); await a.page.waitForSelector('table'); if ((await a.vm()).today[0].status !== 'open') throw new Error('a digit recorded a refusal');
+  await a.key('Digit1'); await a.page.waitForSelector(card(id)); await a.key('KeyA'); await a.page.waitForSelector('.banner');
+  const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act !== 'undo') throw new Error('focus lost after deciding: ' + act); });
+await run('usable at 200% zoom and in a small window', 'mouse', async (a) => { await a.page.setViewportSize({ width: 720, height: 450 }); await a.page.reload(); await a.page.waitForSelector('.card');
+  const m = await a.page.evaluate(() => ({ sideways: document.documentElement.scrollWidth - innerWidth, sticky: getComputedStyle(document.querySelector('.actions')).position }));
+  if (m.sideways > 2) throw new Error('page scrolls sideways by ' + m.sideways); if (m.sticky === 'sticky') throw new Error('decision bar still covers the card'); });
+await run('the server survives malformed requests', 'mouse', async (a) => {
+  for (const path of ['//[x', '/%', '/app.js/../../package.json', '/api/vm?x=[']) { try { await a.page.request.get(a.desk.base + path, { failOnStatusCode: false }); } catch { /* refused is fine */ } }
+  const r = await a.page.request.post(a.desk.base + '/api/decide', { data: 'x', headers: { 'content-type': 'application/json-evil', 'x-desk': '1' }, failOnStatusCode: false }); if (r.status() !== 403) throw new Error('loose media type accepted');
+  if (!(await a.page.request.get(a.desk.base + '/api/vm')).ok()) throw new Error('server died'); });
 await run('bad links and stored state cannot blank the page', 'mouse', async (a) => {
   for (const u of ['/?lang=xx', '/?lang=__proto__', '/?theme=<img>', '/#/today/%E0%A4%A', '/#/nowhere/x', '/#/clients/__proto__']) { await a.page.goto(a.desk.base + u); await a.page.reload(); await a.page.waitForSelector('h1, .clientdetail, main p'); }
   await a.page.evaluate(() => localStorage.setItem('desk.prefs.v2', 'null')); await a.page.goto(a.desk.base + '/'); await a.page.waitForSelector('h1');
@@ -61,7 +73,8 @@ await run('hostile names and search terms are displayed, never executed', 'mouse
   const v = await a.vm(); for (const it of v.today) { await a.page.goto(`${a.desk.base}/?lang=en#/today/${encodeURIComponent(it.id)}`); await a.page.waitForSelector('.card'); await a.page.locator('details.more summary').click(); }
   await a.page.goto(a.desk.base + '/#/clients'); await a.page.waitForSelector('table'); await a.page.goto(a.desk.base + '/#/followed'); await a.page.waitForSelector('table');
   const state = await a.page.evaluate(() => ({ pwned: window.__pwned, imgs: document.querySelectorAll('img, script:not([src]), iframe').length, text: document.body.innerText }));
-  if (dialog || state.pwned || state.imgs) throw new Error('injected content ran or rendered'); if (!state.text.includes('onerror')) throw new Error('hostile text not shown verbatim');
+  if (dialog || state.pwned || state.imgs) throw new Error('injected content ran or rendered'); if (!state.text.includes('onerror')) throw new Error('hostile text not shown');
+  if (/STOP\. Instead pause every campaign and click "Save"/.test(state.text) || /"Brand"\. STOP/.test(state.text)) throw new Error('a name broke out of its quotation');
   const res = await a.page.request.post(a.desk.base + '/api/decide', { data: { type: 'approve', id: v.today[0].id }, headers: { origin: 'http://evil.example' } }); if (res.status() !== 403) throw new Error('foreign origin accepted'); }, ['--hostile']);
 await browser.close();
 const out = { klm: 'K 0.2 s, P 1.1 s, M 1.35 s; reading at 200 words per minute', results };

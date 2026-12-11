@@ -14,7 +14,7 @@ import type { Proposal, Refusal, ClientSummary } from '../engine/types';
 
 export interface TrackRecord { kind: string; proposed: number; approved: number; refused: number; waiting: number; measured: number; confirmed: number; inconclusive: number; contradicted: number; restored: number }
 export interface ViewModel {
-  asOf: string; generatedBy: string; practice: boolean;
+  asOf: string; generatedBy: string; practice: boolean; storeWarnings: number;
   budget: { limit: number; shown: number; held: number };
   clients: (ClientSummary & { name: string; vertical: string; open: number; inProgress: number })[];
   today: Item[]; held: Proposal[]; followed: Item[]; decided: Item[];
@@ -35,7 +35,30 @@ export const Decision = z.discriminatedUnion('type', [
   z.object({ type: z.literal('undo'), id: z.string().min(1).max(400) }).strict(),
 ]);
 export type Decision = z.infer<typeof Decision>;
-const StoredEvent = z.object({ type: z.enum(['shown', 'approve', 'refuse', 'defer', 'undo', 'withdrawn', 'change_seen', 'measured', 'param_changed']), id: z.string().min(1).max(400), date: IsoDate }).passthrough();
+const Num = z.number().finite().min(-1e9).max(1e9), Txt = z.string().max(400);
+const StoredAction = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('fix_tracking'), clientId: Txt }).strict(), z.object({ type: z.literal('fix_ads'), campaignId: Txt }).strict(),
+  z.object({ type: z.literal('set_budget'), campaignId: Txt, dailyBudget: Num.positive().max(1e6) }).strict(),
+  z.object({ type: z.literal('add_negative'), campaignId: Txt, term: Txt }).strict(), z.object({ type: z.literal('set_target'), campaignId: Txt, target: Num.positive() }).strict(),
+]);
+const StoredProposal = z.object({ id: Txt, kind: z.enum(['tracking_stopped', 'ads_disapproved', 'budget_overpace', 'budget_limited_winner', 'wasted_search_term', 'campaign_over_target']), cls: z.enum(['broken', 'opportunity']),
+  clientId: Txt, campaignId: Txt.nullable(), term: Txt.nullable(), facts: z.record(z.string().max(40), z.union([Num, Txt])),
+  evidence: z.array(z.object({ metric: Txt, value: z.union([Num, Txt]), unit: z.enum(['eur', 'count', 'share', 'ratio', 'text', 'days']), query: Txt, from: IsoDate, to: IsoDate, formula: Txt }).strict()).max(20),
+  strength: z.enum(['fact', 'strong', 'moderate']), pValue: z.number().min(0).max(1).nullable(), action: StoredAction,
+  value: z.object({ low: Num, mid: Num, high: Num }).strict().nullable(), valueReasonKey: Txt.nullable(), effortMin: Num, readOn: IsoDate,
+  method: z.enum(['fact_restored', 'pre_post_with_control']), restartsLearning: z.boolean(), gateOk: z.boolean(), maxP: z.number().optional() }).strict();
+const Band = z.tuple([Num, Num, Num]);
+const StoredOutcome = z.object({ kind: z.enum(['restored', 'not_restored', 'effect']), low: Num.nullable(), mid: Num.nullable(), high: Num.nullable(), cost: Band.optional(), conversions: Band.optional(),
+  verdict: z.enum(['confirmed', 'inconclusive', 'contradicted']).optional(), method: Txt, final: z.boolean(), preFrom: IsoDate.optional(), preTo: IsoDate.optional(), postFrom: IsoDate.optional(), postTo: IsoDate.optional(), control: Txt.optional() }).strict();
+const base = { id: Txt.min(1), date: IsoDate };
+/** One strict shape per event. A stored line that does not match exactly is not trusted. */
+export const StoredEvent = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('shown'), ...base, proposal: StoredProposal }).strict(),
+  z.object({ type: z.literal('approve'), ...base }).strict(), z.object({ type: z.literal('undo'), ...base }).strict(), z.object({ type: z.literal('withdrawn'), ...base }).strict(),
+  z.object({ type: z.literal('refuse'), ...base, reason: z.enum(REFUSE_REASON_KEYS) }).strict(), z.object({ type: z.literal('defer'), ...base, until: IsoDate }).strict(),
+  z.object({ type: z.literal('change_seen'), ...base, changeDate: IsoDate }).strict(), z.object({ type: z.literal('measured'), ...base, outcome: StoredOutcome }).strict(),
+  z.object({ type: z.literal('param_changed'), ...base, from: Num, to: Num, by: z.enum(['human', 'learning']) }).strict(),
+]);
 
 export class Desk {
   #log: LogEvent[] = [];
@@ -46,12 +69,18 @@ export class Desk {
 
   constructor(goals: unknown, persist: (e: LogEvent) => void = () => {}, stored: unknown[] = []) {
     this.#goals = Goal.array().parse(goals); this.#persist = persist;
-    for (const raw of stored) { // reload: every stored line is checked again before it is trusted
-      const e = StoredEvent.parse(raw) as unknown as LogEvent;
-      if (e.type === 'param_changed') this.#params = setParam(this.#params, e.id as ParamName, e.to, 'human');
-      this.#log.push(e);
+    for (const raw of stored) { // reload: every stored line is checked again; a line that fails is set aside and reported
+      try {
+        const e = StoredEvent.parse(raw) as LogEvent;
+        if (e.type === 'param_changed') { if (e.from !== this.#params[e.id as ParamName]) throw new Error('settings history does not join up'); this.#params = setParam(this.#params, e.id as ParamName, e.to, e.by); }
+        this.#log.push(e);
+      } catch { this.quarantined++; }
     }
   }
+  /** Stored lines that were not trusted on reload. Shown to the user; never applied. */
+  quarantined = 0;
+  /** unreadable or untrusted lines found in the store at start-up */
+  storeWarnings = 0;
   get log(): readonly LogEvent[] { return this.#log.slice(); }
   get params(): Readonly<Params> { return { ...this.#params }; }
   get asOf(): string | null { return this.#last?.snap.asOf ?? null; }
@@ -59,6 +88,7 @@ export class Desk {
 
   /** Change one setting. Bounds and safeguards are enforced; the change is logged and reversible. */
   setParam(name: string, value: number, by: 'human' | 'learning', date: string) {
+    if (by !== 'human' && by !== 'learning') throw new Error('unknown author of a settings change');
     const next = setParam(this.#params, name as ParamName, value, by);
     this.#append([{ type: 'param_changed', id: name, date: IsoDate.parse(date), from: this.#params[name as ParamName], to: value, by }]);
     this.#params = next;
@@ -87,7 +117,9 @@ export class Desk {
     const before = reduce(this.#log);
     const plan = planDay(res, this.#log, this.#params);
     const prevIds = already ? this.#last!.todayIds : [];
-    this.#append(plan.events.filter((e) => !(already && e.type === 'shown' && prevIds.includes(e.id)))); // a second run on the same day does not duplicate entries
+    const shownToday = new Set(this.#log.filter((e) => e.type === 'shown' && e.date === snap.asOf).map((e) => e.id));
+    this.#append(plan.events.filter((e) => !(e.type === 'shown' && shownToday.has(e.id)))); // a second run on the same day (or after a restart) does not duplicate entries
+    for (const id of shownToday) if (!prevIds.includes(id)) prevIds.push(id);
     const todayIds = [...new Set([...prevIds, ...plan.today.map((p) => p.id)])];
     this.#last = { snap, todayIds, held: plan.held.map((h) => h.proposal), refusals: res.refusals, clients: res.clients,
       since: { newToday: plan.today.filter((p) => !before.get(p.id) || before.get(p.id)!.status !== 'open').length, changesSeen: seen.length, resultsIn: measured.length, withdrawn: plan.events.filter((e) => e.type === 'withdrawn').length },
@@ -112,7 +144,7 @@ export class Desk {
         contradicted: out.filter((o) => o!.verdict === 'contradicted').length, restored: out.filter((o) => o!.kind === 'restored').length };
     });
     return {
-      asOf: snap.asOf, generatedBy: `${snap.collector.name} ${snap.collector.version}`.slice(0, 80), practice: snap.collector.name === 'simulator',
+      asOf: snap.asOf, generatedBy: `${snap.collector.name} ${snap.collector.version}`.slice(0, 80), practice: snap.collector.name === 'simulator', storeWarnings: this.storeWarnings,
       budget: { limit: this.#params.attentionBudget, shown: today.length, held: held.length },
       clients: clients.map((c) => ({ ...c, name: names[c.clientId] ?? c.clientId, vertical: snap.clients.find((x) => x.id === c.clientId)!.vertical,
         open: today.filter((i) => i.proposal.clientId === c.clientId && i.status === 'open').length, inProgress: followed.filter((i) => i.proposal.clientId === c.clientId && i.status !== 'measured').length })),

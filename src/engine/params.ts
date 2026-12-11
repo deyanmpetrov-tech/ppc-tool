@@ -12,6 +12,8 @@ export const PARAM_DEFS = {
   termNullFactor:       { value: 0.7,  min: 0.3,  max: 0.7,  learnable: true,  safeguard: 'tighten-only-down' },
   spendJumpZ:           { value: 3.0,  min: 3.0,  max: 5.0,  learnable: true,  safeguard: 'tighten-only-up' },
   remeasureQuietDays:   { value: 98,   min: 84,   max: 120,  learnable: false, safeguard: 'none' },
+  targetStep:           { value: 0.15, min: 0.10, max: 0.20, learnable: false, safeguard: 'none' },
+  minConvForTarget:     { value: 15,   min: 15,   max: 30,   learnable: true,  safeguard: 'tighten-only-up' },
   shrinkClicks:         { value: 300,  min: 100,  max: 600,  learnable: true,  safeguard: 'none' },
   minConvCompare:       { value: 10,   min: 10,   max: 20,   learnable: true,  safeguard: 'tighten-only-up' },
   attentionBudget:      { value: 10,   min: 3,    max: 10,   learnable: true,  safeguard: 'tighten-only-down' },

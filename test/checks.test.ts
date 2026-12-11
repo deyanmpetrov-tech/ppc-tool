@@ -25,8 +25,10 @@ describe('small accounts', () => {
   it('never produce an opportunity proposal that loses money, and say why they wait', () => {
     const r = replay({ world: { seed: SEED, accounts: 12, quietShare: 0.3, size: 'small' }, days: 160, warmup: 70 });
     expect(r.harmful).toBe(0);
-    const silent = r.missed.filter((c) => c.kind !== 'ads_disapproved');
-    expect(r.missedWithReason).toBeGreaterThanOrEqual(silent.length - 1);
+    // a missed opportunity must come with a stated reason (overspend and rejected-ad cases can simply not apply)
+    const opp = r.missed.filter((c) => c.kind !== 'ads_disapproved' && c.kind !== 'budget_overpace');
+    const unexplained = opp.filter((c) => r.missedReasons[r.missed.indexOf(c)] === 'NO REASON').length;
+    expect(unexplained).toBeLessThanOrEqual(1);
   });
 });
 

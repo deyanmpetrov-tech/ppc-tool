@@ -119,7 +119,7 @@ export class World {
         const mm = terms.reduce((a, t) => a + t.share * t.cvrMult, 0); terms.forEach((t) => (t.cvrMult /= mm));
         camps.push({
           camp: { id: `${id}-k${k + 1}`, clientId: id, name: `${['Brand', 'Generic', 'Competitors', 'Remarketing'][k % 4]} ${k + 1}`, channel: 'search', status: 'enabled',
-            dailyBudget: Math.ceil(dailySpend * 1.6), bidStrategy: 'max_conversions', learning: false, bidTarget: null },
+            dailyBudget: Math.ceil(dailySpend * 1.6), bidStrategy: 'max_conversions', learning: false, bidTarget: null, role: k % 4 === 0 ? 'brand' : 'other' },
           demand: clicksPerDay / ctr, ctr, cpc: cCpc, cvr: cCvr, aov, terms, adsDisapproved: false, servedFactorWhenDisapproved: 0, targetMult: 1, learningUntil: -1,
         });
       }

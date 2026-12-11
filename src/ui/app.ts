@@ -51,6 +51,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
   catch (e) { state.error = e instanceof Error ? e.message : String(e); }
   render();
+  const sel = `[data-id="${CSS.escape(it.id)}"] [data-act="${type === 'undo' ? 'approve' : 'undo'}"]`; (document.querySelector(sel) as HTMLElement | null)?.focus();
   announce(state.error || (type === 'undo' ? t('undo') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
 function announce(msg: string) { const live = document.getElementById('live'); if (live) live.textContent = msg; }
@@ -101,20 +102,21 @@ function statusBanner(it: Item): HTMLElement | null {
   if (it.status === 'open') return null;
   const canUndo = it.status === 'approved' || it.status === 'refused' || it.status === 'deferred';
   const reason = it.reason && REFUSE_REASONS[it.reason] ? ` — ${REFUSE_REASONS[it.reason]![state.lang]}` : '';
-  const extra = it.status === 'approved' ? t('waitingChange', { d: F().date(it.decidedOn ?? '') }) : it.status === 'change_seen' ? t('measuring', { d: F().date(it.changeDate ?? ''), r: F().date(it.proposal.readOn) }) : it.status === 'deferred' ? F().date(it.until ?? '') : '';
+  const waited = it.status === 'approved' && it.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(it.decidedOn)) / 86400000) : 0;
+  const extra = it.status === 'approved' ? (waited > 7 ? t('staleApproval', { n: waited }) : t('waitingChange', { d: F().date(it.decidedOn ?? '') })) : it.status === 'change_seen' ? t('measuring', { d: F().date(it.changeDate ?? ''), r: F().date(it.proposal.readOn) }) : it.status === 'deferred' ? F().date(it.until ?? '') : '';
   return h('div', { class: `banner st-${it.status}`, role: 'status' }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null),
     canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null);
 }
 function actionBar(it: Item, c: CardText): HTMLElement | null {
   if (it.status !== 'open') return null;
   const reasons = h('div', { class: 'reasons', hidden: true }, h('p', { class: 'label' }, t('refuseTitle')),
-    ...c.refuseReasons.map((r, i) => h('button', { type: 'button', class: 'btn reason', 'data-reason': r, onclick: () => decide(it, 'refuse', r) }, `${i + 1}. ${REFUSE_REASONS[r]![state.lang]}`)));
+    ...c.refuseReasons.map((r) => h('button', { type: 'button', class: 'btn reason', 'data-reason': r, onclick: () => decide(it, 'refuse', r) }, REFUSE_REASONS[r]![state.lang])));
   return h('div', { class: 'actions' }, reasons,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn primary', 'data-act': 'approve', onclick: () => decide(it, 'approve') }, t('approve')),
       h('button', { type: 'button', class: 'btn', 'data-act': 'defer', onclick: () => decide(it, 'defer') }, t('defer')),
       h('button', { type: 'button', class: 'btn', 'data-act': 'refuse', 'aria-expanded': 'false', onclick: (e) => { reasons.hidden = !reasons.hidden; (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!reasons.hidden)); if (!reasons.hidden) (reasons.querySelector('button') as HTMLElement).focus(); } }, t('refuse')),
-      h('span', { class: 'muted small grow' }, t('approveHelp'))));
+    ));
 }
 function evidence(it: Item): HTMLElement {
   const level = state.evidence.get(it.id) ?? 0;
@@ -169,6 +171,7 @@ function summary(): HTMLElement {
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     state.error ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null,
+    vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'alert' }, t('storeWarn', { n: vm.storeWarnings })) : null,
     ...failed.map((x) => h('p', { class: 'banner st-refused', role: 'alert' }, t('sourceFail', { c: vm.names[x.clientId] ?? x.clientId, s: x.source }))));
 }
 function listItem(it: Item, n: number, selected: boolean): HTMLElement {
@@ -176,7 +179,7 @@ function listItem(it: Item, n: number, selected: boolean): HTMLElement {
   return h('a', { href: `#/today/${encodeURIComponent(it.id)}`, class: `mini ${it.proposal.cls}${selected ? ' sel' : ''}`, 'data-id': it.id, 'aria-current': selected ? 'true' : 'false' },
     h('span', { class: 'ord', 'aria-hidden': 'true' }, String(n)),
     h('span', { class: 'minibody' }, h('span', { class: 'minihead' }, badge(it), it.status !== 'open' ? h('span', { class: 'state' }, '✓ ', t('status_' + it.status)) : null),
-      h('span', { class: 'minititle' }, c.title), h('span', { class: 'muted small' }, c.client, it.proposal.value ? ` · ${F().money(it.proposal.value.mid)}` : '')));
+      h('span', { class: 'minititle' }, c.title), h('span', { class: 'muted small' }, c.client, ' · ', it.proposal.value ? t('perMonth', { v: F().money(it.proposal.value.mid) }) : t('noMoney'))));
 }
 function today(sel: string): HTMLElement {
   const cur = vm.today.find((i) => i.id === currentId(sel));
@@ -191,7 +194,7 @@ function clientsTable(): HTMLElement {
   const sorted = [...vm.clients].sort((a, b) => b.open - a.open || rank[a.course]! - rank[b.course]! || a.name.localeCompare(b.name));
   const rows = sorted.map((c) => {
     const W = resultWords(c.vertical, state.lang);
-    const goal = c.goalKind === 'cpa' ? `≤ ${Fm.moneyExact(c.goalTarget)} / ${W.one}` : `≥ ${Fm.moneyExact(c.goalTarget)} / 1 €`;
+    const goal = c.goalKind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(c.goalTarget), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(c.goalTarget) });
     const now = c.actual === null ? '—' : `${Fm.moneyExact(c.actual)} (${Fm.moneyExact(c.actualLow ?? 0)} – ${c.actualHigh === null ? '∞' : Fm.moneyExact(c.actualHigh)})`;
     const overPct = c.monthPlan > 0 ? Math.round((c.monthProjected / c.monthPlan - 1) * 100) : 0, over = overPct >= 15;
     return h('tr', { 'data-client': c.clientId },
@@ -211,7 +214,7 @@ function clientDetail(clientId: string): HTMLElement {
   const c = vm.clients.find((x) => x.clientId === clientId); if (!c) return h('p', {}, '—');
   const items = vm.today.filter((i) => i.proposal.clientId === clientId), followed = vm.followed.filter((i) => i.proposal.clientId === clientId), refs = vm.refusals.filter((r) => r.clientId === clientId);
   return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
-    h('p', { class: 'muted' }, t(`course_${c.course}`), ' — ', t(`course_${c.course}_help`)),
+    h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(`course_${c.course}_help`), ' ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : ''),
     ...items.map((i) => fullCard(i)),
     section(t('whyNothing'), refs.length ? h('ul', {}, ...refs.map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
     followed.length ? section(t('navFollowed'), followedTable(followed)) : null);
@@ -225,16 +228,23 @@ function followedTable(items: Item[]): HTMLElement {
     h('tbody', {}, ...sorted.map((i) => {
       const o = i.outcome ? outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId)) : null, c = text(i);
       return h('tr', { 'data-id': i.id }, h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)), h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
-        h('td', {}, F().dateShort(i.decidedOn ?? '')), h('td', {}, t('status_' + i.status), i.status === 'change_seen' ? ` · ${t('colDue')} ${F().dateShort(i.proposal.readOn)}` : ''),
-        h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—', o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', o.lines[2] ?? '') : null));
+        h('td', {}, F().dateShort(i.decidedOn ?? '')), statusCell(i),
+        h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',
+          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: signed(i.outcome!.low!), b: signed(i.outcome!.high!) }) + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
     })));
+}
+const signed = (x: number) => (x < 0 ? '−' : '+') + F().money(Math.abs(x));
+function statusCell(i: Item): HTMLElement {
+  const waited = i.status === 'approved' && i.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000) : 0;
+  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t('staleApproval', { n: waited })));
+  return h('td', {}, t('status_' + i.status), i.status === 'change_seen' ? ` · ${t('colDue')} ${F().dateShort(i.proposal.readOn)}` : i.status === 'approved' ? '' : '');
 }
 function followedView(): HTMLElement {
   const cell = (n: number) => h('td', { class: 'num' }, n ? String(n) : '–');
   return h('div', {}, h('h1', { tabindex: '-1' }, t('navFollowed')), followedTable(vm.followed),
-    h('h2', {}, t('trackTitle')),
+    h('details', { class: 'more' }, h('summary', {}, t('trackTitle')),
     h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('colItem')), ...['trProposed', 'status_open', 'trApproved', 'trRefused', 'trRestored', 'trConfirmed', 'trInconclusive', 'trContradicted'].map((k) => h('th', { class: 'num' }, t(k))))),
-      h('tbody', {}, ...vm.trackRecord.map((r) => h('tr', {}, h('th', { scope: 'row' }, kindName(r.kind, state.lang)), ...[r.proposed, r.waiting, r.approved, r.refused, r.restored, r.confirmed, r.inconclusive, r.contradicted].map(cell))))));
+      h('tbody', {}, ...vm.trackRecord.map((r) => h('tr', {}, h('th', { scope: 'row' }, kindName(r.kind, state.lang)), ...[r.proposed, r.waiting, r.approved, r.refused, r.restored, r.confirmed, r.inconclusive, r.contradicted].map(cell)))))));
 }
 function itemView(id: string): HTMLElement {
   const it = [...vm.today, ...vm.followed, ...vm.decided].find((i) => i.id === id);
@@ -242,7 +252,7 @@ function itemView(id: string): HTMLElement {
 }
 
 // ---------- shell ----------
-const KEYS: [string, string][] = [['↑ ↓', 'prev'], ['A', 'approve'], ['L', 'defer'], ['N', 'refuse'], ['U', 'undo'], ['E', 'evidence'], ['1 2 3', 'navToday']];
+const KEYS: [string, string][] = [['↑ ↓', 'prev'], ['A', 'approve'], ['L', 'defer'], ['N', 'refuse'], ['Esc', 'close'], ['U', 'undo'], ['E', 'evidence'], ['1 2 3', 'navToday']];
 function shell(content: HTMLElement): HTMLElement {
   const r = route();
   const tab = (view: string, label: string) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (view === 'followed' && r.view === 'item') ? 'page' : 'false' }, label);
@@ -256,7 +266,7 @@ function shell(content: HTMLElement): HTMLElement {
       h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': t('shortcuts'), onclick: () => { state.keysOpen = !state.keysOpen; render(); } }, '?'),
       h('button', { type: 'button', class: 'btn ghost', id: 'langbtn', lang: state.lang === 'bg' ? 'en' : 'bg', onclick: () => { state.lang = state.lang === 'bg' ? 'en' : 'bg'; persist(); render(); } }, t('lang')),
       h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', onclick: () => { const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); state.theme = dark ? 'light' : 'dark'; persist(); render(); } }, t('theme'))),
-    state.keysOpen ? h('div', { class: 'keys', role: 'note' }, h('strong', {}, t('shortcuts')), h('ul', {}, ...KEYS.map(([k, a]) => h('li', {}, h('kbd', {}, k), ' ', a === 'prev' ? `${t('prev')} / ${t('next')}` : a === 'evidence' ? t('evidence') : a === 'navToday' ? `${t('navToday')} · ${t('navClients')} · ${t('navFollowed')}` : t(a))))) : null,
+    state.keysOpen ? h('div', { class: 'keys', role: 'note' }, h('strong', {}, t('shortcuts')), h('p', { class: 'small' }, t('approveHelp')), h('ul', {}, ...KEYS.map(([k, a]) => h('li', {}, h('kbd', {}, k), ' ', a === 'prev' ? `${t('prev')} / ${t('next')}` : a === 'evidence' ? t('evidence') : a === 'navToday' ? `${t('navToday')} · ${t('navClients')} · ${t('navFollowed')}` : t(a))))) : null,
     h('main', { id: 'main' }, content),
     h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }));
 }
@@ -281,11 +291,8 @@ function render() {
 document.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
   if (!vm || e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
-  if (e.code === 'Escape') { document.querySelectorAll('.term.open').forEach((x) => x.classList.remove('open')); if (state.keysOpen) { state.keysOpen = false; render(); } return; }
-  if (e.code === 'Digit1' && !document.querySelector('.reasons:not([hidden])')) return go('today');
-  const reasonsOpen = document.querySelector('.reasons:not([hidden])');
-  if (reasonsOpen && /^Digit[1-9]$/.test(e.code)) { (reasonsOpen.querySelectorAll('button')[Number(e.code.slice(5)) - 1] as HTMLElement | undefined)?.click(); return; }
-  if (e.code === 'Digit2') return go('clients'); if (e.code === 'Digit3') return go('followed');
+  if (e.code === 'Escape') { document.querySelectorAll('.term.open').forEach((x) => x.classList.remove('open')); const open = document.querySelector('.reasons:not([hidden])') as HTMLElement | null; if (open) { open.hidden = true; const b = open.parentElement?.querySelector('[data-act="refuse"]') as HTMLElement | null; b?.setAttribute('aria-expanded', 'false'); b?.focus(); return; } if (state.keysOpen) { state.keysOpen = false; render(); } return; }
+  if (e.code === 'Digit1') return go('today'); if (e.code === 'Digit2') return go('clients'); if (e.code === 'Digit3') return go('followed');
   const r = route(); if (r.view !== 'today') return;
   const list = vm.today, cur = list.find((i) => i.id === currentId(r.id)), idx = cur ? list.indexOf(cur) : -1;
   switch (e.code) {
