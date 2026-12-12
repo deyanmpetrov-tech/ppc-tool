@@ -10,13 +10,13 @@ Account context: online shop; goal: at least €4.23 of sales per €1; agreed m
 ## People who searched "category diy" clicked 2,654 times and cost €3,197 in 58 days. None of them placed an order.
 Expected gain: up to about €1,619 a month
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In this campaign about 1.7 of every 100 clicks become orders. So 2,654 clicks would normally bring about 44 orders.
-- Even a search that is 30% worse than usual would have brought about 31 orders. Zero is too unlikely to be bad luck.
+- Searches differ naturally, so we allow for one that is 30% worse than usual: even that would have brought about 31 orders. So many clicks with none is very unlikely to be bad luck.
 
 **Check first**
 - If the search contains the client's name or the name of one of their products, stop: do not block it, and tell the account lead. Blocking it would hide the client from people looking for them by name.
-- In the search terms report, look at all campaigns of this account, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
+- Open the search terms report (left menu: "Campaigns" → "Insights and reports" → "Search terms") with all campaigns of this account selected, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
 - Read the search itself: "category diy". If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
 
 **What to do — step by step** (Takes about 3 minutes. Menu names are written as Google Ads shows them in English.)
@@ -53,7 +53,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 | Clicks from this search | 2,654 | 1 Jun – 28 Jul | sum(clicks) for this search term |
 | Money spent on this search | €3,196.77 | 1 Jun – 28 Jul | sum(cost) for this search term |
 | Results from this search | 0 | 1 Jun – 28 Jul | sum(conversions) for this search term |
-| Usual share of clicks that become results | 2% | 1 Jun – 28 Jul | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
+| Usual share of clicks that become results | 1.7% | 1 Jun – 28 Jul | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
 
 ---
 
@@ -63,7 +63,7 @@ Account context: lead generation; goal: cost per enquiry at most €24.12; agree
 **[Broken — fix first] Synthetic Services 6 · Brand 1**
 (title in the list: "Brand 1" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Brand 1". It can no longer be shown.
-No money estimate. It was bringing about 7 enquiries a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 7 enquiries a month (6 enquiries in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -79,7 +79,7 @@ No money estimate. It was bringing about 7 enquiries a month, which are now at r
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -87,7 +87,7 @@ No money estimate. It was bringing about 7 enquiries a month, which are now at r
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Brand 1" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -123,7 +123,7 @@ Account context: lead generation; goal: cost per enquiry at most €37.78; agree
 ## "Competitors 3" has cost clearly more per enquiry than the goal allows, for 79 days.
 Expected gain: about €297 a month (most likely between €0 and €726)
 
-**Why we think so** — Good evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a hundred times.
+**Why we think so** — Good evidence. How sure: numbers like these would turn up by pure chance less than once in a hundred times.
 - In short: for this one campaign we ask Google to pay a little less for each enquiry, one small step at a time, and then we watch what happens.
 - In that time it spent €4,693 and brought 64 enquiries: €73.33 each. The goal allows €37.78.
 - To meet the goal, that much money should have brought about 124 enquiries. A gap this large over this long is too unlikely to be bad luck.
@@ -179,7 +179,7 @@ Account context: online shop; goal: at least €6.98 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 11 · Brand 1**
 (title in the list: "Brand 1" is not shown: ad rejected)
 ## Google rejected an ad and the campaign "Brand 1" has stopped being shown.
-No money estimate. It was bringing about 93 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 93 orders a month (86 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -195,7 +195,7 @@ No money estimate. It was bringing about 93 orders a month, which are now at ris
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -203,7 +203,7 @@ No money estimate. It was bringing about 93 orders a month, which are now at ris
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Brand 1" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -237,7 +237,7 @@ Account context: online shop; goal: at least €5.81 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 1 · Brand 1**
 (title in the list: "Brand 1" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Brand 1". It can no longer be shown.
-No money estimate. It was bringing about 13 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 13 orders a month (12 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -253,7 +253,7 @@ No money estimate. It was bringing about 13 orders a month, which are now at ris
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -261,7 +261,7 @@ No money estimate. It was bringing about 13 orders a month, which are now at ris
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Brand 1" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -295,7 +295,7 @@ Account context: online shop; goal: at least €5.33 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 5 · Generic 2**
 (title in the list: "Generic 2" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Generic 2". It can no longer be shown.
-No money estimate. It was bringing about 14 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 14 orders a month (13 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -311,7 +311,7 @@ No money estimate. It was bringing about 14 orders a month, which are now at ris
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -319,7 +319,7 @@ No money estimate. It was bringing about 14 orders a month, which are now at ris
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Generic 2" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -355,7 +355,7 @@ Account context: online shop; goal: at least €6.98 of sales per €1; agreed m
 ## The ads still get clicks, but no orders have been counted for 2 days (since 22 September).
 No money estimate: everything else we measure depends on this.
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In these 2 days the ads were clicked 1,208 times. That many clicks normally bring at least 10 orders, even at a slow pace. Getting none by chance is very unlikely.
 - The website's own counter (Google Analytics, all visitors) still recorded 18 orders in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
 
@@ -373,7 +373,7 @@ No money estimate: everything else we measure depends on this.
 **If something looks different**
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, since 22 September Google Ads has not recorded any orders from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an order is completed (the "thank you" page), and tell me when it is fixed? Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -405,7 +405,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 Account context: lead generation; goal: cost per enquiry at most €45.99; agreed monthly budget €350; 2 search campaigns, automated bidding (maximise conversions, no bid target set).
 
 **[Broken — fix first] Synthetic Services 16**
-(title in the list: Counting of enquiries switched off)
+(title in the list: Counting switched off, and no enquiries on the website either)
 ## Two things at once. Since 11 September neither Google Ads nor the website's own counter has recorded any enquiries. And the setting that counts them in Google Ads, "Lead form sent", was switched off on 26 September. Test the form first.
 No money estimate: everything else we measure depends on this.
 
@@ -415,7 +415,7 @@ No money estimate: everything else we measure depends on this.
 
 **Check first**
 - This has lasted 16 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
-- Someone removed or switched off "Lead form sent" on 26 September. Ask the account lead whether that was on purpose before you switch it back on.
+- Someone removed or switched off "Lead form sent" on 26 September. Ask the account lead whether that was on purpose before you switch it back on (that is a later step; the order of the steps below is right).
 
 **What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
 1. First test the website yourself: send a test enquiry the way a visitor would. If it does not go through, stop here: tell the account lead at once and send the message below. The ads are paying for visitors who cannot enquire.
@@ -433,7 +433,7 @@ No money estimate: everything else we measure depends on this.
 **If something looks different**
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, since 11 September neither Google Ads nor Google Analytics has recorded any enquiries from the website. Could you test the enquiry form today and tell me whether it works? The ads are still sending visitors. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -468,7 +468,7 @@ Account context: online shop; goal: at least €5.33 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 5 · Brand 1**
 (title in the list: "Brand 1" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Brand 1". It can no longer be shown.
-No money estimate. It was bringing about 17 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 17 orders a month (16 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -484,7 +484,7 @@ No money estimate. It was bringing about 17 orders a month, which are now at ris
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -492,7 +492,7 @@ No money estimate. It was bringing about 17 orders a month, which are now at ris
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Brand 1" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -585,13 +585,13 @@ Account context: lead generation; goal: cost per enquiry at most €29.97; agree
 ## People who searched "category jobs" clicked 251 times and cost €515 in 63 days. None of them sent an enquiry.
 Expected gain: up to about €229 a month
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In this campaign about 5 of every 100 clicks become enquiries. So 251 clicks would normally bring about 13 enquiries.
-- Even a search that is 30% worse than usual would have brought about 9 enquiries. Zero is too unlikely to be bad luck.
+- Searches differ naturally, so we allow for one that is 30% worse than usual: even that would have brought about 9 enquiries. So many clicks with none is very unlikely to be bad luck.
 
 **Check first**
 - If the search contains the client's name or the name of one of their products, stop: do not block it, and tell the account lead. Blocking it would hide the client from people looking for them by name.
-- In the search terms report, look at all campaigns of this account, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
+- Open the search terms report (left menu: "Campaigns" → "Insights and reports" → "Search terms") with all campaigns of this account selected, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
 - Read the search itself: "category jobs". If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
 
 **What to do — step by step** (Takes about 3 minutes. Menu names are written as Google Ads shows them in English.)
@@ -640,13 +640,13 @@ Account context: online shop; goal: at least €6.48 of sales per €1; agreed m
 ## People who searched "category free" clicked 1,381 times and cost €2,071 in 61 days. None of them placed an order.
 Expected gain: up to about €934 a month
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In this campaign about 1.4 of every 100 clicks become orders. So 1,381 clicks would normally bring about 19 orders.
-- Even a search that is 30% worse than usual would have brought about 13 orders. Zero is too unlikely to be bad luck.
+- Searches differ naturally, so we allow for one that is 30% worse than usual: even that would have brought about 13 orders. So many clicks with none is very unlikely to be bad luck.
 
 **Check first**
 - If the search contains the client's name or the name of one of their products, stop: do not block it, and tell the account lead. Blocking it would hide the client from people looking for them by name.
-- In the search terms report, look at all campaigns of this account, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
+- Open the search terms report (left menu: "Campaigns" → "Insights and reports" → "Search terms") with all campaigns of this account selected, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
 - Read the search itself: "category free". If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
 
 **What to do — step by step** (Takes about 3 minutes. Menu names are written as Google Ads shows them in English.)
@@ -683,7 +683,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 | Clicks from this search | 1,381 | 1 Jun – 31 Jul | sum(clicks) for this search term |
 | Money spent on this search | €2,071.22 | 1 Jun – 31 Jul | sum(cost) for this search term |
 | Results from this search | 0 | 1 Jun – 31 Jul | sum(conversions) for this search term |
-| Usual share of clicks that become results | 1% | 1 Jun – 31 Jul | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
+| Usual share of clicks that become results | 1.4% | 1 Jun – 31 Jul | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
 
 ---
 
@@ -752,13 +752,13 @@ Account context: online shop; goal: at least €3.50 of sales per €1; agreed m
 ## People who searched "product diy" clicked 447 times and cost €765 in 70 days. None of them placed an order.
 Expected gain: up to about €273 a month
 
-**Why we think so** — Good evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a hundred times.
+**Why we think so** — Good evidence. How sure: numbers like these would turn up by pure chance less than once in a hundred times.
 - In this campaign about 2.1 of every 100 clicks become orders. So 447 clicks would normally bring about 9 orders.
-- Even a search that is 30% worse than usual would have brought about 7 orders. Zero is too unlikely to be bad luck.
+- Searches differ naturally, so we allow for one that is 30% worse than usual: even that would have brought about 7 orders. So many clicks with none is very unlikely to be bad luck.
 
 **Check first**
 - If the search contains the client's name or the name of one of their products, stop: do not block it, and tell the account lead. Blocking it would hide the client from people looking for them by name.
-- In the search terms report, look at all campaigns of this account, not only "Generic 2". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
+- Open the search terms report (left menu: "Campaigns" → "Insights and reports" → "Search terms") with all campaigns of this account selected, not only "Generic 2". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
 - Read the search itself: "product diy". If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
 
 **What to do — step by step** (Takes about 3 minutes. Menu names are written as Google Ads shows them in English.)
@@ -795,7 +795,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 | Clicks from this search | 447 | 1 Jun – 9 Aug | sum(clicks) for this search term |
 | Money spent on this search | €765.36 | 1 Jun – 9 Aug | sum(cost) for this search term |
 | Results from this search | 0 | 1 Jun – 9 Aug | sum(conversions) for this search term |
-| Usual share of clicks that become results | 2% | 1 Jun – 9 Aug | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
+| Usual share of clicks that become results | 2.1% | 1 Jun – 9 Aug | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
 
 ---
 
@@ -863,7 +863,7 @@ Account context: online shop; goal: at least €5.46 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 14 · Generic 2**
 (title in the list: "Generic 2" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Generic 2". It can no longer be shown.
-No money estimate. It was bringing about 2 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 2 orders a month (2 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -879,7 +879,7 @@ No money estimate. It was bringing about 2 orders a month, which are now at risk
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -887,7 +887,7 @@ No money estimate. It was bringing about 2 orders a month, which are now at risk
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Generic 2" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -923,7 +923,7 @@ Account context: lead generation; goal: cost per enquiry at most €6.98; agreed
 ## The ads still get clicks, but no enquiries have been counted for 2 days (since 2 September).
 No money estimate: everything else we measure depends on this.
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In these 2 days the ads were clicked 321 times. That many clicks normally bring at least 12 enquiries, even at a slow pace. Getting none by chance is very unlikely.
 - The website's own counter (Google Analytics, all visitors) still recorded 28 enquiries in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
 
@@ -941,7 +941,7 @@ No money estimate: everything else we measure depends on this.
 **If something looks different**
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, since 2 September Google Ads has not recorded any enquiries from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an enquiry is completed (the "thank you" page), and tell me when it is fixed? Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1031,7 +1031,7 @@ Account context: online shop; goal: at least €3.53 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 4 · Remarketing 4**
 (title in the list: "Remarketing 4" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Remarketing 4". It can no longer be shown.
-No money estimate. It was bringing about 15 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 15 orders a month (14 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -1047,7 +1047,7 @@ No money estimate. It was bringing about 15 orders a month, which are now at ris
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -1055,7 +1055,7 @@ No money estimate. It was bringing about 15 orders a month, which are now at ris
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Remarketing 4" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1089,7 +1089,7 @@ Account context: online shop; goal: at least €6.48 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 5 · Generic 2**
 (title in the list: "Generic 2" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Generic 2". It can no longer be shown.
-No money estimate. It was bringing about 49 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 49 orders a month (45 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -1105,7 +1105,7 @@ No money estimate. It was bringing about 49 orders a month, which are now at ris
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -1113,7 +1113,7 @@ No money estimate. It was bringing about 49 orders a month, which are now at ris
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Generic 2" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1147,7 +1147,7 @@ Account context: lead generation; goal: cost per enquiry at most €29.97; agree
 **[Broken — fix first] Synthetic Services 3 · Brand 1**
 (title in the list: "Brand 1" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Brand 1". It can no longer be shown.
-No money estimate. It was bringing about 25 enquiries a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 25 enquiries a month (23 enquiries in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -1163,7 +1163,7 @@ No money estimate. It was bringing about 25 enquiries a month, which are now at 
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -1171,7 +1171,7 @@ No money estimate. It was bringing about 25 enquiries a month, which are now at 
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Brand 1" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1207,7 +1207,7 @@ Account context: lead generation; goal: cost per enquiry at most €37.13; agree
 ## The ads still get clicks, but no enquiries have been counted for 8 days (since 11 September).
 No money estimate: everything else we measure depends on this.
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In these 8 days the ads were clicked 257 times. That many clicks normally bring at least 9 enquiries, even at a slow pace. Getting none by chance is very unlikely.
 - The website's own counter (Google Analytics, all visitors) still recorded 11 enquiries in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
 
@@ -1227,7 +1227,7 @@ No money estimate: everything else we measure depends on this.
 **If something looks different**
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, since 11 September Google Ads has not recorded any enquiries from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an enquiry is completed (the "thank you" page), and tell me when it is fixed? Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1318,7 +1318,7 @@ Account context: online shop; goal: at least €7.02 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 7 · Generic 2**
 (title in the list: "Generic 2" is not shown: ad rejected)
 ## Google rejected an ad and the campaign "Generic 2" has stopped being shown.
-No money estimate. It was bringing about 4 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 4 orders a month (4 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -1334,7 +1334,7 @@ No money estimate. It was bringing about 4 orders a month, which are now at risk
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -1342,7 +1342,7 @@ No money estimate. It was bringing about 4 orders a month, which are now at risk
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Generic 2" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1378,13 +1378,13 @@ Account context: lead generation; goal: cost per enquiry at most €26.48; agree
 ## People who searched "category course" clicked 195 times and cost €217 in 65 days. None of them sent an enquiry.
 Expected gain: up to about €85 a month
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In this campaign about 6.7 of every 100 clicks become enquiries. So 195 clicks would normally bring about 13 enquiries.
-- Even a search that is 30% worse than usual would have brought about 9 enquiries. Zero is too unlikely to be bad luck.
+- Searches differ naturally, so we allow for one that is 30% worse than usual: even that would have brought about 9 enquiries. So many clicks with none is very unlikely to be bad luck.
 
 **Check first**
 - If the search contains the client's name or the name of one of their products, stop: do not block it, and tell the account lead. Blocking it would hide the client from people looking for them by name.
-- In the search terms report, look at all campaigns of this account, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
+- Open the search terms report (left menu: "Campaigns" → "Insights and reports" → "Search terms") with all campaigns of this account selected, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
 - Read the search itself: "category course". If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
 
 **What to do — step by step** (Takes about 3 minutes. Menu names are written as Google Ads shows them in English.)
@@ -1421,7 +1421,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 | Clicks from this search | 195 | 1 Jun – 4 Aug | sum(clicks) for this search term |
 | Money spent on this search | €217.07 | 1 Jun – 4 Aug | sum(cost) for this search term |
 | Results from this search | 0 | 1 Jun – 4 Aug | sum(conversions) for this search term |
-| Usual share of clicks that become results | 7% | 1 Jun – 4 Aug | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
+| Usual share of clicks that become results | 6.7% | 1 Jun – 4 Aug | (conversions of the campaign's other searches + client rate × 200) ÷ (their clicks + 200) |
 
 ---
 
@@ -1431,7 +1431,7 @@ Account context: online shop; goal: at least €6.95 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 20 · Generic 2**
 (title in the list: "Generic 2" is not shown: ad rejected)
 ## Google rejected an ad and the campaign "Generic 2" has stopped being shown.
-No money estimate. It was bringing about 5 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 5 orders a month (5 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -1447,7 +1447,7 @@ No money estimate. It was bringing about 5 orders a month, which are now at risk
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -1455,7 +1455,7 @@ No money estimate. It was bringing about 5 orders a month, which are now at risk
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Generic 2" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1546,7 +1546,7 @@ Account context: lead generation; goal: cost per enquiry at most €23.19; agree
 
 **[Broken — fix first] Synthetic Services 18**
 (title in the list: Counting of enquiries switched off)
-## The setting that counts enquiries in Google Ads, "Lead form sent", was switched off on 24 September. The last full day with nothing counted began on 24 September.
+## The setting that counts enquiries in Google Ads, "Lead form sent", was switched off on 24 September. Nothing has been counted since 24 September.
 No money estimate: everything else we measure depends on this.
 
 **Why we think so** — A fact read from the account. Not an estimate.
@@ -1554,7 +1554,7 @@ No money estimate: everything else we measure depends on this.
 - The website's own counter (Google Analytics, all visitors) still recorded 4 enquiries in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
 
 **Check first**
-- Someone removed or switched off "Lead form sent" on 24 September. Ask the account lead whether that was on purpose before you switch it back on.
+- Someone removed or switched off "Lead form sent" on 24 September. Ask the account lead whether that was on purpose before you switch it back on (that is a later step; the order of the steps below is right).
 
 **What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
 1. Open Google Ads and choose the account "Synthetic Services 18" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
@@ -1570,7 +1570,7 @@ No money estimate: everything else we measure depends on this.
 **If something looks different**
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, since 24 September Google Ads has not recorded any enquiries from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an enquiry is completed (the "thank you" page), and tell me when it is fixed? Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1605,7 +1605,7 @@ Account context: lead generation; goal: cost per enquiry at most €26.48; agree
 **[Broken — fix first] Synthetic Services 1 · Brand 1**
 (title in the list: "Brand 1" is not shown: ad rejected)
 ## Google rejected every ad of the campaign "Brand 1". It can no longer be shown.
-No money estimate. It was bringing about 14 enquiries a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 14 enquiries a month (13 enquiries in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -1621,7 +1621,7 @@ No money estimate. It was bringing about 14 enquiries a month, which are now at 
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -1629,7 +1629,7 @@ No money estimate. It was bringing about 14 enquiries a month, which are now at 
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Brand 1" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1775,12 +1775,12 @@ Account context: online shop; goal: at least €3.33 of sales per €1; agreed m
 
 **[Broken — fix first] Synthetic Shop 3**
 (title in the list: No orders counted for 40 days)
-## No orders recorded since 26 August — not in Google Ads and not on the website's own counter. The checkout may be broken.
+## Since 26 August Google Ads has counted no orders, and the website's own counter shows fewer than the ads alone should bring. Counting is broken, and the checkout may have a problem too — test it first.
 No money estimate: everything else we measure depends on this.
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In these 40 days the ads were clicked 448 times. That many clicks normally bring at least 11 orders, even at a slow pace. Getting none by chance is very unlikely.
-- The website's own counter (Google Analytics, all visitors) recorded 10 orders in the same days. That is fewer than the 12 or more expected from the ads alone. So the counting in Google Ads is broken, and the website may have a problem of its own as well — test it first.
+- The website's own counter (Google Analytics, all visitors) recorded 10 orders in the same days. That is fewer than the about 11.2 expected, even cautiously, from the ads alone. So the counting in Google Ads is broken, and the website may have a problem of its own as well — test it first.
 
 **Check first**
 - This has lasted 40 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
@@ -1801,7 +1801,7 @@ No money estimate: everything else we measure depends on this.
 **If something looks different**
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, since 26 August Google Ads has not recorded any orders from the website, and Google Analytics shows fewer than usual too. Could you first test the checkout yourself, and then check that the Google tag still loads on the page shown after a completed order? Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1834,7 +1834,7 @@ Account context: online shop; goal: at least €4.71 of sales per €1; agreed m
 
 **[Broken — fix first] Synthetic Shop 6**
 (title in the list: Counting of orders switched off)
-## The setting that counts orders in Google Ads, "Purchase", was switched off on 16 October. The last full day with nothing counted began on 16 October.
+## The setting that counts orders in Google Ads, "Purchase", was switched off on 16 October. Nothing has been counted since 16 October.
 No money estimate: everything else we measure depends on this.
 
 **Why we think so** — A fact read from the account. Not an estimate.
@@ -1842,7 +1842,7 @@ No money estimate: everything else we measure depends on this.
 - The website's own counter (Google Analytics, all visitors) still recorded 1 order in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
 
 **Check first**
-- Someone removed or switched off "Purchase" on 16 October. Ask the account lead whether that was on purpose before you switch it back on.
+- Someone removed or switched off "Purchase" on 16 October. Ask the account lead whether that was on purpose before you switch it back on (that is a later step; the order of the steps below is right).
 
 **What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
 1. Open Google Ads and choose the account "Synthetic Shop 6" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
@@ -1858,7 +1858,7 @@ No money estimate: everything else we measure depends on this.
 **If something looks different**
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, since 16 October Google Ads has not recorded any orders from the website, although visitors still click the ads. Could you check that the Google tag still runs on the page shown after an order is completed (the "thank you" page), and tell me when it is fixed? Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -1893,7 +1893,7 @@ Account context: online shop; goal: at least €4.97 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 15 · Generic 2**
 (title in the list: "Generic 2" is not shown: ad rejected)
 ## Google rejected an ad and the campaign "Generic 2" has stopped being shown.
-No money estimate. It was bringing about 18 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 18 orders a month (17 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -1909,7 +1909,7 @@ No money estimate. It was bringing about 18 orders a month, which are now at ris
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -1917,7 +1917,7 @@ No money estimate. It was bringing about 18 orders a month, which are now at ris
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Generic 2" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -2010,7 +2010,7 @@ Account context: online shop; goal: at least €4.71 of sales per €1; agreed m
 **[Broken — fix first] Synthetic Shop 6 · Competitors 3**
 (title in the list: "Competitors 3" is not shown: ad rejected)
 ## Google rejected an ad and the campaign "Competitors 3" has stopped being shown.
-No money estimate. It was bringing about 7 orders a month, which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 7 orders a month (6 orders in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
@@ -2026,7 +2026,7 @@ No money estimate. It was bringing about 7 orders a month, which are now at risk
 4. Move the mouse over the word "Disapproved". A box opens with the exact reason. Read it.
 5. If the reason is about the page the ad leads to (for example "Destination not working"): open the ad's address (the "Final URL" shown under the ad when you click the pencil) in your browser and on your phone. If the page does not open for you either, tell the account lead at once: other campaigns may be paying for the same broken page. Whether or not it opens, send the message below to the person who looks after the website, and add the page address to it — Google's checker may be blocked even when the page opens for people. If there is no answer by tomorrow, ask again. Then press "I will do this" in the desk and STOP: the next two steps are for later or for a different reason.
 6. If the reason is about the ad's wording: click the pencil next to the ad, correct only the part the reason names, and click "Save". Google checks the ad again automatically.
-7. When the website person confirms the page is fixed: open the same box, click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
+7. When the website person confirms the page is fixed: move the mouse over "Disapproved" again (the box from step 4), click "Appeal", choose "Made changes to comply with policy", leave "This ad" selected and click "Submit". Nothing more to press in the desk.
 8. If the reason is about something else, or you are not sure what it means, do not change anything: ask the account lead.
 
 **What you should see afterwards** The ad's status changes to "Under review" (Google is checking it) and then, usually within one working day, to "Eligible" (it may be shown again).
@@ -2034,7 +2034,7 @@ No money estimate. It was bringing about 7 orders a month, which are now at risk
 **If something looks different**
 - If it turns "Disapproved" again, the cause is not fixed yet. Read the reason again. Do not edit the wording just to force a new check, and do not create a copy of the ad to get around it: Google treats both as a violation.
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, Google has rejected an ad for the campaign "Competitors 3" with the reason "Destination not working". Could you check that the page the ad leads to opens correctly on computer and phone, and that Google's automatic checker (AdsBot) is not blocked by the firewall or by country? Please tell me when it is fixed so I can ask Google to review the ad again. Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
@@ -2067,12 +2067,12 @@ Account context: lead generation; goal: cost per enquiry at most €18.02; agree
 
 **[Broken — fix first] Synthetic Services 11**
 (title in the list: No enquiries counted for 30 days)
-## No enquiries recorded since 27 September — not in Google Ads and not on the website's own counter. The form may be broken.
+## Since 27 September Google Ads has counted no enquiries, and the website's own counter shows fewer than the ads alone should bring. Counting is broken, and the form may have a problem too — test it first.
 No money estimate: everything else we measure depends on this.
 
-**Why we think so** — Strong evidence. How sure: if there were no real difference, numbers like these would turn up by chance less than once in a thousand times.
+**Why we think so** — Strong evidence. How sure: numbers like these would turn up by pure chance less than once in a thousand times.
 - In these 30 days the ads were clicked 205 times. That many clicks normally bring at least 11 enquiries, even at a slow pace. Getting none by chance is very unlikely.
-- The website's own counter (Google Analytics, all visitors) recorded 7 enquiries in the same days. That is fewer than the 11 or more expected from the ads alone. So the counting in Google Ads is broken, and the website may have a problem of its own as well — test it first.
+- The website's own counter (Google Analytics, all visitors) recorded 7 enquiries in the same days. That is fewer than the about 10.6 expected, even cautiously, from the ads alone. So the counting in Google Ads is broken, and the website may have a problem of its own as well — test it first.
 
 **Check first**
 - This has lasted 30 days. Tell the account lead today: after this long, Google's automatic bidding needs a decision only the lead can take.
@@ -2093,7 +2093,7 @@ No money estimate: everything else we measure depends on this.
 **If something looks different**
 - If after 24 hours nothing has changed, the cause is on the website. Send the message below and press "I will do this".
 
-**Not yours to fix? Send this message** (Send to: The person who looks after the client's website (the account lead knows who). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
+**Not yours to fix? Send this message** (Send to: The person who looks after the client's website, by email or the chat your team uses with them (the account lead knows who and how). After sending, press "I will do this": your part is done. The desk watches the account for the fix and tells you if it has not appeared after a week.) [button: Copy the message]
 > Hello, since 27 September Google Ads has not recorded any enquiries from the website, and Google Analytics shows fewer than usual too. Could you first test the enquiry form yourself, and then check that the Google tag still loads on the page shown after a completed enquiry? Thank you.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
