@@ -1,5 +1,49 @@
 # Progress
 
+## Round 11 — PPC and junior re-reviewed; statistics mediums (2026-12-12)
+
+**State:** in the review loop. Stopping rule NOT met. Real data postponed by the owner.
+
+**Reviews of round 11 (commit 5548235)** — `docs/review/ROUND11-FINDINGS.md`.
+
+| Reviewer | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | **54% (20/37)**, down from 86.5%: own-name note on non-brand campaigns (8), "within budget" at 1–2% over (3), restoring a removed conversion action (3), site counter from noise (2), wrong month (1) | both high and 6 of 7 medium fixed (D31); not re-judged |
+| Junior | 3 unsure / 11 unexplained / 2 of 5 not unaided (round 10: 3 / 15 / 1) | stops were mostly "ask the lead" with nobody to ask: a default is now stated on each; 8 of 9 findings fixed |
+
+Lesson recorded: wording added to fix one reviewer's point (own-name note, tolerance on the
+budget, "enable" path) caused most of the new refusals. Template texts now come from facts.
+
+**Statistics changes this round (measured):** placebo "worked" on large harsh accounts 3.7% →
+1.6%; month forecast coverage of results on large harsh accounts 72–87% → 93%; search-term value
+ranges widened by demand swing (harsh value coverage 53% → 84%); client status allows for weekly
+swings and order-value spread; first budget raise 15% instead of 30%.
+
+**Scores now** (replay = 6 seeds × 20 synthetic accounts × 180 days)
+
+| Scorecard item | Default world | Harsh world | Target | Status |
+|---|---|---|---|---|
+| 1 Decision value | €2,133 / month | €1,568 / month | maximise | flat vs round 10 (−0.2%) |
+| 2 Precision — PPC reviewer | 54% (20/37) on the round-10 commit | — | ≥ 90% | **not met** |
+| 3 Recall, broken | 95% (71/75) | 88% (66/75) | ≥ 90% | met in default only |
+| 4 False alarms, quiet accounts | 0 | 0.55 per 20 (12 in 434) | ≤ 1 per 20 | met |
+| 4 Value range covers truth | 92% (12/13) | 84% (16/19) | 85–95% | met in default; 1 point short in harsh |
+| 4 Measured range covers truth | 97% (28/29) | 94% (33/35) | 85–95% | met in harsh; slightly wide in default |
+| 4 Placebo "worked" | 0.5% (large) | 1.6% (large) | ≤ 5% | met |
+| 4 Harmful opportunity proposals | 0 | 1 | 0 | **not met in harsh** |
+| 5 Safety | 102 tests, 19 browser checks green | — | 0 open high/medium | round-10 fixes not re-reviewed |
+| 7 Newcomer clarity | 3 / 11 / 2 | — | 0 / 0 / 0 twice | **not met** |
+| Suites under 10 seeds | 10 of 10 green (102 tests each) | — | 10 of 10 | met |
+
+**Next**
+1. Fresh PPC and junior reviews of this commit (precision must recover above 90%).
+2. Security and designer re-review of the round-10 fixes.
+3. Remaining statistics: one harmful proposal in harsh, measurement power, shared formulas
+   between simulator and engine; small accounts nearly silent on opportunities.
+4. Real data when the owner is ready; campaign drafts.
+
+---
+
 ## Round 10 — four fresh reviews folded in (2026-12-12)
 
 **State:** in the review loop. Stopping rule NOT met. The owner postponed the test on real data;
