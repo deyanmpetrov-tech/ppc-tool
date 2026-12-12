@@ -4,6 +4,8 @@ import { formatters, kindName, resultWords, type Lang } from './text';
 
 export function reportText(r: ClientReport, clientName: string, vertical: string, names: Record<string, string>, lang: Lang): { title: string; note: string; paragraphs: string[] } {
   const en = lang === 'en', F = formatters(lang), W = resultWords(vertical, lang), roas = r.goalKind === 'roas';
+  // names are data: always inside quotation marks a name cannot contain, and never longer than 60 characters
+  const q = (x: string) => { const c = x.length > 60 ? x.slice(0, 59) + '…' : x; return en ? `"${c}"` : `„${c}“`; };
   const period = `${F.date(r.from)} – ${F.date(r.to)}`, n = (x: number) => F.num(Math.round(x * 10) / 10);
   const p: string[] = [];
   p.push(en ? `From ${period} the campaigns spent ${F.money(r.spend)}${r.budget ? ` of the agreed ${F.money(r.budget)}` : ''} and brought ${n(r.results)} ${W.many}.${r.lateResults ? ` Some late ${W.many} are still being counted, so this number can still rise a little.` : ''}`
@@ -27,10 +29,10 @@ export function reportText(r: ClientReport, clientName: string, vertical: string
   }
   const RES: Record<string, [string, string]> = { restored: ['fixed', 'оправено'], not_restored: ['not fixed yet', 'още не е оправено'], confirmed: ['measured: it worked', 'измерено: проработи'], contradicted: ['measured: it did not work', 'измерено: не проработи'],
     inconclusive: ['measured: effect too small to tell apart from chance', 'измерено: ефектът е твърде малък, за да се различи от случайност'], measuring: ['change made, effect being measured', 'промяната е направена, ефектът се измерва'], waiting: ['agreed, change not yet seen in the account', 'договорено, промяната още не се вижда в акаунта'] };
-  if (r.done.length) p.push((en ? 'What was done: ' : 'Какво е направено: ') + r.done.map((d) => `${kindName(d.kind, lang)}${d.campaignId && names[d.campaignId] ? ` (${names[d.campaignId]})` : ''} — ${RES[d.result]![en ? 0 : 1]}`).join('; ') + '.');
+  if (r.done.length) p.push((en ? 'What was done: ' : 'Какво е направено: ') + r.done.map((d) => `${kindName(d.kind, lang)}${d.campaignId && names[d.campaignId] ? ` ${q(names[d.campaignId]!)}` : ''} — ${RES[d.result]![en ? 0 : 1]}`).join('; ') + '.');
   else p.push(en ? 'No changes proposed by the desk were carried out in this period.' : 'През този период не са изпълнявани промени, предложени от бюрото.');
   return {
-    title: en ? `Report draft — ${clientName}, ${period}` : `Чернова на отчет — ${clientName}, ${period}`,
+    title: en ? `Report draft — ${q(clientName)}, ${period}` : `Чернова на отчет — ${q(clientName)}, ${period}`,
     note: en ? 'Draft. Every figure comes from the account data shown below. Read it, add your own words, and send it yourself: the desk never sends anything.' : 'Чернова. Всяко число идва от данните на акаунта, показани по-долу. Прочети я, добави свои думи и я изпрати сам: бюрото никога не изпраща нищо.',
     paragraphs: p,
   };

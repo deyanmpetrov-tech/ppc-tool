@@ -27,12 +27,24 @@ function assertOutsideRepo(path: string) {
   const repo = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..'));
   if (path === repo || path.startsWith(repo + sep) || insideGitTree(path)) throw new Error('The data folder must be outside the repository.');
 }
+/** A private folder or file belongs to this user and nobody else can read or write it; otherwise the desk stops. */
+function assertPrivate(path: string, what: string) {
+  const st = lstatSync(path), uid = typeof process.getuid === 'function' ? process.getuid() : null;
+  if ((uid !== null && st.uid !== uid) || (st.mode & 0o077) !== 0) throw new Error(`The ${what} ${path} must belong to you and be private (no access for other users).`);
+}
+/** Writes a private file without ever following a link planted in its place. */
+export function writePrivate(path: string, content: string) {
+  if (existsSync(path) && !lstatSync(path).isFile()) throw new Error(`${path} must be a regular file, not a link.`);
+  const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o600);
+  try { writeFileSync(fd, content); fsyncSync(fd); } finally { closeSync(fd); }
+}
 function privateDir(dir: string): string {
   const want = resolve(dir);
   for (let d = want; ; d = dirname(d)) { if (existsSync(d)) { assertOutsideRepo(realpathSync(d)); break; } if (dirname(d) === d) break; } // checked BEFORE anything is created
   mkdirSync(want, { recursive: true, mode: 0o700 });
   const full = realpathSync(want); assertOutsideRepo(full);
-  try { chmodSync(full, 0o700); } catch { /* not ours to change */ }
+  try { chmodSync(full, 0o700); } catch { /* checked below */ }
+  assertPrivate(full, 'folder');
   return full;
 }
 function loadKey(keyDir: string): Buffer {
@@ -41,13 +53,14 @@ function loadKey(keyDir: string): Buffer {
   const st = lstatSync(f); if (!st.isFile()) throw new Error('The signing key must be a regular file.');
   const text = readFileSync(f, 'utf8').trim();
   if (!/^[0-9a-f]{64}$/.test(text)) throw new Error('The signing key file is damaged (it must hold 64 hex characters). Restore it from backup, or move it away to start a new log.');
-  try { chmodSync(f, 0o600); } catch { /* not ours to change */ }
+  try { chmodSync(f, 0o600); } catch { /* checked below */ }
+  assertPrivate(f, 'signing key');
   return Buffer.from(text, 'hex');
 }
 
 export interface LoadResult { events: unknown[]; /** lines that could not be read, failed the chain, or followed a break; plus one if the log is shorter than last time */ skipped: number; /** the log on disk ends earlier than the desk last wrote it: something was removed */ rolledBack: boolean }
 
-export function openStore(dir: string, name: string, fingerprint = 'default', keyDir = defaultKeyDir()) {
+export function openStore(dir: string, name: string, fingerprint = 'default', keyDir = defaultKeyDir(), acceptShortened = false) {
   const full = privateDir(dir), keys = privateDir(keyDir); // real locations, outside any repository, private
   if (full === keys) throw new Error('The signing key must be kept in a different folder from the decision log.');
   const file = join(full, `${name}.jsonl`), lock = join(full, `${name}.lock`);
@@ -68,14 +81,15 @@ export function openStore(dir: string, name: string, fingerprint = 'default', ke
   const release = () => { try { if (existsSync(lock) && readFileSync(lock, 'utf8') === String(process.pid)) rmSync(lock, { force: true }); } catch { /* best effort */ } };
   process.once('exit', release);
 
-  const key = loadKey(keys), stateFile = join(keys, `${name}.state`);
+  const key = loadKey(keys), stateFile = join(keys, `${name}-${createHmac('sha256', 'folder').update(full).digest('hex').slice(0, 10)}.state`);
+  let frozen = false; // a shortened log keeps its warning on every start until a person accepts it
   // every line is bound to this set of accounts, to the line before it, and to the key
   const mac = (prev: string, body: string) => createHmac('sha256', key).update(fingerprint).update('\n').update(prev).update('\n').update(body).digest('hex').slice(0, 32);
   let last = '';
   const write = (body: string) => {
     const fd = openSync(file, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
     try { const m = mac(last, body); appendFileSync(fd, `${body}\t${m}\n`); fsyncSync(fd); last = m; } finally { closeSync(fd); }
-    writeFileSync(stateFile, last, { mode: 0o600 }); // kept beside the key: where the log ended, so a shortened log is noticed
+    if (!frozen) writePrivate(stateFile, last); // kept beside the key: where the log ended, so a shortened log is noticed
   };
 
   return {
@@ -84,7 +98,7 @@ export function openStore(dir: string, name: string, fingerprint = 'default', ke
     load(): LoadResult {
       const header = JSON.stringify({ type: 'header', fingerprint });
       const expected = existsSync(stateFile) ? readFileSync(stateFile, 'utf8').trim() : '';
-      if (!existsSync(file) || readFileSync(file, 'utf8').length === 0) { write(header); return { events: [], skipped: expected ? 1 : 0, rolledBack: expected !== '' }; }
+      if (!existsSync(file) || readFileSync(file, 'utf8').length === 0) { const rb = expected !== '' && !acceptShortened; frozen = rb; write(header); return { events: [], skipped: rb ? 1 : 0, rolledBack: rb }; }
       const raw = readFileSync(file, 'utf8');
       const lines = raw.split('\n'); const complete = raw.endsWith('\n') ? lines.slice(0, -1) : lines;
       const events: unknown[] = []; let skipped = 0, broken = false, prev = '', sawExpected = expected === '';
@@ -105,8 +119,8 @@ export function openStore(dir: string, name: string, fingerprint = 'default', ke
       const hadSkips = skipped > 0; skipped = hadSkips ? skipped : 0;
       if (broken || !raw.endsWith('\n')) { const fd = openSync(file, constants.O_WRONLY | constants.O_APPEND | constants.O_NOFOLLOW); try { appendFileSync(fd, (raw.endsWith('\n') ? '' : '\n')); fsyncSync(fd); } finally { closeSync(fd); } write(JSON.stringify({ type: 'resume', after: skipped })); }
       try { chmodSync(file, 0o600); } catch { /* not ours to change */ }
-      const rolledBack = !sawExpected; if (rolledBack) skipped++; // the place where the desk last stopped writing is gone: lines were removed
-      writeFileSync(stateFile, last, { mode: 0o600 });
+      const rolledBack = !sawExpected && !acceptShortened; if (rolledBack) skipped++; // the place where the desk last stopped writing is gone: lines were removed
+      frozen = rolledBack; if (!frozen) writePrivate(stateFile, last);
       return { events: events.filter((e) => (e as { type?: string }).type !== 'resume'), skipped, rolledBack };
     },
     append(e: LogEvent) { write(JSON.stringify(e)); },

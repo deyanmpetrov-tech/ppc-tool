@@ -56,6 +56,7 @@ export function parsePlan(text: string): { goals: Goal[]; errors: PlanError[] } 
     const kind = cell('goal').toLowerCase(), target = amount(cell('target')), budget = amount(cell('monthly_budget'));
     const value = cell('value_per_result') === '' ? null : amount(cell('value_per_result')), margin = cell('margin') === '' ? null : amount(cell('margin'));
     if (target === null || budget === null) { fail('target and monthly_budget must be plain amounts such as 25.50'); continue; }
+    if (target > 1e5 || budget > 1e7 || (value !== null && value > 1e6) || (margin !== null && margin > 1)) { fail('an amount is larger than any goal the desk accepts'); continue; }
     if ((cell('value_per_result') !== '' && value === null) || (cell('margin') !== '' && margin === null)) { fail('value_per_result and margin must be plain amounts or empty'); continue; }
     const g = Goal.safeParse({ clientId: cell('client_id'), kind, target, monthlyBudget: budget, valuePerConversion: value, marginRate: margin, status: 'confirmed', source: 'media plan file' });
     if (!g.success) { fail(g.error.issues[0]?.path.join('.') === 'clientId' ? 'client_id is not a valid account id' : `not a valid goal (${g.error.issues[0]?.path.join('.') ?? 'row'})`); continue; }

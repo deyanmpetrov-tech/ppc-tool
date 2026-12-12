@@ -6,10 +6,10 @@ import { Desk } from './app/service';
 import type { World } from './sim/world';
 import { openStore, defaultDataDir } from './app/store';
 import { startServer } from './app/server';
-import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { defaultKeyDir } from './app/store';
-import { LiveCollector, loadConfig, aliasSalt, probeTools, shapeOf } from './collect/live';
+import { defaultKeyDir, writePrivate } from './app/store';
+import { LiveCollector, loadConfig, aliasSalt, probeTools, shapeOf, csvCell } from './collect/live';
 import { connect } from './collect/mcp';
 import { queries, toGaql, assertReadOnly } from './collect/gaql';
 import { parsePlan } from './engine/plan';
@@ -75,7 +75,7 @@ if (cmd === 'replay') {
 } else if (cmd === 'live') {
   // Real accounts, on the owner's computer only (checkpoint C, D26). Read-only; nothing here can change an account.
   const port = flag('port', 4173), i = args.indexOf('--data'), dir = i >= 0 ? args[i + 1]! : defaultDataDir();
-  const store = openStore(dir, 'live', 'live'), stored = store.load(); // also creates and checks the private folders
+  const store = openStore(dir, 'live', 'live', defaultKeyDir(), args.includes('--accept-shortened-log')), stored = store.load(); // also creates and checks the private folders
   const cfg = loadConfig(dir), salt = aliasSalt(defaultKeyDir());
   const now = new Date(), asOf = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   if (args.includes('--shape')) {
@@ -90,13 +90,13 @@ if (cmd === 'replay') {
   console.log('Reading accounts (read-only) …');
   const snap = await collector.fetchSnapshot(asOf);
   // alias ↔ name, for the plan file. Written to the private folder; account numbers are not kept anywhere.
-  writeFileSync(join(dir, 'accounts.csv'), 'client_id,name,status\n' + collector.accounts.map((a) => `${a.alias},"${a.name.replace(/"/g, '')}",${a.note}`).join('\n') + '\n', { mode: 0o600 });
+  writePrivate(join(dir, 'accounts.csv'), 'client_id,name,status\n' + collector.accounts.map((a) => `${a.alias},${csvCell(a.name)},${csvCell(a.note)}`).join('\n') + '\n');
   console.log(`${collector.accounts.filter((a) => a.note === 'read').length} of ${collector.accounts.length} accounts read. The list is in ${join(dir, 'accounts.csv')}.`);
   const planFile = join(dir, 'plan.csv'), plan = existsSync(planFile) ? parsePlan(readFileSync(planFile, 'utf8')) : { goals: [], errors: [] };
   for (const e of plan.errors) console.log(`plan.csv line ${e.line}: ${e.message}`);
   // a copy of the daily totals (no search terms) so every number can be recomputed later; the last 14 mornings are kept
   const snapDir = join(dir, 'snapshots'); mkdirSync(snapDir, { recursive: true, mode: 0o700 });
-  writeFileSync(join(snapDir, `${asOf}.json`), JSON.stringify({ ...snap, searchTerms: [] }), { mode: 0o600 });
+  writePrivate(join(snapDir, `${asOf}.json`), JSON.stringify({ ...snap, searchTerms: [] }));
   for (const f of readdirSync(snapDir).filter((f) => f.endsWith('.json')).sort().slice(0, -14)) unlinkSync(join(snapDir, f));
   const known = new Set(snap.clients.map((c) => c.id));
   const desk = new Desk(plan.goals.filter((g) => known.has(g.clientId)), store.append, stored.events);

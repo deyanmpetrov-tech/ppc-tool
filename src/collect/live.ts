@@ -7,10 +7,10 @@
  * - Only accounts in euro with spend in the last 30 days are read (owner's decision, D26).
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { Snapshot, addDays, type Collector } from '../schema/index';
+import { Snapshot, addDays, cleanText, looksSecret, type Collector } from '../schema/index';
 import { connect, type McpClient, type ToolInfo } from './mcp';
 import { queries, toGaql, assertReadOnly, rowsOf, get, mapAccount, type Query, type AccountRows } from './gaql';
 
@@ -19,9 +19,12 @@ export const CollectorConfig = z.object({
   ads: z.object({
     command: z.string().min(1).max(300), args: z.array(z.string().max(300)).max(30).default([]),
     /** the one tool the desk may call, and how it takes its question */
-    tool: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/), mode: z.enum(['gaql', 'structured']),
+    // a tool whose name says it changes something is refused, whatever the configuration says
+    tool: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/).refine((x) => !/mutate|update|create|delete|remove|set_|pause|enable|upload|apply|write|edit|add_/i.test(x), 'a tool that changes accounts may not be configured'), // write-verb refusal list
+    mode: z.enum(['gaql', 'structured']),
     argCustomer: z.string().regex(/^[A-Za-z_]{1,40}$/).default('customer_id'), argQuery: z.string().regex(/^[A-Za-z_]{1,40}$/).default('query'),
-    extraArgs: z.record(z.string().max(40), z.union([z.string().max(100), z.number(), z.boolean()])).default({}),
+    extraArgs: z.record(z.string().max(40).refine((k) => !/operation|mutate|validate|partial_failure|query|customer/i.test(k), 'argument not allowed'), // write-verb refusal list
+      z.union([z.string().max(100), z.number(), z.boolean()])).default({}),
     /** the manager account to list client accounts from, or a fixed list of accounts */
     managerId: Digits.optional(), customers: z.array(Digits).max(200).default([]),
   }).strict(),
@@ -40,6 +43,7 @@ export function loadConfig(dataDir: string): CollectorConfig {
 export function aliasSalt(keyDir: string): string {
   const f = join(keyDir, 'alias.salt');
   if (!existsSync(f)) writeFileSync(f, randomBytes(16).toString('hex'), { mode: 0o600, flag: 'wx' });
+  if (!lstatSync(f).isFile() || (lstatSync(f).mode & 0o077) !== 0) throw new Error('alias.salt must be a private regular file');
   const s = readFileSync(f, 'utf8').trim(); if (!/^[0-9a-f]{32}$/.test(s)) throw new Error('alias.salt is damaged');
   return s;
 }
@@ -50,6 +54,8 @@ export const aliasOf = (salt: string, customerId: string) => 'acc-' + createHash
  * An error from the MCP server can quote account numbers or tokens. It is never passed on as it is:
  * only one of these fixed descriptions reaches the snapshot, the screen or the log.
  */
+/** One line of accounts.csv: cleaned, never starting like a spreadsheet formula, never more than one line. */
+export function csvCell(x: string): string { const c = cleanText(x).replace(/^[=+\-@]+/, '').trim(); return `"${c}"`; }
 export function describeFailure(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
   if (/PERMISSION|UNAUTHENTICATED|not authori[sz]ed|access denied|401|403/i.test(m)) return 'no permission to read this account';
@@ -99,6 +105,9 @@ export class LiveCollector implements Collector {
           try { rows.changes = await this.ask(client, id, Q.changes); } catch (e) { note = 'change history could not be read: ' + describeFailure(e); }
           const vertical = this.cfg.verticals[alias] ?? (rows.daily.some((r) => Number(get(r, 'metrics.conversions_value') ?? 0) > 0) ? 'ecommerce' : 'leadgen');
           const m = mapAccount(alias, name, vertical, asOf, rows);
+          // this account alone must pass every check before it joins the others: one odd row never stops the morning for everyone
+          const alone = Snapshot.safeParse({ ...snap, clients: [m.client], campaigns: m.campaigns, daily: m.daily, searchTerms: m.searchTerms, conversionActions: m.conversionActions, ads: m.ads, changes: m.changes, ga4Daily: [], sources: [] });
+          if (!alone.success) throw new Error('the answer was not in a form the desk can read');
           snap.clients.push(m.client); snap.campaigns.push(...m.campaigns); snap.daily.push(...m.daily); snap.searchTerms.push(...m.searchTerms);
           snap.conversionActions.push(...m.conversionActions); snap.ads.push(...m.ads); snap.changes.push(...m.changes);
           snap.sources.push({ source: 'google_ads', clientId: alias, ok: true, fetchedAt, note: [note, ...m.notes].filter(Boolean).join('. ').slice(0, 290) });
@@ -119,12 +128,22 @@ export class LiveCollector implements Collector {
 /** What the owner runs once on the Mac: the names and argument shapes of the MCP server's tools. No account data is requested or printed. */
 export async function probeTools(command: string, args: string[]): Promise<ToolInfo[]> {
   const client = connect(command, args, []); // empty allow-list: nothing can be called
-  try { return (await client.tools()).map((t) => ({ name: t.name, description: (t.description ?? '').slice(0, 300), inputSchema: t.inputSchema })); } finally { client.close(); }
+  try { return (await client.tools()).map((t) => ({ name: cleanText(String(t.name)).slice(0, 80), description: cleanText(t.description ?? '').slice(0, 300), inputSchema: sanitize(t.inputSchema) })); } finally { client.close(); }
 }
 /** The shape of one answer with every value replaced by its type, so it can be shared without sharing data. */
+/** A key is shown only if it is plain letters, dots and underscores and holds nothing identifier-shaped. */
+const safeKey = (k: string) => (/^[A-Za-z_.]{1,60}$/.test(k) && !looksSecret(k) ? k : 'key');
+/** Tool descriptions and schemas from the MCP server, with every text cleaned and every unsafe key replaced. */
+export function sanitize(v: unknown, depth = 0): unknown {
+  if (depth > 8) return 'object';
+  if (Array.isArray(v)) return v.slice(0, 50).map((x) => sanitize(x, depth + 1));
+  if (v !== null && typeof v === 'object') return Object.fromEntries(Object.entries(v as Record<string, unknown>).slice(0, 100).map(([k, x]) => [safeKey(k), sanitize(x, depth + 1)]));
+  if (typeof v === 'string') return cleanText(v).slice(0, 300);
+  return typeof v === 'number' || typeof v === 'boolean' ? v : null;
+}
 export function shapeOf(v: unknown, depth = 0): unknown {
   if (Array.isArray(v)) return v.length ? [shapeOf(v[0], depth + 1), `… ${v.length} item(s)`] : [];
-  if (v !== null && typeof v === 'object') return depth > 6 ? 'object' : Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, shapeOf(x, depth + 1)]));
+  if (v !== null && typeof v === 'object') return depth > 6 ? 'object' : Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [safeKey(k), shapeOf(x, depth + 1)]));
   if (typeof v === 'string') { const t = v.trim(); if ((t.startsWith('{') || t.startsWith('[')) && depth < 6) { try { return { 'JSON text holding': shapeOf(JSON.parse(t), depth + 1) }; } catch { /* plain text */ } } return `text (${v.length} characters)`; }
   return typeof v;
 }

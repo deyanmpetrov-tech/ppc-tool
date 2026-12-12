@@ -22,8 +22,9 @@ export function connect(command: string, args: string[], allowedTools: readonly 
   child.on('error', (e) => fail(new Error(`could not start the MCP server: ${e.message}`)));
   child.on('exit', (code) => fail(new Error(`the MCP server stopped (code ${code ?? 'none'})`)));
   child.stderr.on('data', () => { /* the server's own log is not ours to keep: it may hold account details */ });
-  child.stdout.on('data', (chunk: Buffer) => {
-    buffer += chunk.toString('utf8'); if (buffer.length > 200_000_000) { fail(new Error('the MCP server sent too much data')); child.kill(); return; }
+  child.stdout.setEncoding('utf8'); // a character split across two chunks is decoded whole
+  child.stdout.on('data', (chunk: string) => {
+    buffer += chunk; if (buffer.length > 200_000_000) { fail(new Error('the MCP server sent too much data')); child.kill(); return; }
     for (let nl = buffer.indexOf('\n'); nl >= 0; nl = buffer.indexOf('\n')) {
       const line = buffer.slice(0, nl).trim(); buffer = buffer.slice(nl + 1); if (!line) continue;
       let msg: { id?: number; result?: unknown; error?: { message?: string } };
@@ -36,7 +37,7 @@ export function connect(command: string, args: string[], allowedTools: readonly 
   const send = (method: string, params: unknown, expectReply = true): Promise<unknown> => new Promise((resolve, reject) => {
     if (dead) return reject(dead);
     const id = nextId++, message = expectReply ? { jsonrpc: '2.0', id, method, params } : { jsonrpc: '2.0', method, params };
-    if (expectReply) waiting.set(id, { resolve, reject, timer: setTimeout(() => { waiting.delete(id); reject(new Error(`the MCP server did not answer "${method}" in time`)); }, timeoutMs) });
+    if (expectReply) waiting.set(id, { resolve, reject, timer: setTimeout(() => { waiting.delete(id); reject(new Error(`the MCP server did not answer "${method}" in time`)); fail(new Error('the MCP server did not answer in time')); try { child.kill(); } catch { /* gone */ } }, timeoutMs) });
     child.stdin.write(JSON.stringify(message) + '\n', (e) => { if (e) reject(e); else if (!expectReply) resolve(undefined); });
   });
   const ready = send('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'ppc-decision-desk', version: '0.1.0' } })

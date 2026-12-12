@@ -19,4 +19,40 @@ Best result so far (round 7: 2 / 30 / 3). Not yet clean; the stopping rule needs
 | J10-13 | How to send the hand-over message (channel) and "the same box" in step 7 | FIXED |
 | J10-14 | Card "check first" vs step 1 ("two firsts") on the compound tracking card | FIXED (says it is a later step) |
 
-Designer, security and statistician reviews of this round: re-launched after a usage limit; reports pending.
+## Security — 3 high, 5 medium, 9 low
+| # | Sev | Finding | Status |
+|---|---|---|---|
+| S10-H1 | HIGH | Report draft: a name could close the round brackets the desk put around it and add agency-sounding sentences; names unclipped | FIXED (all brackets removed from names; names quoted and clipped in the report; test) |
+| S10-H2 | HIGH | Identifier scrubber: one separator only, ASCII digits only — "(123) 456-7890", "AW/123456789", "G ABCDEF1234", 22-character tokens passed | FIXED (any short separator run; 10-digit runs; long letter+digit runs; only ASCII digits kept; tests) |
+| S10-H3 | HIGH | `live --shape` printed answer keys as they were (account numbers, tokens) | FIXED (keys and probe descriptions sanitized; test) |
+| S10-M1 | MED | accounts.csv: raw names, formulas, extra rows | FIXED (cleaned cells, formula prefixes removed, no newlines, no symlink writes) |
+| S10-M2 | MED | One odd row stopped the morning for every account | FIXED (negative/absurd values clamped, bad dates and duplicate campaigns dropped, each account validated alone) |
+| S10-M3 | MED | Characters split across chunks became U+FFFD | FIXED (stream decoded as text) |
+| S10-M4 | MED | A shortened log warned once, then was accepted | FIXED (warning on every start until `--accept-shortened-log`; test) |
+| S10-M5 | MED | Private folders and key not checked for owner and mode | FIXED (owner and mode enforced after tightening) |
+| S10-L | low | write tools or extra arguments in the configuration; loose read-only check; no overall timeout; shared state file across data folders; symlink writes; cookie sent to every localhost port; learning rule 3 global; plan amounts uncapped | FIXED except: cookie across ports (browser limit, documented) and rule 3 scope (OPEN) |
+
+## Designer — 6 high, 10 medium
+| # | Sev | Finding | Status |
+|---|---|---|---|
+| D10-H1 | HIGH | With 10 items every list title collapses to 0 px | OPEN |
+| D10-H2 | HIGH | Unnamed "()" button on opportunity cards | FIXED with J10-1 |
+| D10-H3 | HIGH | Selected list item shows no focus change | OPEN |
+| D10-H4 | HIGH | Focus can be hidden behind the sticky bars | OPEN |
+| D10-H5 | HIGH | Goal form loses typed values and focus on any error; error not linked; wrong "not saved" text | OPEN |
+| D10-H6 | HIGH | Goal form forces horizontal scroll at 200% zoom / 320 px | OPEN |
+| D10-M1..M10 | MED | skip link goes to Today; arrow keys work once; errors leak across items/pages; failed refusal closes reasons; names broken mid-word on Followed; client page heading levels and length; summary pushes list down; Clients legend before table; "Target" label does not follow the goal kind; wrong page language on the load-failure screen | OPEN |
+
+## Statistician — 3 high, 7 medium
+| # | Sev | Finding | Status |
+|---|---|---|---|
+| T10-H1 | HIGH | Report "better/worse than last month" false 8–24% (default) and up to 45% (harsh) when nothing changed | OPEN |
+| T10-H2 | HIGH | "Why nothing is proposed" lists healthy campaigns as "points that way, could be chance" (36 of 60 better than goal) | OPEN |
+| T10-H3 | HIGH | Shop (ROAS) test too permissive: 3–8% per window at its null; small shops got 4 proposals from noise in 10 harsh seeds | OPEN |
+| T10-M1 | MED | Placebo "confirmed" 6–10% for large accounts in the harsh world | OPEN |
+| T10-M2 | MED | Month forecast coverage 72–87% for large accounts in the harsh world | OPEN |
+| T10-M3 | MED | Value ranges in harsh: 76% overall, terms 55%; one harmful term | OPEN |
+| T10-M4 | MED | Budget raises lose money below ~45% efficiency of extra clicks; nothing learns it | OPEN |
+| T10-M5 | MED | Measurement power: ~94% inconclusive; "effect too small" wording wrong (the measurement is imprecise) | OPEN |
+| T10-M6 | MED | Client "off course" 12–27% for accounts exactly at goal in harsh; ROAS ranges ignore order-value spread | OPEN |
+| T10-M7 | MED | Harness partly circular (bid response, break-even valuation, perfect GA4 witness, no client-wide shocks) | OPEN |

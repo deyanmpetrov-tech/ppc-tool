@@ -11,21 +11,29 @@ const RESERVED = new Set(['constructor', 'prototype', 'toString', 'valueOf', 'ha
  * letters of the Latin, Cyrillic and Greek scripts, digits, spaces and a few plain punctuation marks.
  * Everything else — every kind of quotation mark, bracket, symbol, combining mark, invisible or direction-changing
  * character, in any script — is removed, so a name can never close a quotation or a bracket inside an instruction.
- * Square brackets become round ones. Known limit, recorded: names in other scripts lose those characters.
+ * Brackets of every kind are removed too (round ones included), because the desk itself wraps names in brackets.
+ * Only ASCII digits are kept, so every digit can be checked for account numbers.
+ * Known limit, recorded: names in other scripts lose those characters.
  */
-const KEEP = /[^\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Nd} .,\-–—/&+%:;!?()#@*=€$£_|]/gu, MODIFIERS = /[\p{Lm}\p{Sk}\p{M}]/gu;
+const KEEP = /[^\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}0-9 .,\-–—/&+%:;!?#@*=€$£_|]/gu, MODIFIERS = /[\p{Lm}\p{Sk}\p{M}]/gu;
 function allow(input: string): string {
-  return input.normalize('NFKC').replace(/[\[\uFF3B]/g, '(').replace(/[\]\uFF3D]/g, ')').replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029\u00A0\u202F\u3000]/g, ' ').replace(MODIFIERS, '').replace(KEEP, '').replace(/\s+/g, ' ').trim();
+  return input.normalize('NFKC').replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029\u00A0\u202F\u3000]/g, ' ').replace(MODIFIERS, '').replace(KEEP, '').replace(/\s+/g, ' ').trim();
 }
 /** Letters of other scripts that look like Latin ones, folded only for DETECTING identifiers (the text itself is not changed). */
 const FOLD: Record<string, string> = { 'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X', 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x', 'Ѕ': 'S', 'Ј': 'J', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'Α': 'A', 'Β': 'B', 'Ε': 'E', 'Η': 'H', 'Ι': 'I', 'Κ': 'K', 'Μ': 'M', 'Ν': 'N', 'Ο': 'O', 'Ρ': 'P', 'Τ': 'T', 'Χ': 'X', 'ο': 'o', '–': '-', '—': '-' };
 const fold = (s: string) => s.replace(/[^\u0000-\u007F]/g, (ch) => FOLD[ch] ?? ch);
 /** Tracking IDs, tokens, client ids and account numbers. Deliberately broad: a name that loses a few characters is harmless, a displayed ID is not. */
-const SEP = '[-_ :.]?';
+/** any short run of separators: dashes, slashes, spaces, brackets, commas … between the parts of an identifier */
+const SEP = '[^A-Za-z0-9]{0,3}', SEP1 = '[^A-Za-z0-9]{1,3}';
 const SECRETS = new RegExp([
-  `AW${SEP}\\d{6,}`, `GTM${SEP}(?=[A-Z0-9]*\\d)[A-Z0-9]{4,}`, `UA${SEP}\\d{4,}(?:-\\d+)?`, `DC${SEP}\\d{6,}`, `G[-_:](?=[A-Z0-9]*\\d)[A-Z0-9]{6,}`,
-  'ya29\\.[\\w.-]+', '(?<![A-Za-z])bearer\\s+[A-Za-z0-9._~+/-]{16,}', 'AIza[\\w-]{20,}', 'GOCSPX-[\\w-]+', '1//0[\\w-]{10,}', 'eyJ[\\w-]{10,}\\.[\\w-]{10,}(?:\\.[\\w-]+)?',
-  '\\d+-[a-z0-9]+\\.apps\\.googleusercontent\\.com', '(?<!\\d)\\d{3}[- .]?\\d{3}[- .]?\\d{4}(?!\\d)',
+  `AW${SEP}\\d(?:${SEP}\\d){5,}`, `GTM${SEP}(?=[A-Z0-9]*\\d)[A-Z0-9]{4,}`, `UA${SEP}\\d{4,}(?:${SEP}\\d+)?`, `DC${SEP}\\d{6,}`,
+  `G[-_:/](?=[A-Z0-9]*\\d)[A-Z0-9]{6,}`, `(?<![A-Za-z0-9])G${SEP1}(?=[A-Z0-9]*\\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,}`,
+  `ya29${SEP}[\\w.-]{8,}`, `(?<![A-Za-z])bearer${SEP1}[A-Za-z0-9._~+/-]{16,}`, 'AIza[\\w-]{20,}', 'GOCSPX-[\\w-]+', '1//0[\\w-]{10,}', 'eyJ[\\w-]{10,}\\.[\\w-]{10,}(?:\\.[\\w-]+)?',
+  '\\d+-[a-z0-9]+\\.apps\\.googleusercontent\\.com',
+  // ten digits in a row, with or without separators between them: an account or customer number
+  `(?<!\\d)\\d(?:${SEP}\\d){9}`,
+  // any long run of letters AND digits: a developer token, key or client secret
+  '(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}',
 ].join('|'), 'gi');
 const LINKS = /(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/\S*/gi;
 /** True when the text contains something shaped like a tracking ID, token or account number (after folding look-alike letters). */
@@ -33,11 +41,11 @@ export function looksSecret(s: string): boolean { SECRETS.lastIndex = 0; return 
 function scrub(s: string): string {
   for (let i = 0; i < 6; i++) {
     const shadow = fold(s); let out = '', at = 0, hit = false; // match on the folded copy, cut the same span from the original
-    for (const m of shadow.matchAll(new RegExp(`${LINKS.source}|${SECRETS.source}`, 'gi'))) { out += s.slice(at, m.index) + (/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.)|\//i.test(m[0]) && !looksSecret(m[0]) ? '(link removed)' : '(removed)'); at = m.index + m[0].length; hit = true; }
+    for (const m of shadow.matchAll(new RegExp(`${LINKS.source}|${SECRETS.source}`, 'gi'))) { out += s.slice(at, m.index) + (/^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.)|\//i.test(m[0]) && !looksSecret(m[0]) ? '–link removed–' : '–removed–'); at = m.index + m[0].length; hit = true; }
     if (!hit) return s;
     s = (out + s.slice(at)).replace(/\s+/g, ' ').trim();
   }
-  return '(removed)'; // never stabilised: show nothing rather than something unchecked
+  return '–removed–'; // never stabilised: show nothing rather than something unchecked
 }
 /** Names, reasons and notes from outside: reduced to the allowed characters FIRST, then links and identifiers are replaced until nothing is left to replace. */
 export function cleanText(input: string): string { return scrub(allow(input)); }

@@ -15,7 +15,7 @@ export const toGaql = (q: Query): string =>
   `SELECT ${q.fields.join(', ')} FROM ${q.resource}${q.conditions.length ? ' WHERE ' + q.conditions.join(' AND ') : ''}${q.orderBy ? ' ORDER BY ' + q.orderBy : ''}${q.limit ? ' LIMIT ' + q.limit : ''}`;
 /** The only statements the desk may send. Checked again right before sending. */
 export function assertReadOnly(gaql: string): string {
-  if (!/^SELECT [A-Za-z0-9_., ]+ FROM [a-z_]+( WHERE [^;]*)?$/.test(gaql)) throw new Error('refused: not a plain read query');
+  if (!/^SELECT [A-Za-z0-9_., ]+ FROM [a-z_]+( WHERE [A-Za-z0-9_.,' :()<>=!-]+)?( ORDER BY [a-z_.]+ (ASC|DESC))?( LIMIT \d{1,5})?$/.test(gaql)) throw new Error('refused: not a plain read query');
   return gaql;
 }
 
@@ -50,8 +50,9 @@ export function get(row: Row, path: string): unknown {
   }
   return cur;
 }
-const num = (v: unknown): number => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : 0; return Number.isFinite(n) ? n : 0; };
-const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+/** never negative (Google can report retracted conversions as negative), never non-finite, never absurd */
+const num = (v: unknown): number => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : 0; return Number.isFinite(n) ? Math.min(1e12, Math.max(0, n)) : 0; };
+const str = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 280) : typeof v === 'number' ? String(v) : '');
 const micros = (v: unknown) => Math.round(num(v) / 10_000) / 100;
 /** Extract rows from a tool result: JSON text or structured content; an array, or an object holding one. */
 export function rowsOf(result: unknown): Row[] {
@@ -97,11 +98,12 @@ export function mapAccount(alias: string, name: string, vertical: 'leadgen' | 'e
       dailyBudget: micros(get(r, 'campaign_budget.amount_micros')), bidStrategy, learning: Array.isArray(reasons) && reasons.some((x) => /LEARNING/.test(str(x))),
       role: 'unknown' as const, bidTarget: tcpa > 0 ? tcpa : troas > 0 ? troas : null }];
   });
+  const unique = [...new Map(campaigns.map((k) => [k.id, k])).values()]; campaigns.length = 0; campaigns.push(...unique);
   const skipped = rows.campaigns.length - campaigns.length; if (skipped) notes.push(`${skipped} campaigns of other kinds or removed were left out`);
   const known = new Set(campaigns.map((k) => k.id));
   const dailyKey = new Map<string, { date: string; clientId: string; campaignId: string; impressions: number; clicks: number; cost: number; conversions: number; convValue: number; lostIsBudget: number | null }>();
   for (const r of rows.daily) {
-    const campaignId = idOf(alias, 'k', get(r, 'campaign.id')), date = str(get(r, 'segments.date')); if (!known.has(campaignId) || !(date < asOf)) continue;
+    const campaignId = idOf(alias, 'k', get(r, 'campaign.id')), date = str(get(r, 'segments.date')); if (!known.has(campaignId) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !(date < asOf)) continue;
     const lost = get(r, 'metrics.search_budget_lost_impression_share');
     const row = dailyKey.get(campaignId + date) ?? { date, clientId: alias, campaignId, impressions: 0, clicks: 0, cost: 0, conversions: 0, convValue: 0, lostIsBudget: null };
     row.impressions += Math.round(num(get(r, 'metrics.impressions'))); row.clicks += Math.round(num(get(r, 'metrics.clicks'))); row.cost = Math.round((row.cost + micros(get(r, 'metrics.cost_micros'))) * 100) / 100;

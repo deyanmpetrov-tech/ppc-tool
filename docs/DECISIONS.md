@@ -311,3 +311,24 @@ way to weaken a safeguard).
 Not built, stated: campaign drafts for manual upload. The file format of Google Ads Editor could
 not be checked from here, and a draft in an unverified format would be reported as working
 without having been run.
+
+## D29 — Security round 5: no brackets in names, identifiers found across any separators (2026-12-12)
+A fresh reviewer (round 10) broke the report draft with a name that closed the brackets the
+desk put around it, and passed account numbers through separators such as "(123) 456-7890".
+Decided:
+- Names keep no brackets of any kind and no digits other than ASCII; names in the report are in
+  quotation marks a name cannot contain and are clipped to 60 characters.
+- Identifiers are matched across any short run of separators; any 10 digits in a row is an
+  account number; any long run mixing letters and digits is a token. Placeholders survive a
+  second cleaning ("–removed–").
+- What the owner may share (`live --shape`, `probe`) has its keys and texts sanitized.
+- The real-data collector refuses tools named like writes and suspicious extra arguments,
+  validates each account alone, clamps negative or absurd values, decodes the stream as text and
+  stops the MCP server on the first timeout. accounts.csv cells are cleaned and formula-safe.
+- The store enforces owner and mode on private folders and the key, never writes through a
+  link, keeps one state file per data folder, and repeats a shortened-log warning on every start
+  until a person runs with `--accept-shortened-log`.
+Rejected: listing more separator characters (the third time a list failed); dropping
+punctuation from names altogether (names would lose meaning, e.g. "Shop.bg - Brand").
+Known limits: the access cookie is sent to every local port (browser rule); learning rule 3 is
+global, not per client.
