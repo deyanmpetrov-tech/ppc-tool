@@ -74,15 +74,18 @@ export function measureDue(snap: Snapshot, goals: Goal[], log: readonly LogEvent
     const df = Math.max(0, preW.length - 1) + (postW.length - 1), tq = tQuantile90(df), toMonth = M / 7;
     const meanConv = avg([...preW, ...postW].map((w) => w.conv)), cv = params.minWeeklyCv;
     /** difference of weekly means with a pooled between-week spread, never narrower than chance plus the usual week-to-week swing allows */
-    const band = (f: (w: Wk) => number, floorVar: number): [number, number, number] => {
+    // Besides week-to-week noise, the rate itself drifts between periods (multi-week regimes). That part does not shrink
+    // with more weeks, so it is added once to the difference: (half the weekly swing × the level of results)².
+    const persistConv = (cv / 2 * meanConv) ** 2;
+    const band = (f: (w: Wk) => number, floorVar: number, persistVar = 0): [number, number, number] => {
       const a = preW.map(f), b = postW.map(f), ma = avg(a), mb = avg(b);
       const ss = a.reduce((s2, x) => s2 + (x - ma) ** 2, 0) + b.reduce((s2, x) => s2 + (x - mb) ** 2, 0);
-      const s2w = Math.max(df > 0 ? ss / df : 0, floorVar), se = Math.sqrt(s2w * (ratio * ratio / a.length + 1 / b.length));
+      const s2w = Math.max(df > 0 ? ss / df : 0, floorVar), se = Math.sqrt(s2w * (ratio * ratio / a.length + 1 / b.length) + persistVar);
       const d = mb - ma * ratio, r2 = (x: number) => Math.round(x * 100) / 100;
       return [r2((d - tq * se) * toMonth), r2(d * toMonth), r2((d + tq * se) * toMonth)];
     };
     const convFloor = meanConv + (cv * meanConv) ** 2 + 0.25; // Poisson chance + week-to-week swing in the rate (+ a little, so zero counts are not "certain")
-    const net = band((w) => w.conv * vpc - w.cost, vpc * vpc * convFloor), cost = band((w) => w.cost, 0), conv = band((w) => w.conv, convFloor);
+    const net = band((w) => w.conv * vpc - w.cost, vpc * vpc * convFloor, vpc * vpc * persistConv), cost = band((w) => w.cost, 0), conv = band((w) => w.conv, convFloor, persistConv);
     // "Worked" means value went up, not merely that spend went down. A verdict is given once, at the final reading:
     // two chances to say "worked" would double the rate of false ones.
     const verdict = !reread ? 'inconclusive' : net[0] > 0 ? 'confirmed' : net[2] < 0 ? 'contradicted' : 'inconclusive';

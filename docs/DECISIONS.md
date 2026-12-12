@@ -351,3 +351,20 @@ Rejected: a stricter p-value on the old test (does not fix the skew of order val
 Still open: placebo for large harsh accounts, forecast in the harsh world, value ranges per kind
 in the harsh world, budget raises below ~45% efficiency, measurement power, ROAS ranges in the
 client status, and the shared formulas between simulator and engine.
+
+## D31 — Round-11 PPC refusals: cautious month-end, no restoring removed actions, template texts per campaign (2026-12-12)
+Precision fell to 54% (20/37), mostly from wording added in rounds 9–10. Decided:
+- The month-end after a budget step is a range: from "back to its earlier spend" to "spends its
+  whole restored daily budget". "Over the agreed budget" is judged on the higher figure, with no
+  tolerance.
+- A removed conversion action is never brought back by the junior. The lead checks whether a
+  newer action replaced it and, if not, has it re-created with the website person.
+- Texts that depend on the campaign (own-name note) or on dates (the comparison window) are
+  filled from facts, never from a fixed template.
+- No "this month" projection in the first three days of a month unless a budget change is on record.
+- The website counter is called "below what the ads alone bring" only when a 1% test supports it.
+Also from this round: the effect measurement adds a between-period drift term (placebo, large
+harsh accounts: 3.7% → 1.6%); the forecast adds month-to-month drift (results coverage, large
+harsh accounts: 72–87% → 93%); search-term value ranges widen by the client's demand swing; the
+client status allows for weekly swings and order-value spread; the first budget raise is 15%.
+Rejected: a tolerance band around the agreed budget (a reviewer read 1–2% over as a false "fixed").

@@ -8,7 +8,7 @@
    "steps": 1,
    "clicks": 1,
    "keys": 0,
-   "wordsRead": 85,
+   "wordsRead": 86,
    "klmSeconds": 28
   },
   {
@@ -18,7 +18,7 @@
    "steps": 1,
    "clicks": 0,
    "keys": 1,
-   "wordsRead": 85,
+   "wordsRead": 86,
    "klmSeconds": 27
   },
   {
@@ -28,8 +28,8 @@
    "steps": 6,
    "clicks": 6,
    "keys": 0,
-   "wordsRead": 290,
-   "klmSeconds": 103
+   "wordsRead": 256,
+   "klmSeconds": 93
   },
   {
    "task": "T2 finish the morning",
@@ -38,8 +38,8 @@
    "steps": 6,
    "clicks": 0,
    "keys": 6,
-   "wordsRead": 290,
-   "klmSeconds": 96
+   "wordsRead": 256,
+   "klmSeconds": 86
   },
   {
    "task": "Q1 is client X on course",
@@ -58,8 +58,8 @@
    "steps": 2,
    "clicks": 2,
    "keys": 0,
-   "wordsRead": 92,
-   "klmSeconds": 33
+   "wordsRead": 82,
+   "klmSeconds": 30
   },
   {
    "task": "Q3 did the last change work",

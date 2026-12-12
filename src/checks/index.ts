@@ -123,7 +123,7 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     const evidence = [
       tr('conversions', 0, 'count', 'daily rows, all campaigns', zeroFrom, yesterday, 'sum(conversions)'),
       tr('clicks', clicksZero, 'count', 'daily rows, all campaigns', zeroFrom, yesterday, 'sum(clicks)'),
-      tr('expected_conversions', expected, 'count', 'daily rows, all campaigns', bFrom, bTo, 'for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%)'),
+      tr('expected_conversions', expected, 'count', `daily rows, all campaigns; usual rate from ${bFrom} to ${bTo}`, zeroFrom, yesterday, 'for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%)'),
       tr('site_key_events', ga4, 'count', 'GA4 daily rows (all traffic, not only ads)', zeroFrom, yesterday, 'sum(keyEvents)'),
     ];
     if (removed) evidence.unshift(tr('conversion_action_status', `${removed.name}: ${removed.status}`, 'text', 'conversion actions', ctx.snap.asOf, ctx.snap.asOf, 'name and status of the primary conversion action'));
@@ -131,7 +131,7 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     if (removed || statFire) {
       out.candidates.push({
         id: `tracking_stopped:${c.id}`, kind: 'tracking_stopped', cls: 'broken', clientId: c.id, campaignId: null, term: null,
-        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, siteBelow: hasGa4 && ga4 > 0 && ga4 < expected ? 1 : 0, veryLong: zeroDays >= 14 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
+        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, siteBelow: hasGa4 && ga4 > 0 && poissonTailLE(ga4, expected / 0.7) < 0.01 ? 1 : 0, veryLong: zeroDays >= 14 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
         evidence, strength: removed ? 'fact' : 'strong', pValue: removed ? null : Math.min(pBase, pGa),
         action: { type: 'fix_tracking', clientId: c.id }, value: null, valueReasonKey: 'value_unknown_tracking',
         effortMin: 30, readOn: addDays(ctx.snap.asOf, 3), method: 'fact_restored', restartsLearning: false, gateOk: true,
@@ -163,7 +163,7 @@ export function adsDisapproved(ctx: Ctx): CheckOut {
     out.candidates.push({
       id: `ads_disapproved:${ad.campaignId}`, kind: 'ads_disapproved', cls: 'broken', clientId: ad.clientId, campaignId: ad.campaignId, term: null,
       facts: { topic: ad.topic ?? '', impressionsRecent: recent.impressions, impressionsUsual: r2(usual), dropPct: Math.round(drop * 100), stopped: drop >= 0.95 || ads.every((a) => a.approval === 'disapproved') ? 1 : 0,
-        conversionsLost: r2(base.conversions / base.days * M * lostShare), baseConv: r2(base.conversions), baseDays: base.days, adsTotal: ads.length, adsRejected: ads.filter((a) => a.approval === 'disapproved').length },
+        conversionsLost: r2(base.conversions / base.days * M * lostShare), baseConv: r2(base.conversions), baseDays: base.days, baseFrom: bFrom, baseTo: bTo, isBrand: ctx.snap.campaigns.find((k) => k.id === ad.campaignId)?.role === 'brand' ? 1 : 0, adsTotal: ads.length, adsRejected: ads.filter((a) => a.approval === 'disapproved').length },
       evidence: [
         tr('ad_approval', 'disapproved', 'text', 'ads', ctx.snap.asOf, ctx.snap.asOf, 'approval status of the ad'),
         tr('impressions_per_day', recent.impressions, 'count', 'daily rows, this campaign', y, y, 'impressions yesterday'),
@@ -186,7 +186,7 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     const y = addDays(ctx.snap.asOf, -1);
     const run = ctx.aggClient(c.id, addDays(y, -6), y, true); if (run.days < 7) continue;
     const mtd = ctx.aggClient(c.id, monthStart(ctx.snap.asOf), y, true);
-    const first = ctx.snap.asOf.slice(8) === '01';
+    const first = ctx.snap.asOf.slice(8) === '01', dayOfMonth = Number(ctx.snap.asOf.slice(8));
     const remaining = daysInMonth(ctx.snap.asOf) - Number(ctx.snap.asOf.slice(8)) + 1;
     const projected = (first ? 0 : mtd.cost) + (run.cost / 7) * remaining;
     const monthlyRunRate = (run.cost / 7) * M;
@@ -203,6 +203,8 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     const camp = camps.find((k) => k.id === best!.id)!;
     const change = ctx.snap.changes.filter((ch) => ch.campaignId === camp.id && ch.resource === 'campaign_budget').sort((a, b) => a.date.localeCompare(b.date)).pop();
     const raisedOnRecord = !!change && Number(change.newValue) > Number(change.oldValue) && change.date >= addDays(y, -29);
+    // in the first days of a month there is too little of it to project from, unless someone raised a budget (that is a fact)
+    if (dayOfMonth <= 3 && !raisedOnRecord) continue;
     // spend since the change if one is on record (the 7-day mean would mix days before and after it)
     let spendNow = best.now;
     if (raisedOnRecord) { const a = ctx.agg(camp.id, change!.date, y, true); if (a.days >= 2) spendNow = a.cost / a.days; }
@@ -245,7 +247,8 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
         // late in the month the overspend can no longer be won back: the card then says so and the step protects next month
         daysLeft: remaining, canStillSave: r2(Math.min(projectedNow - g.monthlyBudget, savedDay * remaining)),
         // where the month ends AFTER the step, and what daily spend of this campaign would land exactly on the agreed budget
-        monthAfter: r2(spentSoFar + (othersDay + afterDay) * remaining), stillOver: r2(Math.max(0, spentSoFar + (othersDay + afterDay) * remaining - g.monthlyBudget)),
+        monthAfter: r2(spentSoFar + (othersDay + afterDay) * remaining), monthAfterCap: r2(spentSoFar + (othersDay + newBudget) * remaining),
+        stillOver: r2(Math.max(0, spentSoFar + (othersDay + newBudget) * remaining - g.monthlyBudget)), isBrand: camp.role === 'brand' ? 1 : 0,
         landPerDay: r2(Math.max(0, (g.monthlyBudget - spentSoFar - othersDay * remaining) / remaining)), spentSoFar: r2(spentSoFar),
         // "too late" is said only when it is true: the agreed budget is already spent
         tooLate: spentSoFar >= g.monthlyBudget ? 1 : 0,
@@ -360,7 +363,10 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
       if (!(vpc > 0)) continue;
       const lostAtWorst = Math.min(upper, p0) * t.clicks / days * M * vpc;
       const ck = poissonInterval(t.clicks, ctx.params.intervalLevel);
-      const v = widen({ low: r2(costMonth * ck.low / t.clicks - lostAtWorst), mid: r2(costMonth - lostAtWorst / 2), high: r2(costMonth * ck.high / t.clicks) }, ctx.params.rangeWidth);
+      // next month's demand for this search is not last quarter's: widen by how much the client's weekly spend moves (never less than the usual swing)
+      const wk: number[] = []; for (let w = 0; w < 8; w++) { const x = ctx.aggClient(clientId, addDays(t.to, -6 - 7 * w), addDays(t.to, -7 * w), true); if (x.days === 7) wk.push(x.cost); }
+      const wm = wk.length ? sum(wk) / wk.length : 0, cvD = Math.max(ctx.params.minWeeklyCv, wk.length > 2 && wm > 0 ? Math.sqrt(sum(wk.map((x) => (x - wm) ** 2)) / (wk.length - 1)) / wm : 0), zD = 1.645 * cvD;
+      const v = widen({ low: r2(costMonth * ck.low / t.clicks * Math.max(0, 1 - zD) - lostAtWorst), mid: r2(costMonth - lostAtWorst / 2), high: r2(costMonth * ck.high / t.clicks * (1 + zD)) }, ctx.params.rangeWidth);
       out.candidates.push({
         id: `wasted_search_term:${campId}:${t.term}`, kind: 'wasted_search_term', cls: 'opportunity', clientId, campaignId: campId, term: t.term,
         facts: { term: t.term, clicks: t.clicks, cost: r2(t.cost), days, usualPer100: r2(p0 * 100), expected: Math.round(p0 * t.clicks), expectedReduced: Math.round(p0 * ctx.params.termNullFactor * t.clicks), weakerPct: Math.round((1 - ctx.params.termNullFactor) * 100), costMonth: r2(costMonth) },

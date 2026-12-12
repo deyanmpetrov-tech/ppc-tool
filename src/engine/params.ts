@@ -24,7 +24,7 @@ export const PARAM_DEFS = {
   windowDays:           { value: 28,   min: 28,   max: 84,   learnable: false, safeguard: 'none' },
   postDays:             { value: 14,   min: 14,   max: 28,   learnable: false, safeguard: 'none' },
   lostBudgetShareMin:   { value: 0.20, min: 0.15, max: 0.40, learnable: true,  safeguard: 'tighten-only-up' },
-  budgetStepMax:        { value: 0.30, min: 0.10, max: 0.30, learnable: false, safeguard: 'none' },
+  budgetStepMax:        { value: 0.15, min: 0.10, max: 0.30, learnable: false, safeguard: 'none' },
   marginalEffLow:       { value: 0.50, min: 0.40, max: 0.80, learnable: true,  safeguard: 'none' },
   marginalEffHigh:      { value: 1.00, min: 0.80, max: 1.00, learnable: true,  safeguard: 'none' },
   overTargetFactor:     { value: 1.20, min: 1.10, max: 1.50, learnable: true,  safeguard: 'tighten-only-up' },

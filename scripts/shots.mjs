@@ -17,7 +17,7 @@ for (const theme of ['light', 'dark']) for (const lang of ['bg', 'en']) {
   if (theme === 'light') {
     await shot(desk.base, '#/clients', 'clients', true);
     { await page.goto(`${desk.base}/?lang=${lang}&theme=light#/clients`); await page.waitForSelector('table.clients');
-      const quietRow = page.locator('table.clients tbody tr', { has: page.locator('td.num:not(.need)') }).first(), noGoal = page.locator('table.clients tbody tr', { has: page.locator('.chip.warn') }).first();
+      const quietRow = page.locator('table.clients tbody tr').filter({ has: page.locator('td.num:nth-last-child(2):not(.need)') }).first(), noGoal = page.locator('table.clients tbody tr', { has: page.locator('.chip.warn') }).first();
       await quietRow.locator('a').first().click(); await page.waitForSelector('.clientdetail'); await flat(page); await page.screenshot({ path: `${out}/client-nothing-proposed-${lang}.png`, fullPage: true });
       await page.goto(`${desk.base}/?lang=${lang}&theme=light#/clients`); await page.waitForSelector('table.clients');
       if (await noGoal.count()) { await noGoal.locator('a').first().click(); await page.waitForSelector('.clientdetail'); await flat(page); await page.screenshot({ path: `${out}/client-no-goal-${lang}.png`, fullPage: true }); } } await shot(desk.base, '#/followed', 'followed', true); await shot(quiet.base, '', 'quiet');

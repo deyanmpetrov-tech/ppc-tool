@@ -29,7 +29,7 @@ export function reportText(r: ClientReport, clientName: string, vertical: string
     p.push(en ? `The month before (${prev}): ${F.money(r.previous.spend)} spent, ${n(r.previous.results)} ${W.many}${was}. ${ch}` : `Предходният месец (${prev}): ${F.money(r.previous.spend)} разход, ${n(r.previous.results)} ${W.many}${was}. ${ch}`);
   }
   const RES: Record<string, [string, string]> = { restored: ['fixed', 'оправено'], not_restored: ['not fixed yet', 'още не е оправено'], confirmed: ['measured: it worked', 'измерено: проработи'], contradicted: ['measured: it did not work', 'измерено: не проработи'],
-    inconclusive: ['measured: effect too small to tell apart from chance', 'измерено: ефектът е твърде малък, за да се различи от случайност'], measuring: ['change made, effect being measured', 'промяната е направена, ефектът се измерва'], waiting: ['agreed, change not yet seen in the account', 'договорено, промяната още не се вижда в акаунта'] };
+    inconclusive: ['measured, but the measurement is not precise enough to tell whether it helped', 'измерено, но измерването не е достатъчно точно, за да се каже дали е помогнало'], measuring: ['change made, effect being measured', 'промяната е направена, ефектът се измерва'], waiting: ['agreed, change not yet seen in the account', 'договорено, промяната още не се вижда в акаунта'] };
   if (r.done.length) p.push((en ? 'What was done: ' : 'Какво е направено: ') + r.done.map((d) => `${kindName(d.kind, lang)}${d.campaignId && names[d.campaignId] ? ` ${q(names[d.campaignId]!)}` : ''} — ${RES[d.result]![en ? 0 : 1]}`).join('; ') + '.');
   else p.push(en ? 'No changes proposed by the desk were carried out in this period.' : 'През този период не са изпълнявани промени, предложени от бюрото.');
   return {

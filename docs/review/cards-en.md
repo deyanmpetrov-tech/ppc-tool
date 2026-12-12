@@ -3,14 +3,14 @@
 **[Broken — fix first] Synthetic Services 2 · Brand 1**
 (title in the list: "Brand 1" is not shown: ad rejected)
 ## Google rejected an ad and the campaign "Brand 1" has stopped being shown.
-No money estimate. It was bringing about 23 enquiries a month (21 enquiries in the 28 days before), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
+No money estimate. It was bringing about 23 enquiries a month (21 enquiries from 28 June to 25 July), which are now at risk (for a campaign on the client's own name, part of them still arrive without ads).
 
 **Why we think so** — A fact read from the account. Not an estimate.
 - Google marks 1 of 1 ad(s) in this campaign as "Disapproved". The reason it gives: "Destination not working".
 - The campaign is usually shown about 87 times a day. Yesterday it was shown 0 times.
 
 **Check first**
-- This campaign cannot be shown until an ad is approved again. Tell the account lead today, before you start.
+- This campaign cannot be shown until an ad is approved again. Tell the account lead today (a short message is enough); start the steps without waiting for an answer.
 
 **What to do — step by step** (Takes about 20 minutes. Menu names are written as Google Ads shows them in English.)
 1. Open Google Ads and choose the account "Synthetic Services 2" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
@@ -32,13 +32,13 @@ No money estimate. It was bringing about 23 enquiries a month (21 enquiries in t
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
 **How to say it to the client**
-> Google rejected an ad, so that campaign is not being shown at the moment. We are having the cause fixed and asking Google to check the ad again; that usually takes one working day.
+> Google rejected an ad, so that campaign is not being shown at the moment. We are having the cause fixed; once it is, Google usually checks the ad again within one working day.
 
 **What will change** The campaign is shown as before. The lost showings were worth about 23 enquiries a month.
 **What stays the same** Budgets and the other campaigns are not touched.
 **If nothing is done** The rejected ad stays off and its results are lost every day.
 
-**How to undo it** Nothing to undo: you are restoring the ad, not changing the plan.
+**How to undo it** Nothing to undo: you are only getting the ad approved again.
 
 **How we will check it worked** The desk looks again on 19 August: "fixed" means the ad is approved and the campaign is shown as usual.
 
@@ -65,13 +65,13 @@ No money estimate: everything else we measure depends on this.
 - The website's own counter (Google Analytics, all visitors) still recorded 4 orders in the same days. So visitors are still converting — it is the counting in Google Ads that broke.
 
 **Check first**
-- Someone removed or switched off "Purchase" on 30 September. Ask the account lead whether that was on purpose before you switch it back on (that is a later step; the order of the steps below is right).
+- Someone removed or switched off "Purchase" on 30 September. Ask the account lead whether that was on purpose; a removed conversion action is not brought back by you (see the steps).
 
 **What to do — step by step** (Takes about 30 minutes. Menu names are written as Google Ads shows them in English.)
 1. Open Google Ads and choose the account "Synthetic Shop 8" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
 2. In the left menu click "Goals", then "Conversions", then "Summary".
 3. Find the row "Purchase" and read its "Status" column.
-4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed", ask the account lead whether it was removed on purpose (it may have been replaced by a new one). Only if the lead says it should count: tick only that row, click "Edit" and choose "Enable". There is nothing else to press: the row returns to the list. Do not enable any other removed row — that could count results twice.
+4. If the row is missing: above the table set the status filter to "All". If the row "Purchase" then shows "Removed": do not try to bring it back and do not create a new one yourself. Tell the account lead today: the lead checks whether a newer conversion action replaced it and is set as "Primary"; if there is none, the lead has it re-created with the person who looks after the website. Then press "I will do this": your part is done.
 5. If the status shows a warning such as "No recent conversions" or "Inactive": the code on the website has stopped reporting. This is not yours to fix. Send the message below to the person who looks after the website.
 6. If the status says anything else that you do not recognise, or the row looks normal, change nothing: copy the exact words and send them to the account lead. (Two causes only the lead can check: the row was changed from "Primary" to "Secondary", or it was taken out of the campaign's goals.)
 7. While the counting is broken: do not judge performance, do not change ads and do not raise budgets. Bringing a budget back to the agreed amount is still allowed.
@@ -92,7 +92,7 @@ _Behind the link "More: how to say it to the client, what changes, how to undo, 
 **What stays the same** Budgets and ads are not touched. The days already missed cannot be recovered.
 **If nothing is done** Each further day, automatic bidding has less to learn from and this month's report shows fewer results than really happened.
 
-**How to undo it** Nothing to undo: you only switch the counting back on.
+**How to undo it** Nothing to undo: you only checked and passed it on; nothing in the account was changed by you.
 
 **How we will check it worked** The desk looks again on 4 October: "fixed" means new orders are being counted.
 
@@ -105,7 +105,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 | Status of the result counter | Purchase: removed | 1 October | name and status of the primary conversion action |
 | Results counted | 0 | 30 September | sum(conversions) |
 | Clicks | 264 | 30 September | sum(clicks) |
-| Results we would expect, cautiously | 3.6 | 5 Aug – 15 Sept | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
+| Results we would expect, cautiously | 3.6 | 30 September | for each silent day: clicks × (conversions ÷ clicks in the 8 weeks before) × share of results that normally arrive by now (50–85%) |
 | Results counted by the website (Google Analytics) | 4 | 30 September | sum(keyEvents) |
 
 ---
@@ -119,10 +119,11 @@ About €306 over the agreed budget this month if nothing changes.
 - "Generic 2" now spends about €17 a day. Before, it spent about €5.28 a day.
 - On 30 September someone changed its daily budget from €10 to €40.
 - We cannot yet tell whether the extra money brings enough results — there are too few to judge. Going over the agreed budget is a fact either way.
-- After this step the month should end at about €294 (30 days left; this assumes the campaign goes back to what it spent before, and the others keep their pace). That is within the agreed budget.
+- After this step the month should end between about €294 (if the campaign goes back to what it spent before) and €436 (if it spends its whole restored daily budget); 30 days left, the other campaigns keeping their pace. At the higher figure that is about €106 over the agreed budget. To land on the agreed budget this campaign could spend only about €6.46 a day until the end of the month — what to do about that is the account lead's decision, not this step.
 - The month-end figure is a projection from only 2 days at the new pace. It will move; the budget change itself is certain.
 
 **Check first**
+- Tell the account lead today: even after this step the month ends about €106 over the agreed budget. The lead decides whether to cut further.
 - Ask the account lead who raised the budget on 30 September. If the client agreed to spend more, do not change anything: choose "No — the client approved the higher budget".
 
 **What to do — step by step** (Takes about 5 minutes. Menu names are written as Google Ads shows them in English.)
@@ -131,6 +132,7 @@ About €306 over the agreed budget this month if nothing changes.
 3. Find the row "Generic 2".
 4. In the "Budget" column move the mouse over the amount and click the small pencil.
 5. Type 10 (that is €10). This is the amount PER DAY, not per month. Click "Save".
+6. Then press "I will do this" in the desk.
 
 **What you should see afterwards** The "Budget" column of "Generic 2" shows €10/day. Its daily spend falls from today.
 
@@ -140,7 +142,7 @@ About €306 over the agreed budget this month if nothing changes.
 
 _Behind the link "More: how to say it to the client, what changes, how to undo, how it is checked":_
 **How to say it to the client**
-> At the current pace we would spend about €306 more than you approved this month, so I am bringing one campaign's daily budget back down. If you would rather keep the higher spend, tell me and we will update the plan.
+> At the current pace we would spend about €306 more than you approved this month, so I am bringing one campaign's daily budget back down. Even so, the month will probably end about €106 above what you approved. If you would rather keep the higher spend, tell me and we will update the plan.
 
 **What will change** "Generic 2" may spend about €10 a day instead of €40. Money already spent this month is not recovered.
 **What stays the same** The other campaigns, the ads and the bidding are not touched.
@@ -148,7 +150,7 @@ _Behind the link "More: how to say it to the client, what changes, how to undo, 
 
 **How to undo it** Repeat the same steps and type the amount it had before your change: €40 per day.
 
-**How we will check it worked** On 31 October the desk compares the two weeks after your change with the weeks before it, and uses this client's other campaigns to tell a real effect from a busy or quiet season. It waits until then because late conversions need time to arrive. You do not need to do anything.
+**How we will check it worked** The desk looks again on 31 October: "fixed" means the daily spend has come down and the month is heading for the agreed budget.
 
 Buttons, always visible at the bottom: [I will do this] [Ask me again in a week] [No — with a reason: The client approved the higher budget / The client asked us not to / Already handled another way / The evidence does not convince me / Bad timing (promotion, season, holidays)]
 (The desk never changes the account. You make the change by hand; the desk then looks for it and measures the result.)
@@ -176,7 +178,7 @@ Expected gain: up to about €1,324 a month
 **Check first**
 - If the search contains the client's name or the name of one of their products, stop: do not block it, and tell the account lead. Blocking it would hide the client from people looking for them by name.
 - Open the search terms report (left menu: "Campaigns" → "Insights and reports" → "Search terms") with all campaigns of this account selected, not only "Competitors 3". If the same search also brings clicks in another campaign, tell the account lead before blocking: blocking it here may only move the clicks there.
-- Read the search itself: "category wiki". If you are not sure whether the client sells this, ask the account lead before blocking. If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
+- Read the search itself: "category wiki". If you are not sure whether the client sells this, ask the account lead before blocking; if you cannot reach the lead today, press "Ask me again in a week". If the client does sell it, or the words show the person wants to buy, choose "No — this search is something the client sells".
 
 **What to do — step by step** (Takes about 3 minutes. Menu names are written as Google Ads shows them in English.)
 1. Open Google Ads and choose the account "Synthetic Services 19" (the account name is at the top left). Check the name twice: several clients have campaigns with similar names.
@@ -185,6 +187,7 @@ Expected gain: up to about €1,324 a month
 4. Click the blue plus button. Choose "Add negative keywords", then under "Add to" choose "Campaign" (not "Account", not "Ad group") and pick "Competitors 3".
 5. In the text box type the search WITH the square brackets, exactly like this: [category wiki]
 6. Before saving, look at the box again: the brackets must be there. Click "Save".
+7. Then press "I will do this" in the desk.
 
 **What you should see afterwards** The list shows [category wiki] with "Exact match" in the "Match type" column and "Competitors 3" in the "Added to" column.
 
@@ -218,7 +221,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 
 **[Opportunity] Synthetic Shop 3 · Competitors 3**
 (title in the list: "Competitors 3": costs more than the goal allows)
-## "Competitors 3" has cost clearly more per order than the goal allows, for 84 days.
+## "Competitors 3" has brought clearly less in sales per €1 than the goal asks, for 84 days.
 Expected gain: about €416 a month (most likely between €0 and €808)
 
 **Why we think so** — Good evidence. How sure: numbers like these would turn up by pure chance less than once in a hundred times.
@@ -237,9 +240,10 @@ Expected gain: about €416 a month (most likely between €0 and €808)
 2. In the left menu click "Campaigns", then "Campaigns" again to see the list.
 3. Click the name "Competitors 3", then click "Settings" in the menu of that campaign.
 4. Open the section "Bidding".
-5. Click "Change bid strategy" and choose "Conversion value" (this tells Google to aim for sales value, not the number of orders).
+5. If the strategy shown is not already "Maximise conversion value", click "Change bid strategy" and choose "Conversion value" (this tells Google to aim for sales value, not the number of orders).
 6. Tick the box "Set a target return on ad spend" and type 398%.
 7. Click "Save".
+8. Then press "I will do this" in the desk.
 
 **What you should see afterwards** In the campaign list, the "Bid strategy type" column of "Competitors 3" now shows the target. For about a week the status may say "Learning".
 
@@ -268,11 +272,12 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 | Money spent | €5,974.03 | 16 Jun – 7 Sept | sum(cost) |
 | Results counted | 93 | 16 Jun – 7 Sept | sum(conversions) |
 | Results needed to meet the goal | 185.2 | 16 Jun – 7 Sept | sum(cost) ÷ value of one result at the goal |
-| New price to aim for | 4 | 16 Jun – 7 Sept | sales per €1 today ÷ (1 − step), not above the goal |
+| New target to aim for | 3.98 | 16 Jun – 7 Sept | sales per €1 today ÷ (1 − step), not above the goal |
 
 ---
 
 # Explanations shown when the reader points at an underlined word
+- **automatic bidding** — Google setting the price of each click by itself, from the results it sees counted. When results are not counted, it bids without knowing what works.
 - **media plan** — The document agreed with the client: goal, monthly budget and what each campaign is for. The account lead keeps it; the desk reads the goals from it.
 - **account lead** — The colleague who is responsible for this client and talks to them. If you do not know who that is for a client, ask your team lead once and write it down.
 - **conversion** — One result the client pays for: a sent enquiry form or a finished order. Example: a visitor fills in the contact form after clicking an ad — that is one conversion. More is better.
@@ -304,7 +309,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - Keyboard shortcuts
 - {pct}% over plan
 - Blue cell: a decision waits for you — open the client. Yellow cell: spend is heading over the agreed budget; if no decision waits there, tell the account lead.
-- You decided
+- Decided on
 - result expected on
 - Show them
 - The goal comes from the client's media plan.
@@ -313,8 +318,8 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - no money estimate
 - The change has not been seen in the account for {n} days. If you made it, tell the account lead; if not, make it, or open the item (click its name) and press "Undo my decision".
 - Nothing for you to do.
-- In money, somewhere between a loss of {a} and a gain of {b} a month.
-- We cannot tell whether it helped: in this account the effect is too small to tell apart from chance, and the desk will not measure it again. The change stays as it is unless the account lead decides otherwise. That is not a failure.
+- Effect on the result in money (value of results minus spend): somewhere between a loss of {a} and a gain of {b} a month.
+- We cannot tell whether it helped: in an account of this size the measurement is not precise enough, and the desk will not measure it again. The change stays as it is unless the account lead decides otherwise. That is not a failure.
 - An account of this size would need more than a year to show an effect this small.
 - An account of this size would need about {n} weeks to show an effect as small as the one expected.
 - Too early to tell; the desk measures once more two weeks later.
@@ -367,9 +372,12 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - No goal yet
 - heading for {p} (no agreed budget yet)
 - In motion: decisions you said yes to that wait for your change or are being measured.
-- Keys
+- Shortcuts
 - The message is written for the website person: you do not need to understand every term in it.
-- Goal saved. This morning was recalculated with it.
+- First measurement done
+- up to +{v} a month
+- "Undo my decision" changes nothing in Google Ads: it only puts the item back on your list.
+- Goal saved. Today's proposals were recalculated with it.
 - The goal was not saved. Nothing changed. Try again.
 - Cost per result — at most (€)
 - Sales per €1 of ads — at least (€)
@@ -452,7 +460,7 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - Client
 - Goal
 - Last 4 weeks
-- Meeting the goal?
+- Meeting the goal? (last 4 weeks)
 - Spend this month vs plan
 - Waiting for you
 - In motion
@@ -460,9 +468,9 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - Watching
 - Misses the goal
 - Not enough data
-- The result meets the goal — by more than chance swings explain.
-- A little worse than the goal, but the gap could be chance. Nothing to do about the goal itself. If a number waits in "Waiting for you" or the spend cell is yellow, follow that.
-- The result misses the goal — by more than chance swings explain. If the column "Waiting for you" shows a number, open the client and decide. If it shows none, the desk has no safe step yet: open the client, read "Why nothing is proposed" and tell the account lead.
+- The result meets the goal, and there are enough results to be sure it is not luck.
+- Worse than the goal, but with this few results it could still be bad luck. Nothing to do about the goal itself. If a number waits in "Waiting for you" or the spend cell is yellow, follow that.
+- The result misses the goal, and there are enough results to be sure it is not bad luck. If the column "Waiting for you" shows a number, open the client and decide. If it shows none, the desk has no safe step yet: open the client, read "Why nothing is proposed" and tell the account lead.
 - Too few results in the last 4 weeks to say anything honest.
 - Each {x} should cost at most {t}
 - Every €1 of ads should bring at least {t} of sales
@@ -500,4 +508,4 @@ Buttons, always visible at the bottom: [I will do this] [Ask me again in a week]
 - Where it stands
 - Result
 - Data for {c} could not be read this morning ({s}). Nothing is proposed for this client until it can.
-- Money figures count each result as worth exactly what the goal allows us to pay for it. If the client's real value per result is known, the account lead can add it to the goal.
+- In money terms, each result is counted at the most the goal lets us pay for it — for example €25 when the goal is at most €25 per enquiry.

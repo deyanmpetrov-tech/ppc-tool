@@ -108,7 +108,13 @@ export function forecastMonth(ctx: Ctx, clientId: string): Forecast {
   const known = dayDiff(safe, start) >= 0 ? ctx.aggClient(clientId, start, safe, true).conversions : 0;
   const openFrom = dayDiff(safe, start) >= 0 ? addDays(safe, 1) : start, r = dayDiff(end, openFrom) + 1;
   const m = rate.days ? rate.conversions * r / rate.days : 0, cv = ctx.params.minWeeklyCv;
-  const sdRes = Math.sqrt(m * (1 + r / Math.max(1, rate.days)) + (cv * m) ** 2 * Math.min(1, 7 / Math.max(1, r)) + (cv * m / 2) ** 2);
+  // the pace itself drifts from month to month (seasons, promotions, regimes): how much did the daily rate of the last
+  // three 4-week blocks differ? That uncertainty applies to every remaining day, so it is not averaged away.
+  const blocks: number[] = [];
+  for (let k = 0; k < 3; k++) { const b = ctx.aggClient(clientId, addDays(safe, -27 - 28 * k), addDays(safe, -28 * k)); if (b.days >= 20) blocks.push(b.conversions / b.days); }
+  const bMean = blocks.length ? blocks.reduce((x, y) => x + y, 0) / blocks.length : 0;
+  const sdLevel = blocks.length >= 2 ? Math.sqrt(blocks.reduce((x, y) => x + (y - bMean) ** 2, 0) / (blocks.length - 1)) * r : 0;
+  const sdRes = Math.sqrt(m * (1 + r / Math.max(1, rate.days)) + (cv * m) ** 2 * Math.min(1, 7 / Math.max(1, r)) + (cv * m / 2) ** 2 + sdLevel ** 2);
   const counted = Math.floor(mtd.conversions); // what is already counted this month is a floor: results do not un-happen
   const results = { low: Math.max(counted, Math.floor(known + m - z * sdRes)), mid: Math.max(counted, Math.round(known + m)), high: Math.max(counted, Math.ceil(known + m + z * sdRes)) };
   const plan = ctx.goals.get(clientId)?.monthlyBudget ?? null;

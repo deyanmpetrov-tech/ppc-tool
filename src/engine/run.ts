@@ -3,7 +3,7 @@
  * No randomness, no model, no I/O. The same inputs always give the same output.
  */
 import { Snapshot, Goal, addDays, daysInMonth } from '../schema/index';
-import { benjaminiHochberg, cpaInterval } from '../stats/core';
+import { benjaminiHochberg, cpaInterval, normalQuantile, sum } from '../stats/core';
 import { ALL_CHECKS } from '../checks/index';
 import { buildContext, monthStart, type Masks } from './context';
 import { PARAMS_VERSION, type Params } from './params';
@@ -24,6 +24,7 @@ export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params,
   // Cards must know about each other: an overspend card in an account whose counting is broken cannot read results at all.
   const yday = addDays(snap.asOf, -1);
   for (const p of raw) if (p.kind === 'budget_overpace' && (trackingDown.has(p.clientId) || ctx.masked(p.clientId, yday))) { p.facts.countingBroken = 1; p.value = null; p.valueReasonKey = 'value_plan_breach'; }
+  for (const p of raw) if (p.kind === 'ads_disapproved' && trackingDown.has(p.clientId)) p.facts.countingBroken = 1;
   for (const p of raw) if (p.kind === 'tracking_stopped' && raw.some((o) => o.kind === 'budget_overpace' && o.clientId === p.clientId)) p.facts.overspendToo = 1;
   const afterTracking = raw.filter((p) => {
     if (p.cls === 'broken' || !trackingDown.has(p.clientId)) return true;
@@ -85,6 +86,14 @@ export function rank(a: Proposal, b: Proposal): number {
   return a.id < b.id ? -1 : 1;
 }
 
+/** Mean and variance of one order's value for a client, from all its days (a day with k orders has a mean whose variance is var/k). */
+function orderSpread(ctx: ReturnType<typeof buildContext>, clientId: string) {
+  const days = ctx.snap.daily.filter((r) => r.clientId === clientId && r.conversions > 0), byDay = new Map<string, { k: number; v: number }>();
+  for (const r of days) { const d = byDay.get(r.date) ?? { k: 0, v: 0 }; d.k += r.conversions; d.v += r.convValue; byDay.set(r.date, d); }
+  const xs = [...byDay.values()], K = sum(xs.map((d) => d.k)), mean = K > 0 ? sum(xs.map((d) => d.v)) / K : 0;
+  const v = xs.length > 1 ? sum(xs.map((d) => d.k * (d.v / d.k - mean) ** 2)) / (xs.length - 1) : mean * mean;
+  return { mean, var: Math.max(v, 0.25 * mean * mean) };
+}
 function summarise(ctx: ReturnType<typeof buildContext>): ClientSummary[] {
   const p = ctx.params, y = addDays(ctx.snap.asOf, -1);
   return ctx.snap.clients.map((c) => {
@@ -96,15 +105,21 @@ function summarise(ctx: ReturnType<typeof buildContext>): ClientSummary[] {
     const base = { clientId: c.id, conversions: a.conversions, cost: Math.round(a.cost * 100) / 100, from, to,
       monthSpend: first ? 0 : Math.round(mtd.cost), monthProjected: Math.round((first ? 0 : mtd.cost) + run.cost / 7 * remaining), dataOk: ctx.sourceOk(c.id) };
     if (!g) return { ...base, goalKind: 'cpa' as const, goalTarget: 0, goalStatus: 'provisional' as const, actual: null, actualLow: null, actualHigh: null, course: 'unknown' as const, monthPlan: 0 };
-    const ci = cpaInterval(a.cost, a.conversions, p.intervalLevel);
+    // The range allows for chance AND for the usual week-to-week swing of the rate (quasi-Poisson: variance n·(1 + n_week·cv²)),
+    // and for shops also for how much one order's value varies (compound Poisson: Var(sales) = n·E[v²]).
+    const z = normalQuantile(0.5 + p.intervalLevel / 2), weeksIn = Math.max(1, a.days / 7), phi = 1 + (a.conversions / weeksIn) * p.minWeeklyCv ** 2;
+    const nSd = Math.sqrt(Math.max(a.conversions, 0.5) * phi), nLow = Math.max(0.5, a.conversions - z * nSd), nHigh = a.conversions + z * nSd;
+    const ci = { low: a.cost / nHigh, high: nLow > 0.5 ? a.cost / nLow : Infinity };
+    void cpaInterval;
     let actual: number | null = null, low: number | null = null, high: number | null = null, course: ClientSummary['course'] = 'unknown';
     if (a.cost > 0 && a.conversions > 0 && base.dataOk) {
       if (g.kind === 'cpa') {
         actual = a.cost / a.conversions; low = ci.low; high = Number.isFinite(ci.high) ? ci.high : null;
         course = ci.low > g.target ? 'off' : (high !== null && high <= g.target) ? 'on' : actual > g.target ? 'at_risk' : 'on';
       } else {
-        const perConv = a.convValue / a.conversions; actual = a.convValue / a.cost;
-        low = Number.isFinite(ci.high) ? perConv / ci.high : 0; high = perConv / ci.low;
+        actual = a.convValue / a.cost;
+        const ov = orderSpread(ctx, c.id), vSd = Math.sqrt(a.conversions * phi * (ov.mean ** 2 + ov.var));
+        low = Math.max(0, (a.convValue - z * vSd) / a.cost); high = (a.convValue + z * vSd) / a.cost;
         course = high < g.target ? 'off' : low >= g.target ? 'on' : actual < g.target ? 'at_risk' : 'on';
       }
     }

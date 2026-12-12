@@ -193,7 +193,7 @@ function listItem(it: Item, n: number, selected: boolean): HTMLElement {
   return h('a', { href: `#/today/${encodeURIComponent(it.id)}`, class: `mini ${it.proposal.cls}${selected ? ' sel' : ''}${it.status !== 'open' ? ' done' : ''}`, 'data-id': it.id, 'aria-current': selected ? 'true' : 'false' },
     h('span', { class: 'ord', 'aria-hidden': 'true' }, String(n)),
     h('span', { class: 'minibody' }, h('span', { class: 'minihead' }, badge(it), it.status !== 'open' ? h('span', { class: 'state' }, it.status === 'refused' ? '✕ ' : it.status === 'deferred' ? '⏸ ' : '✓ ', t('short_' + it.status)) : null),
-      h('span', { class: 'minititle' }, c.title), h('span', { class: 'muted small' }, c.client, ' · ', it.proposal.value ? t('perMonth', { v: F().money(it.proposal.value.mid) }) : t('noMoney'))));
+      h('span', { class: 'minititle' }, c.title), h('span', { class: 'muted small' }, c.client, ' · ', it.proposal.value ? t(it.proposal.kind === 'wasted_search_term' ? 'perMonthUpTo' : 'perMonth', { v: F().money(it.proposal.value.mid) }) : t('noMoney'))));
 }
 function today(sel: string): HTMLElement {
   const cur = vm.today.find((i) => i.id === currentId(sel));
@@ -224,7 +224,7 @@ function clientsTable(): HTMLElement {
     h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, t('legendMark')), h('li', {}, t('progressHelp')));
   const legend = h('details', { class: 'legendbox', open: state.legendOpen, toggle: (e) => { state.legendOpen = (e.currentTarget as HTMLDetailsElement).open; persist(); } }, h('summary', {}, t('legendTitle')), legendList);
   return h('div', {}, legend, h('table', { class: 'data clients' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' (', termChip('range'), ')'), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' · ', termChip('range')), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
     h('tbody', {}, ...rows)));
 }
 function clientDetail(clientId: string): HTMLElement {
@@ -325,8 +325,8 @@ function followedTable(items: Item[]): HTMLElement {
 }
 function statusCell(i: Item): HTMLElement {
   const waited = i.status === 'approved' && i.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000) : 0;
-  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t('staleApproval', { n: waited })));
-  return h('td', {}, t('status_' + i.status), i.status === 'change_seen' ? ` · ${t('colDue')} ${F().dateShort(i.proposal.readOn)}` : i.status === 'approved' ? '' : '');
+  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t('staleApproval', { n: waited })), h('span', { class: 'small' }, ' ', t('undoNote')));
+  return h('td', {}, t(i.status === 'measured' && i.outcome?.kind === 'effect' && !i.outcome.final ? 'status_measured_first' : 'status_' + i.status), i.status === 'change_seen' ? ` · ${t('colDue')} ${F().dateShort(i.proposal.readOn)}` : i.status === 'approved' ? '' : '');
 }
 function followedView(): HTMLElement {
   const cell = (n: number) => h('td', { class: 'num' }, n ? String(n) : '–');
