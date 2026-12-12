@@ -8,7 +8,7 @@
  * They were written without access to a live account and are confirmed only by the owner's first
  * local run; a field the API refuses surfaces as a failed source with its message, never as a guess.
  */
-import { addDays } from '../schema/index';
+import { addDays, cleanTerm } from '../schema/index';
 
 export interface Query { resource: string; fields: string[]; conditions: string[]; orderBy?: string; limit?: number }
 export const toGaql = (q: Query): string =>
@@ -113,7 +113,7 @@ export function mapAccount(alias: string, name: string, vertical: 'leadgen' | 'e
   }
   const termKey = new Map<string, { clientId: string; campaignId: string; term: string; from: string; to: string; clicks: number; cost: number; conversions: number }>();
   for (const r of rows.terms) {
-    const campaignId = idOf(alias, 'k', get(r, 'campaign.id')), term = str(get(r, 'search_term_view.search_term')).toLowerCase().trim(); if (!known.has(campaignId) || !term) continue;
+    const campaignId = idOf(alias, 'k', get(r, 'campaign.id')), term = cleanTerm(str(get(r, 'search_term_view.search_term')).toLowerCase()); if (!known.has(campaignId) || !term) continue; // merged on the form that will be kept
     const row = termKey.get(campaignId + '|' + term) ?? { clientId: alias, campaignId, term, from: termFrom, to: y, clicks: 0, cost: 0, conversions: 0 };
     row.clicks += Math.round(num(get(r, 'metrics.clicks'))); row.cost = Math.round((row.cost + micros(get(r, 'metrics.cost_micros'))) * 100) / 100; row.conversions += num(get(r, 'metrics.conversions'));
     termKey.set(campaignId + '|' + term, row);

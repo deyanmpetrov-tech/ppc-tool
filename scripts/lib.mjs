@@ -16,6 +16,7 @@ export async function startDesk(extra = []) {
   process.on('exit', stop); process.on('SIGTERM', () => { stop(); process.exit(1); }); process.on('SIGINT', () => { stop(); process.exit(1); });
   const base = `http://localhost:${port}`;
   /** gives a browser context the cookie that opening the printed start link would set */
-  const admit = (ctx) => ctx.addCookies([{ name: `desk${port}`, value: token, url: base, httpOnly: true, sameSite: 'Strict' }]);
+  /** gives a browser context the key that opening the printed start link would store in the tab */
+  const admit = (ctx) => ctx.addInitScript((k) => { try { sessionStorage.setItem('desk.key', k); } catch { /* ignore */ } }, token);
   return { base, dir, stop, token, admit };
 }

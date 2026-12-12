@@ -46,8 +46,10 @@ const text = (it: Item): CardText => cardText(it, vm.names, verticalOf(it.propos
 /** The selected item is stable: deciding never moves the selection; the person moves on when ready. */
 const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : initialId);
 
+/** The start key: taken once from the printed link (#k=…), kept in this tab only, sent as a header — never a cookie. */
+const KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
 async function api(path: string, body?: unknown): Promise<ViewModel> {
-  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1' }, body: JSON.stringify(body) } : {});
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1', 'x-desk-key': KEY }, body: JSON.stringify(body) } : { headers: { 'x-desk-key': KEY } });
   const json = await res.json().catch(() => null);
   if (!res.ok || !json) throw new Error('not saved');
   return json as ViewModel;

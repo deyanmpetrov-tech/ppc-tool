@@ -381,3 +381,18 @@ Precision recovered to 89.2% (33/37). Decided:
 - Names are no longer cut at 60 characters in steps or messages (160).
 Rejected: removing the bid-target card altogether (it is the only lever for an over-goal
 campaign; the checks make it safe to sign).
+
+## D33 — Security round 6: key in a header, read tools only, broader identifier shapes (2026-12-12)
+- The access key moves from a cookie (sent by browsers to every program on localhost) to the
+  printed link's fragment (#k=…), kept in that tab and sent as a header on every /api request.
+  The interface files themselves are public; no data is served without the key.
+- The real-data collector accepts only a tool whose name says it reads (search, query, GAQL,
+  report) and nothing about changing, only known extra arguments, and checks their values.
+- Identifier detection: GTM and GA4 ids with no digit, ten digits across any run of separators,
+  AW ids with their conversion label, and javascript:/data: links.
+- Everything the owner may share (`probe`, `live --shape`) and every collector error passes the
+  fixed descriptions; numbers in tool schemas are replaced by their type.
+- One account that would push the totals over a limit is left out with a reason; search terms are
+  merged on the form that will be kept.
+Rejected: keeping the cookie with a per-port name (still sent to other ports); a deny-list of write
+verbs alone (the reviewer found names it missed).

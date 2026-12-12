@@ -20,11 +20,12 @@ export const CollectorConfig = z.object({
     command: z.string().min(1).max(300), args: z.array(z.string().max(300)).max(30).default([]),
     /** the one tool the desk may call, and how it takes its question */
     // a tool whose name says it changes something is refused, whatever the configuration says
-    tool: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/).refine((x) => !/mutate|update|create|delete|remove|set_|pause|enable|upload|apply|write|edit|add_/i.test(x), 'a tool that changes accounts may not be configured'), // write-verb refusal list
+    // only a tool whose name says it reads (search, query, GAQL, report) — and says nothing about changing — may be configured
+    tool: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/).refine((x) => /search|query|gaql|report/i.test(x) && !/mutat|updat|creat|delet|remov|set|pause|enabl|upload|apply|writ|edit|add|chang|modif|post|put|patch|execute_m|api_request|request/i.test(x), 'only a read tool (search, query, GAQL, report) may be configured'), // write-verb refusal list
     mode: z.enum(['gaql', 'structured']),
     argCustomer: z.string().regex(/^[A-Za-z_]{1,40}$/).default('customer_id'), argQuery: z.string().regex(/^[A-Za-z_]{1,40}$/).default('query'),
-    extraArgs: z.record(z.string().max(40).refine((k) => !/operation|mutate|validate|partial_failure|query|customer/i.test(k), 'argument not allowed'), // write-verb refusal list
-      z.union([z.string().max(100), z.number(), z.boolean()])).default({}),
+    extraArgs: z.record(z.string().max(40).refine((k) => /^(login_customer_id|loginCustomerId|page_size|pageSize|summary_row_setting|use_raw_enum_values|format)$/.test(k), 'argument not allowed'), // write-verb refusal list
+      z.union([z.string().max(100).refine((v) => !/mutat|operation|post|put|patch|delete|update|create|remove/i.test(v), 'value not allowed'), z.number(), z.boolean()])).default({}),
     /** the manager account to list client accounts from, or a fixed list of accounts */
     managerId: Digits.optional(), customers: z.array(Digits).max(200).default([]),
   }).strict(),
@@ -80,6 +81,9 @@ export class LiveCollector implements Collector {
   }
 
   async fetchSnapshot(asOf: string): Promise<Snapshot> {
+    try { return await this.read(asOf); } catch (e) { throw new Error(describeFailure(e)); } // server text never leaves as it is
+  }
+  private async read(asOf: string): Promise<Snapshot> {
     const client = this.open(), Q = queries(asOf, this.cfg.historyDays), fetchedAt = new Date().toISOString();
     const snap = { schemaVersion: 1 as const, asOf, collector: { name: this.name, version: this.version }, clients: [] as unknown[], campaigns: [] as unknown[], daily: [] as unknown[], searchTerms: [] as unknown[],
       conversionActions: [] as unknown[], ads: [] as unknown[], changes: [] as unknown[], ga4Daily: [] as unknown[], sources: [] as unknown[] };
@@ -92,8 +96,10 @@ export class LiveCollector implements Collector {
           .map((r) => String(get(r, 'customer_client.id') ?? '').replace(/\D/g, '')).filter((x) => /^\d{10}$/.test(x)));
       }
       ids = [...new Set(ids)];
+      const started = Date.now(), LIMITS = { clients: 200, campaigns: 5000, daily: 1_500_000, searchTerms: 200_000 };
       for (const id of ids) {
         const alias = aliasOf(this.salt, id);
+        if (Date.now() - started > 30 * 60_000) { this.accounts.push({ alias, name: '', note: 'not read: the morning read took over 30 minutes' }); continue; }
         try {
           const head = await this.ask(client, id, Q.spend30), first = head[0] ?? {};
           const spend = head.reduce((s, r) => s + Number(get(r, 'metrics.cost_micros') ?? 0), 0) / 1e6, name = String(get(first, 'customer.descriptive_name') ?? ''), currency = String(get(first, 'customer.currency_code') ?? '');
@@ -108,6 +114,8 @@ export class LiveCollector implements Collector {
           // this account alone must pass every check before it joins the others: one odd row never stops the morning for everyone
           const alone = Snapshot.safeParse({ ...snap, clients: [m.client], campaigns: m.campaigns, daily: m.daily, searchTerms: m.searchTerms, conversionActions: m.conversionActions, ads: m.ads, changes: m.changes, ga4Daily: [], sources: [] });
           if (!alone.success) throw new Error('the answer was not in a form the desk can read');
+          // totals across accounts: the account that would cross a limit is left out with a reason, never the whole morning
+          if (snap.clients.length + 1 > LIMITS.clients || snap.campaigns.length + m.campaigns.length > LIMITS.campaigns || snap.daily.length + m.daily.length > LIMITS.daily || snap.searchTerms.length + alone.data.searchTerms.length > LIMITS.searchTerms) { this.accounts.push({ alias, name, note: 'not read: too large to read together with the others' }); continue; }
           snap.clients.push(m.client); snap.campaigns.push(...m.campaigns); snap.daily.push(...m.daily); snap.searchTerms.push(...m.searchTerms);
           snap.conversionActions.push(...m.conversionActions); snap.ads.push(...m.ads); snap.changes.push(...m.changes);
           snap.sources.push({ source: 'google_ads', clientId: alias, ok: true, fetchedAt, note: [note, ...m.notes].filter(Boolean).join('. ').slice(0, 290) });
@@ -128,10 +136,11 @@ export class LiveCollector implements Collector {
 /** What the owner runs once on the Mac: the names and argument shapes of the MCP server's tools. No account data is requested or printed. */
 export async function probeTools(command: string, args: string[]): Promise<ToolInfo[]> {
   const client = connect(command, args, []); // empty allow-list: nothing can be called
-  try { return (await client.tools()).map((t) => ({ name: cleanText(String(t.name)).slice(0, 80), description: cleanText(t.description ?? '').slice(0, 300), inputSchema: sanitize(t.inputSchema) })); } finally { client.close(); }
+  try { const list = await client.tools(); if (!Array.isArray(list)) throw new Error('the answer was not a list of rows'); return list.map((t) => ({ name: cleanText(String(t.name)).slice(0, 80), description: cleanText(t.description ?? '').slice(0, 300), inputSchema: sanitize(t.inputSchema) })); } catch (e) { throw new Error(describeFailure(e)); } finally { client.close(); }
 }
 /** The shape of one answer with every value replaced by its type, so it can be shared without sharing data. */
 /** A key is shown only if it is plain letters, dots and underscores and holds nothing identifier-shaped. */
+const safeNum = (n: number) => (looksSecret(String(n)) || Math.abs(n) >= 1e6 ? 'number' : n);
 const safeKey = (k: string) => (/^[A-Za-z_.]{1,60}$/.test(k) && !looksSecret(k) ? k : 'key');
 /** Tool descriptions and schemas from the MCP server, with every text cleaned and every unsafe key replaced. */
 export function sanitize(v: unknown, depth = 0): unknown {
@@ -139,7 +148,7 @@ export function sanitize(v: unknown, depth = 0): unknown {
   if (Array.isArray(v)) return v.slice(0, 50).map((x) => sanitize(x, depth + 1));
   if (v !== null && typeof v === 'object') return Object.fromEntries(Object.entries(v as Record<string, unknown>).slice(0, 100).map(([k, x]) => [safeKey(k), sanitize(x, depth + 1)]));
   if (typeof v === 'string') return cleanText(v).slice(0, 300);
-  return typeof v === 'number' || typeof v === 'boolean' ? v : null;
+  return typeof v === 'number' ? safeNum(v) : typeof v === 'boolean' ? v : null;
 }
 export function shapeOf(v: unknown, depth = 0): unknown {
   if (Array.isArray(v)) return v.length ? [shapeOf(v[0], depth + 1), `… ${v.length} item(s)`] : [];

@@ -74,7 +74,7 @@ export function openStore(dir: string, name: string, fingerprint = 'default', ke
   try { takeLock(); } catch {
     if (lstatSync(lock).isSymbolicLink() || !lstatSync(lock).isFile()) throw new Error('The lock file must be a regular file, not a link.');
     const pid = Number(readFileSync(lock, 'utf8')); let alive = false;
-    try { if (pid > 0 && pid !== process.pid) { process.kill(pid, 0); alive = true; } } catch { alive = false; }
+    try { if (pid > 0 && pid !== process.pid) { process.kill(pid, 0); alive = true; } } catch (e) { alive = (e as NodeJS.ErrnoException).code === 'EPERM'; } // EPERM: alive, but another user's
     if (alive) throw new Error(`Another desk (process ${pid}) is already using this decision log. Close it first.`);
     rmSync(lock, { force: true }); takeLock();
   }

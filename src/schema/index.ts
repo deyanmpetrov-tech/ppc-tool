@@ -26,16 +26,16 @@ const fold = (s: string) => s.replace(/[^\u0000-\u007F]/g, (ch) => FOLD[ch] ?? c
 /** any short run of separators: dashes, slashes, spaces, brackets, commas … between the parts of an identifier */
 const SEP = '[^A-Za-z0-9]{0,3}', SEP1 = '[^A-Za-z0-9]{1,3}';
 const SECRETS = new RegExp([
-  `AW${SEP}\\d(?:${SEP}\\d){5,}`, `GTM${SEP}(?=[A-Z0-9]*\\d)[A-Z0-9]{4,}`, `UA${SEP}\\d{4,}(?:${SEP}\\d+)?`, `DC${SEP}\\d{6,}`,
-  `G[-_:/](?=[A-Z0-9]*\\d)[A-Z0-9]{6,}`, `(?<![A-Za-z0-9])G${SEP1}(?=[A-Z0-9]*\\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,}`,
+  `AW[^A-Za-z0-9]*\\d(?:${SEP}\\d){5,}(?:/[\\w-]+)?`, `GTM${SEP}[A-Z0-9]{5,}`, `UA${SEP}\\d{4,}(?:${SEP}\\d+)?`, `DC${SEP}\\d{6,}`,
+  `G[-_:/](?=[A-Z0-9]*\\d)[A-Z0-9]{6,}`, `(?<![A-Za-z0-9])G[-_:/][A-Z0-9]{10}(?![A-Za-z0-9])`, `(?<![A-Za-z0-9])G${SEP1}(?=[A-Z0-9]*\\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,}`,
   `ya29${SEP}[\\w.-]{8,}`, `(?<![A-Za-z])bearer${SEP1}[A-Za-z0-9._~+/-]{16,}`, 'AIza[\\w-]{20,}', 'GOCSPX-[\\w-]+', '1//0[\\w-]{10,}', 'eyJ[\\w-]{10,}\\.[\\w-]{10,}(?:\\.[\\w-]+)?',
   '\\d+-[a-z0-9]+\\.apps\\.googleusercontent\\.com',
   // ten digits in a row, with or without separators between them: an account or customer number
-  `(?<!\\d)\\d(?:${SEP}\\d){9}`,
+  `(?<!\\d)\\d(?:[^A-Za-z0-9]*\\d){9}`,
   // any long run of letters AND digits: a developer token, key or client secret
   '(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}',
 ].join('|'), 'gi');
-const LINKS = /(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/\S*/gi;
+const LINKS = /(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.|\b(?:javascript|data|vbscript):)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\/\S*/gi;
 /** True when the text contains something shaped like a tracking ID, token or account number (after folding look-alike letters). */
 export function looksSecret(s: string): boolean { SECRETS.lastIndex = 0; return SECRETS.test(fold(s)); }
 function scrub(s: string): string {

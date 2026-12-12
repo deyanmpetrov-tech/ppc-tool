@@ -56,6 +56,17 @@ describe('what the owner may share and what is written locally', () => {
       expect(() => CollectorConfig.parse({ ads: { command: 'node', tool: 'search', mode: 'gaql', customers: ['111-111-1111'], extraArgs: { [k]: true } } }), k).toThrow();
     expect(() => assertReadOnly("SELECT campaign.id FROM campaign WHERE campaign.name = 'x'\nUNION")).toThrow();
   });
+  it('round 12: only read tools, only known arguments; numbers and errors in shared output are scrubbed; terms merge on their kept form', () => {
+    for (const tool of ['api_request', 'execute_mutation', 'run_mutation', 'setBudget', 'change_campaign', 'modify_budget', 'post', 'list_accounts'])
+      expect(() => CollectorConfig.parse({ ads: { command: 'node', tool, mode: 'gaql', customers: ['111-111-1111'] } }), tool).toThrow();
+    for (const tool of ['search', 'search_stream', 'execute_gaql', 'run_query']) expect(() => CollectorConfig.parse({ ads: { command: 'node', tool, mode: 'gaql', customers: ['111-111-1111'] } }), tool).not.toThrow();
+    for (const extra of [{ method: 'POST' }, { path: 'x' }, { body: '{}' }, { login_customer_id: 'mutate' }])
+      expect(() => CollectorConfig.parse({ ads: { command: 'node', tool: 'search', mode: 'gaql', customers: ['111-111-1111'], extraArgs: extra } }), JSON.stringify(extra)).toThrow();
+    expect(JSON.stringify(sanitize({ default: 1234567890, examples: [1234567890, 9876543210], max: 100 }))).not.toMatch(/1234567890|9876543210/);
+    const m = mapAccount('acc-abc', 'Shop', 'leadgen', ASOF, { campaigns: [{ 'campaign.id': '11', 'campaign.status': 'ENABLED', 'campaign.advertising_channel_type': 'SEARCH' }], daily: [],
+      terms: [{ 'campaign.id': '11', 'search_term_view.search_term': 'cheap shoes', 'metrics.clicks': '2' }, { 'campaign.id': '11', 'search_term_view.search_term': 'cheap  shoes', 'metrics.clicks': '3' }, { 'campaign.id': '11', 'search_term_view.search_term': '\uFF43heap shoes', 'metrics.clicks': '4' }], conversionActions: [], ads: [], changes: [] });
+    expect(m.searchTerms).toHaveLength(1); expect(m.searchTerms[0]).toMatchObject({ term: 'cheap shoes', clicks: 9 });
+  });
   it('one account with an odd row fails alone; the others are still read', async () => {
     const m = mapAccount('acc-abc', 'Shop', 'leadgen', ASOF, { campaigns: [{ 'campaign.id': '11', 'campaign.name': 'x'.repeat(400), 'campaign.status': 'ENABLED', 'campaign.advertising_channel_type': 'SEARCH', 'campaign_budget.amount_micros': '1000000' }, { 'campaign.id': '11', 'campaign.status': 'ENABLED', 'campaign.advertising_channel_type': 'SEARCH' }],
       daily: [{ 'campaign.id': '11', 'segments.date': '2026-09-30', 'metrics.cost_micros': '-5000000', 'metrics.conversions': -2 }, { 'campaign.id': '11', 'segments.date': '', 'metrics.clicks': '3' }], terms: [], conversionActions: [], ads: [], changes: [] });

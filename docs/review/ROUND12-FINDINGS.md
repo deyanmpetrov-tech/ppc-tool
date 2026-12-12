@@ -38,4 +38,13 @@ All budget-card arithmetic reconciled.
 | D12-M4 | MED | Summary pushes the list down | PARTLY (tighter links; quiet-day line) |
 | D12-M5 | MED | "What" column cramped on Followed | FIXED |
 
-Security review of this round: pending.
+## Security — 2 high, 4 medium, 8 low
+| # | Sev | Finding | Status |
+|---|---|---|---|
+| S12-H1 | HIGH | GTM/GA4 ids without digits, long separator runs, AW conversion labels passed the scrubber | FIXED D33 (tests) |
+| S12-H2 | HIGH | `probe` / `live --shape` printed numbers and raw server errors; manager query outside the per-account try | FIXED (numbers sanitized; every error passes the fixed descriptions) |
+| S12-M1 | MED | Two terms differing only in spacing or width dropped a whole account | FIXED (merged on the kept form) |
+| S12-M2 | MED | Totals over the limits crashed the live run | FIXED (the account that would cross a limit is left out with a reason) |
+| S12-M3 | MED | The access cookie was sent to every local server | FIXED (key in the link fragment, kept in the tab, sent as a header; no cookie) |
+| S12-M4 | MED | Configuration could name a write-shaped tool or pass method/path/body | FIXED (only read-named tools; only known arguments; values checked) |
+| S12-L | low | look-alike letters in numbers; links with other schemes; key reusable; names unquoted in labels; crash texts for big plans and odd tool lists; no overall deadline; snapshots folder link; lock with another user's pid | FIXED: schemes, crash texts, 30-minute deadline, folder link, lock. OPEN: look-alike digits, reusable key, labels |

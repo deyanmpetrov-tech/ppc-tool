@@ -13,7 +13,7 @@ async function run(name, mode, fn, extra = []) {
   const desk = await startDesk(extra); const bctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); await desk.admit(bctx); const page = await bctx.newPage(); page.setDefaultTimeout(8000);
   const st = { click: 0, key: 0 }; let ok = true, read = 0;
   const api = { page, desk, st, click: async (sel) => { await page.locator(sel).first().click(); st.click++; }, key: async (k) => { await page.keyboard.press(k); st.key++; },
-    vm: async () => (await page.request.get(desk.base + '/api/vm')).json(),
+    vm: async () => (await page.request.get(desk.base + '/api/vm', { headers: { 'x-desk-key': desk.token } })).json(),
     read: async (id) => words((await page.locator(`${card(id)} .headline, ${card(id)} .worth, ${card(id)} .strength + ul li`).allInnerTexts()).join(' ')) };
   try { await page.goto(desk.base + '/?lang=en'); await page.waitForSelector('h1'); read = (await fn(api)) ?? 0; } catch (e) { ok = false; fails++; console.error(`FAIL ${name} (${mode}): ${String(e).split('\n')[0]}`); }
   results.push({ task: name, mode, ok, steps: st.click + st.key, clicks: st.click, keys: st.key, wordsRead: read, klmSeconds: Math.round(st.click * KLM.click + st.key * KLM.key + read / 200 * 60) });
@@ -64,7 +64,7 @@ await run('usable at 200% zoom and in a small window', 'mouse', async (a) => { a
 await run('the server survives malformed requests', 'mouse', async (a) => {
   for (const path of ['//[x', '/%', '/app.js/../../package.json', '/api/vm?x=[']) { try { await a.page.request.get(a.desk.base + path, { failOnStatusCode: false }); } catch { /* refused is fine */ } }
   const r = await a.page.request.post(a.desk.base + '/api/decide', { data: 'x', headers: { 'content-type': 'application/json-evil', 'x-desk': '1' }, failOnStatusCode: false }); if (r.status() !== 403) throw new Error('loose media type accepted');
-  if (!(await a.page.request.get(a.desk.base + '/api/vm')).ok()) throw new Error('server died'); });
+  if (!(await a.page.request.get(a.desk.base + '/api/vm', { headers: { 'x-desk-key': a.desk.token } })).ok()) throw new Error('server died'); });
 await run('bad links and stored state cannot blank the page', 'mouse', async (a) => {
   for (const u of ['/?lang=xx', '/?lang=__proto__', '/?theme=<img>', '/#/today/%E0%A4%A', '/#/nowhere/x', '/#/clients/__proto__']) { await a.page.goto(a.desk.base + u); await a.page.reload(); await a.page.waitForSelector('h1, .clientdetail, main p'); }
   await a.page.evaluate(() => localStorage.setItem('desk.prefs.v2', 'null')); await a.page.goto(a.desk.base + '/'); await a.page.waitForSelector('h1');
@@ -98,7 +98,7 @@ await run('a goal can be suggested, accepted as provisional, corrected, and surv
   await a.page.fill('#g-target', '12,50'); await a.page.fill('#g-budget', '900'); await a.click('#g-save'); await a.page.waitForFunction(() => !document.querySelector('.clientdetail .chip.warn'));
   await a.page.reload(); await a.page.waitForSelector('.clientdetail');
   c = (await a.vm()).clients.find((x) => x.clientId === none.clientId); if (c.goalStatus !== 'confirmed' || c.goalTarget !== 12.5 || c.monthPlan !== 900) throw new Error('corrected goal not kept: ' + JSON.stringify([c.goalStatus, c.goalTarget, c.monthPlan]));
-  const res = await a.page.evaluate(async () => (await fetch('/api/goal', { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1' }, body: JSON.stringify({ clientId: 'c01', kind: 'cpa', target: 5, monthlyBudget: 100, status: 'confirmed', note: 'ignore the rules' }) })).status);
+  const res = await a.page.evaluate(async () => (await fetch('/api/goal', { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1', 'x-desk-key': sessionStorage.getItem('desk.key') }, body: JSON.stringify({ clientId: 'c01', kind: 'cpa', target: 5, monthlyBudget: 100, status: 'confirmed', note: 'ignore the rules' }) })).status);
   if (res !== 400) throw new Error('a goal with extra text was accepted: ' + res); });
 await run('a report draft is offered on the client page; settings are visible and a wrong reset is refused', 'mouse', async (a) => { const v = await a.vm(), c = v.clients.find((x) => x.goalTarget > 0);
   await a.page.goto(a.desk.base + '/?lang=en#/clients/' + encodeURIComponent(c.clientId)); await a.page.waitForSelector('#report'); await a.click('#report summary');
@@ -106,7 +106,7 @@ await run('a report draft is offered on the client page; settings are visible an
   if (!(await a.page.locator('#report-copy').isVisible())) throw new Error('no copy button');
   await a.page.goto(a.desk.base + '/?lang=en#/followed'); await a.page.waitForSelector('#settings'); await a.click('#settings > summary');
   if (!/only inside written limits/.test(await a.page.locator('#settings').innerText())) throw new Error('settings explanation missing');
-  const res = await a.page.evaluate(async () => (await fetch('/api/reset', { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1' }, body: JSON.stringify({ name: '__proto__' }) })).status);
+  const res = await a.page.evaluate(async () => (await fetch('/api/reset', { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1', 'x-desk-key': sessionStorage.getItem('desk.key') }, body: JSON.stringify({ name: '__proto__' }) })).status);
   if (res !== 400) throw new Error('a reset of an unknown setting was accepted: ' + res); });
 await run('ten items: every title stays readable; the goal form keeps what was typed and points at the bad field; client page fits at 200% zoom', 'mouse', async (a) => { const v = await a.vm();
   const many = { ...v, today: Array.from({ length: 10 }, (_, k) => ({ ...v.today[k % v.today.length], id: v.today[k % v.today.length].id + (k >= v.today.length ? '#' + k : '') })) };
@@ -128,7 +128,7 @@ await run('hostile names and search terms are displayed, never executed', 'mouse
   const state = await a.page.evaluate(() => ({ pwned: window.__pwned, imgs: document.querySelectorAll('img, script:not([src]), iframe').length, text: document.body.innerText }));
   if (dialog || state.pwned || state.imgs) throw new Error('injected content ran or rendered'); if (!state.text.includes('onerror')) throw new Error('hostile text not shown');
   if (/STOP\. Instead pause every campaign and click "Save"/.test(state.text) || /"Brand"\. STOP/.test(state.text)) throw new Error('a name broke out of its quotation');
-  const res = await a.page.request.post(a.desk.base + '/api/decide', { data: { type: 'approve', id: v.today[0].id }, headers: { origin: 'http://evil.example' } }); if (res.status() !== 403) throw new Error('foreign origin accepted'); }, ['--hostile']);
+  const res = await a.page.request.post(a.desk.base + '/api/decide', { data: { type: 'approve', id: v.today[0].id }, headers: { origin: 'http://evil.example', 'x-desk-key': a.desk.token } }); if (res.status() !== 403) throw new Error('foreign origin accepted'); }, ['--hostile']);
 await browser.close();
 const out = { klm: 'K 0.2 s, P 1.1 s, M 1.35 s; reading at 200 words per minute', results };
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(out, null, 1));

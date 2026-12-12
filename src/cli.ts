@@ -6,10 +6,10 @@ import { Desk } from './app/service';
 import type { World } from './sim/world';
 import { openStore, defaultDataDir } from './app/store';
 import { startServer } from './app/server';
-import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { defaultKeyDir, writePrivate } from './app/store';
-import { LiveCollector, loadConfig, aliasSalt, probeTools, shapeOf, csvCell } from './collect/live';
+import { LiveCollector, loadConfig, aliasSalt, probeTools, shapeOf, csvCell, describeFailure } from './collect/live';
 import { connect } from './collect/mcp';
 import { queries, toGaql, assertReadOnly } from './collect/gaql';
 import { parsePlan } from './engine/plan';
@@ -67,11 +67,11 @@ if (cmd === 'replay') {
   const server = startServer(desk, port, 'web', token);
   server.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use. Close the other desk or choose another with --port.` : String(e)); store.release(); process.exit(1); });
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { store.release(); process.exit(0); });
-  console.log(`Decision desk (practice data): open http://localhost:${port}/?k=${token}  ·  log: ${store.file}  ·  ${stored.events.length} stored events${desk.storeWarnings ? `  ·  WARNING: ${desk.storeWarnings} unreadable or untrusted lines were set aside` : ''}`);
+  console.log(`Decision desk (practice data): open http://localhost:${port}/#k=${token}  ·  log: ${store.file}  ·  ${stored.events.length} stored events${desk.storeWarnings ? `  ·  WARNING: ${desk.storeWarnings} unreadable or untrusted lines were set aside` : ''}`);
 } else if (cmd === 'probe') {
   // Run on the owner's computer. Lists the MCP server's tools and their argument shapes. Asks for no account data.
   if (!args[0]) { console.log('usage: npm run probe -- <command that starts your Google Ads MCP server> [its arguments]'); process.exit(1); }
-  console.log(JSON.stringify(await probeTools(args[0], args.slice(1)), null, 1)); process.exit(0);
+  try { console.log(JSON.stringify(await probeTools(args[0], args.slice(1)), null, 1)); process.exit(0); } catch (e) { console.log(e instanceof Error ? e.message : 'the MCP server could not be read'); process.exit(1); }
 } else if (cmd === 'live') {
   // Real accounts, on the owner's computer only (checkpoint C, D26). Read-only; nothing here can change an account.
   const port = flag('port', 4173), i = args.indexOf('--data'), dir = i >= 0 ? args[i + 1]! : defaultDataDir();
@@ -83,7 +83,7 @@ if (cmd === 'replay') {
     const c = connect(cfg.ads.command, cfg.ads.args, [cfg.ads.tool]), id = cfg.ads.managerId ?? cfg.ads.customers[0]!;
     const q = cfg.ads.managerId ? queries(asOf).children : { ...queries(asOf).campaigns, limit: 1 };
     const a = cfg.ads.mode === 'gaql' ? { ...cfg.ads.extraArgs, [cfg.ads.argCustomer]: id, [cfg.ads.argQuery]: assertReadOnly(toGaql(q)) } : { ...cfg.ads.extraArgs, [cfg.ads.argCustomer]: id, resource: q.resource, fields: q.fields, conditions: q.conditions };
-    try { console.log(JSON.stringify(shapeOf(await c.call(cfg.ads.tool, a)), null, 1)); } finally { c.close(); store.release(); }
+    try { console.log(JSON.stringify(shapeOf(await c.call(cfg.ads.tool, a)), null, 1)); } catch (e) { console.log(describeFailure(e)); } finally { c.close(); store.release(); }
     process.exit(0);
   }
   const collector = new LiveCollector(cfg, salt);
@@ -92,10 +92,12 @@ if (cmd === 'replay') {
   // alias ↔ name, for the plan file. Written to the private folder; account numbers are not kept anywhere.
   writePrivate(join(dir, 'accounts.csv'), 'client_id,name,status\n' + collector.accounts.map((a) => `${a.alias},${csvCell(a.name)},${csvCell(a.note)}`).join('\n') + '\n');
   console.log(`${collector.accounts.filter((a) => a.note === 'read').length} of ${collector.accounts.length} accounts read. The list is in ${join(dir, 'accounts.csv')}.`);
-  const planFile = join(dir, 'plan.csv'), plan = existsSync(planFile) ? parsePlan(readFileSync(planFile, 'utf8')) : { goals: [], errors: [] };
+  const planFile = join(dir, 'plan.csv'); let plan: ReturnType<typeof parsePlan> = { goals: [], errors: [] };
+  try { if (existsSync(planFile)) plan = parsePlan(readFileSync(planFile, 'utf8')); } catch (e) { console.log(`plan.csv was not read: ${e instanceof Error ? e.message : 'unreadable'}`); }
   for (const e of plan.errors) console.log(`plan.csv line ${e.line}: ${e.message}`);
   // a copy of the daily totals (no search terms) so every number can be recomputed later; the last 14 mornings are kept
   const snapDir = join(dir, 'snapshots'); mkdirSync(snapDir, { recursive: true, mode: 0o700 });
+  if (lstatSync(snapDir).isSymbolicLink() || !lstatSync(snapDir).isDirectory()) throw new Error('The snapshots folder must be a real folder, not a link.');
   writePrivate(join(snapDir, `${asOf}.json`), JSON.stringify({ ...snap, searchTerms: [] }));
   for (const f of readdirSync(snapDir).filter((f) => f.endsWith('.json')).sort().slice(0, -14)) unlinkSync(join(snapDir, f));
   const known = new Set(snap.clients.map((c) => c.id));
@@ -104,7 +106,7 @@ if (cmd === 'replay') {
   const token = randomBytes(18).toString('hex'), server = startServer(desk, port, 'web', token);
   server.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use.` : String(e)); store.release(); process.exit(1); });
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { store.release(); process.exit(0); });
-  console.log(`Decision desk (REAL accounts, read-only): open http://localhost:${port}/?k=${token}`);
+  console.log(`Decision desk (REAL accounts, read-only): open http://localhost:${port}/#k=${token}`);
 } else {
   console.log('commands: serve [--port n] [--data dir] |  replay [--seeds n] [--seed first] [--days n] [--quiet] [--detail]');
 }

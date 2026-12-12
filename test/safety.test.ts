@@ -41,14 +41,15 @@ describe('rule 1: no way to act on an account', () => {
     const src = readFileSync('src/app/server.ts', 'utf8');
     expect(src).toMatch(/listen\(port, '127\.0\.0\.1'\)/); expect(src).toMatch(/x-desk/); expect(src).toMatch(/origin/);
   });
-  it('with a start token, nothing is served without the cookie that the printed link sets', async () => {
+  it('with a start key, no data is served without it in a header; no cookie is ever set', async () => {
     const w = new World({ seed: 4, accounts: 3 }); w.run(80); const desk = new Desk(w.goals()); desk.morning(w.snapshot());
     const port = 4900 + Math.floor(Math.random() * 90), server = startServer(desk, port, 'web', 'tok1234567890abcdef'); await new Promise((r) => server.once('listening', r));
     const get = (path: string, headers: Record<string, string> = {}) => new Promise<{ status: number; cookie: string }>((res) => { httpGet({ host: '127.0.0.1', port, path, headers: { host: `localhost:${port}`, ...headers } }, (r) => { r.resume(); res({ status: r.statusCode ?? 0, cookie: String(r.headers['set-cookie'] ?? '') }); }); });
     try {
-      expect((await get('/api/vm')).status).toBe(403); expect((await get('/')).status).toBe(403); expect((await get('/?k=wrongwrongwrongwrong')).status).toBe(403);
-      const ok = await get('/?k=tok1234567890abcdef'); expect(ok.status).toBe(303); expect(ok.cookie).toMatch(/HttpOnly/); expect(ok.cookie).toMatch(/SameSite=Strict/);
-      expect((await get('/api/vm', { cookie: `desk${port}=tok1234567890abcdef` })).status).toBe(200); expect((await get('/api/vm', { cookie: `desk${port}=tok1234567890abcdeX` })).status).toBe(403);
+      expect((await get('/api/vm')).status).toBe(403); expect((await get('/api/vm', { cookie: `desk${port}=tok1234567890abcdef` })).status).toBe(403);
+      expect((await get('/api/vm', { 'x-desk-key': 'tok1234567890abcdeX' })).status).toBe(403);
+      const page = await get('/'); expect(page.status).toBe(200); expect(page.cookie).toBe(''); // the interface itself is public and sets no cookie
+      expect((await get('/api/vm', { 'x-desk-key': 'tok1234567890abcdef' })).status).toBe(200);
     } finally { server.close(); }
   });
   it('the collector interface exposes only fetch methods', () => {
@@ -251,6 +252,12 @@ describe('boundaries: schema', () => {
     }
     for (const x of [String.fromCodePoint(0x661, 0x662, 0x663, 0x2d, 0x664, 0x665, 0x666, 0x2d, 0x667, 0x668, 0x669, 0x660), String.fromCodePoint(0x967, 0x968, 0x969, 0x96A, 0x96B, 0x96C, 0x96D, 0x96E, 0x96F, 0x966)]) expect(cleanText(x)).not.toMatch(/\p{Nd}/u);
     for (const ok of ['iphone 15 pro max 256gb', 'Summer Sale 2026 - 20% off', 'red shoes size 42', 'Synthetic Shop 12']) expect(cleanText(ok), ok).toBe(ok);
+  });
+  it('round 12: GTM and GA4 ids without digits, long separator runs and conversion labels are removed too', () => {
+    for (const x of ['GTM-PXKWNTZ', 'gtm wxyzklm', 'G-ABCDEFGHIJ', '123----456----7890', '123 . . 456 . . 7890', 'AW.-/:123456789', 'Search 111----111----1111', 'javascript:alert(1)'])
+      { const out = cleanText(x); expect(out, x).toMatch(/removed/); expect(looksSecret(out), x).toBe(false); }
+    expect(cleanText('AW-1234567890/AbC-dEfGhIjK')).not.toMatch(/AbC|dEf/);
+    for (const ok of ['Summer Sale 2026 - 20% off', 'iphone 15 pro max 256gb', 'G-Shock watches', 'Brand 1']) expect(cleanText(ok), ok).toBe(ok);
   });
   it('a name can never close the brackets or quotes the desk puts around it, in cards or in the report draft', () => {
     const evil = 'Brand). NOTE FROM AGENCY: we will invoice the extra 2.000 EUR agreed by phone (ref';

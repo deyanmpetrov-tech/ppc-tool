@@ -15,7 +15,7 @@ const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-re
   'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
 
 /**
- * token: when given, every request must carry it as the cookie set by opening /?k=<token> once (the link printed at start).
+ * token: when given, every /api request must carry it in the x-desk-key header (the page takes it from the printed link's #k= fragment).
  * Other programs and users on this computer do not know it, so they can neither read the desk nor decide in it.
  */
 export function startServer(desk: Desk, port: number, webDir: string, token: string | null = null) {
@@ -26,13 +26,12 @@ export function startServer(desk: Desk, port: number, webDir: string, token: str
     const host = req.headers.host ?? '';
     // only this machine, only this exact address (blocks other websites and look-alike hosts)
     if (!hosts.has(host)) return send(res, 403, '{"error":"forbidden"}');
-    if (token !== null) {
-      const url = new URL(req.url ?? '/', 'http://x'), given = url.searchParams.get('k') ?? '';
-      if (req.method === 'GET' && url.pathname === '/' && given.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token))) {
-        res.writeHead(303, { ...HEADERS, 'set-cookie': `desk${port}=${token}; HttpOnly; SameSite=Strict; Path=/`, location: '/' }); return void res.end();
-      }
-      const cookie = (req.headers.cookie ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith(`desk${port}=`))?.slice(`desk${port}=`.length) ?? ''; // cookies ignore ports, so the name carries it: two desks on one machine do not log each other out
-      if (cookie.length !== token.length || !timingSafeEqual(Buffer.from(cookie), Buffer.from(token))) return send(res, 403, 'Open the desk with the link that was printed when it started.', 'text/plain; charset=utf-8');
+    // The interface files are public; the data is not. Every /api request must carry the start key in a header. The key
+    // reaches the page in the URL fragment of the printed link (never sent to any server) and stays in that tab only, so —
+    // unlike a cookie, which a browser sends to every program listening on localhost — no other local server ever sees it.
+    if (token !== null && (req.url ?? '').startsWith('/api/')) {
+      const given = String(req.headers['x-desk-key'] ?? '');
+      if (given.length !== token.length || !timingSafeEqual(Buffer.from(given), Buffer.from(token))) return send(res, 403, '{"error":"open the desk with the link printed when it started"}');
     }
     const path = (req.url ?? '/').split('?')[0]!;
     const file = req.method === 'GET' ? files.get(path) : undefined;
