@@ -23,8 +23,9 @@ export function reportText(r: ClientReport, clientName: string, vertical: string
   if (r.previous) {
     const prev = `${F.date(r.previous.from)} – ${F.date(r.previous.to)}`, was = r.previous.achieved === null ? '' : roas ? (en ? `, ${F.moneyExact(r.previous.achieved)} of sales per €1` : `, ${F.moneyExact(r.previous.achieved)} продажби на 1 €`) : (en ? `, ${F.moneyExact(r.previous.achieved)} per ${W.one}` : `, ${F.moneyExact(r.previous.achieved)} на ${W.one}`);
     const ch = r.change === 'same' ? (en ? 'The difference between the two months is within normal month-to-month variation.' : 'Разликата между двата месеца е в рамките на обичайните колебания от месец на месец.')
-      : r.change === 'better' ? (en ? 'Results per euro improved by more than chance alone explains.' : 'Резултатите на едно евро са се подобрили с повече, отколкото случайността обяснява.')
-      : r.change === 'worse' ? (en ? 'Results per euro got worse by more than chance alone explains.' : 'Резултатите на едно евро са се влошили с повече, отколкото случайността обяснява.') : '';
+      : r.change === 'better' ? (en ? roas ? 'Sales per euro improved by more than chance alone explains.' : 'Results per euro improved by more than chance alone explains.' : 'Резултатите на едно евро са се подобрили с повече, отколкото случайността обяснява.')
+      : r.change === 'worse' ? (en ? roas ? 'Sales per euro got worse by more than chance alone explains.' : 'Results per euro got worse by more than chance alone explains.' : 'Резултатите на едно евро са се влошили с повече, отколкото случайността обяснява.')
+      : r.lateResults ? (en ? 'A comparison is given once the late results of the month have arrived.' : 'Сравнение се дава, след като пристигнат закъснелите резултати за месеца.') : '';
     p.push(en ? `The month before (${prev}): ${F.money(r.previous.spend)} spent, ${n(r.previous.results)} ${W.many}${was}. ${ch}` : `Предходният месец (${prev}): ${F.money(r.previous.spend)} разход, ${n(r.previous.results)} ${W.many}${was}. ${ch}`);
   }
   const RES: Record<string, [string, string]> = { restored: ['fixed', 'оправено'], not_restored: ['not fixed yet', 'още не е оправено'], confirmed: ['measured: it worked', 'измерено: проработи'], contradicted: ['measured: it did not work', 'измерено: не проработи'],

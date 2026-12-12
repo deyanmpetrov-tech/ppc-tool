@@ -4,7 +4,7 @@
  * Every number placed in `facts` or `evidence` is computed here from snapshot rows.
  */
 import { addDays, dayDiff, daysInMonth } from '../schema/index';
-import { cpaInterval, poissonInterval, poissonTailLE, wilson, shrinkRate, sum, median, mad, normalCdf } from '../stats/core';
+import { cpaInterval, poissonInterval, poissonTailLE, wilson, shrinkRate, sum, median, mad, normalCdf, tCdf } from '../stats/core';
 import type { Ctx } from '../engine/context';
 import { monthStart } from '../engine/context';
 import type { Proposal, Refusal, Trace, ValueRange } from '../engine/types';
@@ -31,11 +31,11 @@ function readOn(ctx: Ctx, clientId: string, extra = 0): string { return addDays(
  * the plain Poisson p. (Quasi-Poisson / negative-binomial reasoning; see docs/RESEARCH.md §2.)
  */
 function dispersedTest(ctx: Ctx, campaignId: string, to: string, weeks: number, expectedPerCost: number, useValue: boolean, tail: 'low' | 'high'): { p: number; obs: number; exp: number; cost: number; nWeeks: number } {
-  const obs: number[] = [], exp: number[] = []; let cost = 0;
+  const obs: number[] = [], exp: number[] = [], orders: number[] = []; let cost = 0;
   for (let w = 0; w < weeks; w++) {
     const a = ctx.agg(campaignId, addDays(to, -6 - 7 * w), addDays(to, -7 * w));
     if (a.days < 5) continue; // weeks mostly masked or missing are left out
-    obs.push(useValue ? a.convValue : a.conversions); exp.push(a.cost * expectedPerCost); cost += a.cost;
+    obs.push(useValue ? a.convValue : a.conversions); exp.push(a.cost * expectedPerCost); orders.push(a.conversions); cost += a.cost;
   }
   const O = sum(obs), E = sum(exp), n = obs.length;
   if (n < 6 || E <= 0) return { p: 1, obs: O, exp: E, cost, nWeeks: n };
@@ -45,14 +45,33 @@ function dispersedTest(ctx: Ctx, campaignId: string, to: string, weeks: number, 
   const unit = useValue ? O / Math.max(1, n) : 1; // for values, variance is judged relative to a typical week
   const meanWeek = E / n, floor = 1 + (useValue ? 0 : meanWeek * ctx.params.minWeeklyCv ** 2);
   const phi = Math.max(1, pearson / (n - 1) / (useValue ? Math.max(unit / Math.max(meanWeek, 1e-9), 1e-9) * (meanWeek / Math.max(unit, 1e-9)) : 1), floor);
-  let z: number;
-  if (useValue) { // weekly values: a plain week-level t-like statistic on (observed − expected)
-    const d = obs.map((o, i) => o - exp[i]!), md = sum(d) / n, sd = Math.sqrt(sum(d.map((x) => (x - md) ** 2)) / (n - 1)), floorSd = ctx.params.minWeeklyCv * meanWeek;
-    z = (md / (Math.max(sd, floorSd, 1e-9) / Math.sqrt(n))) * Math.sqrt((n - 3) / (n - 1));
-  } else z = (O - E) / Math.sqrt(phi * E);
-  const pz = tail === 'low' ? normalCdf(z) : 1 - normalCdf(z);
+  let pz: number;
+  if (useValue) {
+    // Weekly sales value: a week-level t statistic on (observed − expected), compared with Student's t (n − 1), not the normal.
+    // Its spread is never taken as smaller than a compound-Poisson week allows: (orders a week) × E[order value²], with the
+    // spread of order values taken from ALL the client's days (a few weeks of a skewed value under-state it badly),
+    // plus the usual week-to-week swing. (Compound Poisson: Var(Σv) = λ·E[v²].)
+    const d = obs.map((o, i) => o - exp[i]!), md = sum(d) / n, sd = Math.sqrt(sum(d.map((x) => (x - md) ** 2)) / (n - 1));
+    const ordersWeek = Math.max(sum(orders) / n, meanWeek / Math.max(orderValue(ctx, campaignId).mean, 1e-9), 0.5), ov = orderValue(ctx, campaignId);
+    const floorSd = Math.sqrt(ordersWeek * (ov.mean ** 2 + ov.var) + (ctx.params.minWeeklyCv * meanWeek) ** 2);
+    const t = md / (Math.max(sd, floorSd, 1e-9) / Math.sqrt(n));
+    pz = tail === 'low' ? tCdf(t, n - 1) : 1 - tCdf(t, n - 1);
+  } else { const z = (O - E) / Math.sqrt(phi * E); pz = tail === 'low' ? normalCdf(z) : 1 - normalCdf(z); }
   const pp = useValue ? 0 : tail === 'low' ? poissonTailLE(O, E) : 1 - poissonTailLE(O - 1, E);
   return { p: Math.min(1, Math.max(pz, pp)), obs: O, exp: E, cost, nWeeks: n };
+}
+/** Mean and variance of ONE order's value for the campaign's client, from all its days in the snapshot: a day with k orders
+ *  has a mean value whose variance is var/k, so var ≈ mean over days of k·(day mean − overall mean)². */
+const ovCache = new WeakMap<object, Map<string, { mean: number; var: number }>>();
+function orderValue(ctx: Ctx, campaignId: string): { mean: number; var: number } {
+  const clientId = ctx.snap.campaigns.find((k) => k.id === campaignId)?.clientId ?? '';
+  let m = ovCache.get(ctx.snap); if (!m) ovCache.set(ctx.snap, m = new Map());
+  const hit = m.get(clientId); if (hit) return hit;
+  const byDay = new Map<string, { k: number; v: number }>();
+  for (const r of ctx.snap.daily) if (r.clientId === clientId && r.conversions > 0) { const d = byDay.get(r.date) ?? { k: 0, v: 0 }; d.k += r.conversions; d.v += r.convValue; byDay.set(r.date, d); }
+  const days = [...byDay.values()], K = sum(days.map((d) => d.k)), mean = K > 0 ? sum(days.map((d) => d.v)) / K : 0;
+  const v = days.length > 1 ? sum(days.map((d) => d.k * (d.v / d.k - mean) ** 2)) / (days.length - 1) : mean * mean;
+  const out = { mean, var: Math.max(v, 0.25 * mean * mean) }; m.set(clientId, out); return out; // at least CV 0.5: order values are rarely more alike
 }
 /** The same test must hold on the window ending a week earlier too: one lucky or unlucky week never decides. */
 function persistentP(ctx: Ctx, campaignId: string, to: string, weeks: number, expectedPerCost: number, useValue: boolean, tail: 'low' | 'high') {

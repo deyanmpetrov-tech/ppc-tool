@@ -45,17 +45,25 @@ export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params,
     const keep = benjaminiHochberg(padded, params.fdrQ);
     group.forEach((p, i) => { if (keep[i] && p.pValue! <= (p.maxP ?? params.maxP)) passed.add(p.id); });
   }
+  // "The numbers point that way" is said only when they do: the campaign's own figure is past the line it would be
+  // judged against. A healthy campaign is never listed as a near-miss.
+  const pointsThatWay = (p: Proposal) => {
+    const f = p.facts;
+    if (p.kind === 'campaign_over_target') return Number(f.timesOver) > params.overTargetFactor;
+    if (p.kind === 'budget_limited_winner') return f.goalKind === 'roas' ? Number(f.goalNow) > Number(f.target) : Number(f.goalNow) < Number(f.target);
+    return true; // a search with clicks and no results, a jump in spend: the direction is in the facts themselves
+  };
   const candidates: Proposal[] = [];
   for (const p of afterTracking) {
     if (p.cls === 'opportunity' && p.pValue !== null && !passed.has(p.id)) {
-      if (!refusals.some((r) => r.campaignId === p.campaignId && r.check === p.kind)) refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'within_noise', facts: { ...(p.term ? { term: p.term } : {}), clicks: p.facts.clicks ?? 0, conversions: p.facts.conversions ?? 0 } });
+      if (pointsThatWay(p) && !refusals.some((r) => r.campaignId === p.campaignId && r.check === p.kind)) refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'within_noise', facts: { ...(p.term ? { term: p.term } : {}), clicks: p.facts.clicks ?? 0, conversions: p.facts.conversions ?? 0 } });
       continue;
     }
     if (p.cls === 'opportunity' && p.value && p.value.mid < params.minMonthlyValue) {
       refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'value_too_small', facts: { value: p.value.mid, min: params.minMonthlyValue } }); continue;
     }
     if (p.cls === 'opportunity' && !p.gateOk) {
-      refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'within_noise', facts: { valueLow: p.value?.low ?? 0, valueHigh: p.value?.high ?? 0 } }); continue;
+      if (pointsThatWay(p)) refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'within_noise', facts: { valueLow: p.value?.low ?? 0, valueHigh: p.value?.high ?? 0 } }); continue;
     }
     candidates.push(p);
   }

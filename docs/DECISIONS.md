@@ -332,3 +332,22 @@ Rejected: listing more separator characters (the third time a list failed); drop
 punctuation from names altogether (names would lose meaning, e.g. "Shop.bg - Brand").
 Known limits: the access cookie is sent to every local port (browser rule); learning rule 3 is
 global, not per client.
+
+## D30 — Statistics round 5: honest month comparison, near-misses only when real, a stricter shop test (2026-12-12)
+A fresh statistician measured that the report's "better/worse than last month" was false 8–45%
+of the time when nothing changed, that "why nothing is proposed" cast doubt on healthy campaigns
+(36 of 60 listed near-misses were better than goal), and that the shop test proposed from noise
+on small shops (4 of 10 harsh seeds). Decided:
+- Month comparison on whole weeks (sales value per euro for shops, results per euro otherwise),
+  spread floored by chance plus the usual week-to-week swing, two-sided Student t at 5%, and no
+  comparison until the last month's late results have arrived. Measured false claims: 0% in the
+  default world, 0.6–1.7% in the harsh one.
+- A near-miss is listed only when the campaign's own figure is past the line it is judged against.
+- The shop value test compares with Student's t and never takes a week's spread below a
+  compound-Poisson floor (orders a week × E[order value²], order-value spread from all the
+  client's days). Small harsh seeds: no opportunity proposal without a planted cause.
+Cost, stated: decision value in replay €2,305 → €2,137 a month; opportunity recall 22% → 18%.
+Rejected: a stricter p-value on the old test (does not fix the skew of order values).
+Still open: placebo for large harsh accounts, forecast in the harsh world, value ranges per kind
+in the harsh world, budget raises below ~45% efficiency, measurement power, ROAS ranges in the
+client status, and the shared formulas between simulator and engine.

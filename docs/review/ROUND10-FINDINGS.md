@@ -46,9 +46,9 @@ Best result so far (round 7: 2 / 30 / 3). Not yet clean; the stopping rule needs
 ## Statistician — 3 high, 7 medium
 | # | Sev | Finding | Status |
 |---|---|---|---|
-| T10-H1 | HIGH | Report "better/worse than last month" false 8–24% (default) and up to 45% (harsh) when nothing changed | OPEN |
-| T10-H2 | HIGH | "Why nothing is proposed" lists healthy campaigns as "points that way, could be chance" (36 of 60 better than goal) | OPEN |
-| T10-H3 | HIGH | Shop (ROAS) test too permissive: 3–8% per window at its null; small shops got 4 proposals from noise in 10 harsh seeds | OPEN |
+| T10-H1 | HIGH | Report "better/worse than last month" false 8–24% (default) and up to 45% (harsh) when nothing changed | FIXED D30 (weekly units, dispersion floor, 5% two-sided t, waits for late results, sales value for shops): false claims 0% default, 0.6–1.7% harsh |
+| T10-H2 | HIGH | "Why nothing is proposed" lists healthy campaigns as "points that way, could be chance" (36 of 60 better than goal) | FIXED D30 (listed only when the campaign's own figure is past its line) |
+| T10-H3 | HIGH | Shop (ROAS) test too permissive: 3–8% per window at its null; small shops got 4 proposals from noise in 10 harsh seeds | FIXED D30 (compound-Poisson floor from the client's order values, Student t): 0 small-shop opportunity proposals from noise in 6 harsh seeds |
 | T10-M1 | MED | Placebo "confirmed" 6–10% for large accounts in the harsh world | OPEN |
 | T10-M2 | MED | Month forecast coverage 72–87% for large accounts in the harsh world | OPEN |
 | T10-M3 | MED | Value ranges in harsh: 76% overall, terms 55%; one harmful term | OPEN |

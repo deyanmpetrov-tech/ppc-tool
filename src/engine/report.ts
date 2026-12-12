@@ -5,7 +5,7 @@
  */
 import { addDays, dayDiff, type Goal } from '../schema/index';
 import { monthStart, type Ctx } from './context';
-import { cpaInterval, poissonRateTest } from '../stats/core';
+import { cpaInterval, tCdf } from '../stats/core';
 import type { Trace } from './types';
 import type { Item } from './desk';
 
@@ -35,18 +35,32 @@ export function clientReport(ctx: Ctx, clientId: string, goal: Goal | undefined,
   if (goal && achieved) meetsGoal = roas ? (achieved.low >= goal.target ? 'yes' : achieved.high !== null && achieved.high < goal.target ? 'no' : 'unclear') : (achieved.high !== null && achieved.high <= goal.target ? 'yes' : achieved.low > goal.target ? 'no' : 'unclear');
   const earliest = ctx.snap.daily.reduce((m, r) => (r.clientId === clientId && r.date < m ? r.date : m), '9999-12-31');
   const p = earliest <= prevFrom ? ctx.aggClient(clientId, prevFrom, prevTo, true) : null;
+  // Month against month, on whole weeks: the result per euro of each week (sales value for shops, results otherwise) is one
+  // observation, its spread never taken as smaller than chance plus the usual week-to-week swing allow (the same floor the
+  // checks use), and the difference must pass a two-sided Student t test at 5%. Until late results of the last month have
+  // arrived, no comparison is made at all. (Quasi-Poisson reasoning on weekly units; Student 1908.)
   let change: ClientReport['change'] = 'unknown';
-  if (p && p.cost > 0 && a.cost > 0 && a.conversions + p.conversions > 0) {
-    // results per euro, this month against the one before: is the difference more than chance?
-    const t = poissonRateTest(a.conversions, a.cost, p.conversions, p.cost);
-    change = t.p >= 0.1 ? 'same' : t.ratio > 1 ? 'better' : 'worse';
+  const late = dayDiff(asOf, to) <= ctx.lagDays(clientId);
+  if (p && p.cost > 0 && a.cost > 0 && !late) {
+    const weeks = (start: string, end: string) => { const out: { r: number; n: number }[] = [];
+      for (let w = start; dayDiff(end, w) >= 6; w = addDays(w, 7)) { const x = ctx.aggClient(clientId, w, addDays(w, 6), true); if (x.cost > 0) out.push({ r: (roas ? x.convValue : x.conversions) / x.cost, n: x.conversions }); }
+      return out; };
+    const A = weeks(from, to), B = weeks(prevFrom, prevTo);
+    if (A.length >= 3 && B.length >= 3) {
+      const mean = (xs: number[]) => xs.reduce((s2, x) => s2 + x, 0) / xs.length, va = (xs: number[]) => { const m = mean(xs); return xs.reduce((s2, x) => s2 + (x - m) ** 2, 0) / (xs.length - 1); };
+      const ra = A.map((x) => x.r), rb = B.map((x) => x.r), mAll = mean([...ra, ...rb]), nWeek = Math.max(0.5, mean([...A, ...B].map((x) => x.n)));
+      const floor = mAll * mAll * (1 / nWeek + ctx.params.minWeeklyCv ** 2) * (roas ? 1.5 : 1); // one week's rate cannot be known better than this
+      const se = Math.sqrt(Math.max(va(ra), floor) / ra.length + Math.max(va(rb), floor) / rb.length), df = ra.length + rb.length - 2;
+      const tStat = se > 0 ? (mean(ra) - mean(rb)) / se : 0, pTwo = 2 * (1 - tCdf(Math.abs(tStat), df));
+      change = pTwo >= 0.05 ? 'same' : tStat > 0 ? 'better' : 'worse';
+    }
   }
   const done = items.filter((i) => i.proposal.clientId === clientId && ['approved', 'change_seen', 'measured'].includes(i.status) && (i.decidedOn ?? '') <= to && ((i.decidedOn ?? '') >= from || (i.changeDate ?? '') >= from || i.status !== 'measured'))
     .map((i) => ({ id: i.id, kind: i.proposal.kind, campaignId: i.proposal.campaignId,
       result: i.status === 'approved' ? 'waiting' as const : i.status === 'change_seen' ? 'measuring' as const : i.outcome!.kind === 'effect' ? (i.outcome!.final ? i.outcome!.verdict ?? 'inconclusive' : 'measuring') : i.outcome!.kind }));
   const q = 'daily rows, all campaigns';
   return {
-    clientId, from, to, lateResults: dayDiff(asOf, to) <= ctx.lagDays(clientId), spend: r2(a.cost), results: r2(a.conversions), value: r2(a.convValue), achieved,
+    clientId, from, to, lateResults: late, spend: r2(a.cost), results: r2(a.conversions), value: r2(a.convValue), achieved,
     goalKind: goal?.kind ?? null, goalTarget: goal?.target ?? null, budget: goal?.monthlyBudget ?? null, meetsGoal,
     previous: p ? { from: prevFrom, to: prevTo, spend: r2(p.cost), results: r2(p.conversions), achieved: (() => { const f = figure(p.cost, p.conversions, p.convValue); return f === null ? null : r2(f); })() } : null,
     change, done,

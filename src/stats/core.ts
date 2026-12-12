@@ -134,3 +134,26 @@ export function tQuantile90(df: number): number {
   if (df <= 20) return T[Math.floor(df)]!;
   return df <= 30 ? 1.697 : df <= 60 ? 1.671 : 1.645;
 }
+
+/** Regularised incomplete beta I_x(a, b) by continued fraction (Numerical Recipes §6.4). */
+export function betaInc(x: number, a: number, b: number): number {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  const cf = (x2: number, a2: number, b2: number) => {
+    let c = 1, d = 1 - (a2 + b2) * x2 / (a2 + 1); if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+    for (let m = 1; m <= 200; m++) {
+      const m2 = 2 * m; let aa = m * (b2 - m) * x2 / ((a2 + m2 - 1) * (a2 + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c;
+      aa = -(a2 + m) * (a2 + b2 + m) * x2 / ((a2 + m2) * (a2 + m2 + 1));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; const del = d * c; h *= del;
+      if (Math.abs(del - 1) < 3e-12) break;
+    }
+    return h;
+  };
+  return x < (a + 1) / (a + b + 2) ? bt * cf(x, a, b) / a : 1 - bt * cf(1 - x, b, a) / b;
+}
+/** P(T ≤ t) for Student's t with df degrees of freedom (Student 1908). */
+export function tCdf(t: number, df: number): number {
+  const x = df / (df + t * t), tail = 0.5 * betaInc(x, df / 2, 0.5);
+  return t >= 0 ? 1 - tail : tail;
+}

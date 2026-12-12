@@ -48,7 +48,7 @@ describe('bounded learning', () => {
 });
 
 describe('client report draft', () => {
-  const w = new World({ seed: SEED, accounts: 6, quietShare: 1 }); w.run(128); // asOf 2026-10-07: September is complete, August is in the data
+  const w = new World({ seed: SEED, accounts: 6, quietShare: 1 }); w.run(142); // asOf 2026-10-21: September is complete and its late results have arrived; August is in the data
   const snap = w.snapshot(), goals = w.goals(), ctx = buildContext(snap, goals, defaultParams());
   it('every figure equals a sum over the fetched rows for the last full month, and the comparison never claims more than chance allows', () => {
     for (const c of snap.clients) {
@@ -62,6 +62,11 @@ describe('client report draft', () => {
     // quiet synthetic accounts do not really change month to month: almost all comparisons must say "same"
     const same = snap.clients.filter((c) => clientReport(ctx, c.id, goals.find((g) => g.clientId === c.id), []).change === 'same').length;
     expect(same).toBeGreaterThanOrEqual(snap.clients.length - 2);
+  });
+  it('no comparison with the month before is made while late results are still arriving', () => {
+    const w2 = new World({ seed: SEED, accounts: 3, quietShare: 1 }); w2.run(124); // asOf 2026-10-03
+    const s2 = w2.snapshot(), c2 = buildContext(s2, w2.goals(), defaultParams());
+    for (const c of s2.clients) { const r = clientReport(c2, c.id, w2.goals().find((g) => g.clientId === c.id), []); expect(r.lateResults).toBe(true); expect(r.change).toBe('unknown'); }
   });
   it('the text is assembled from those figures in both languages, labelled a draft, and carries no number of its own', () => {
     const c = snap.clients[0]!, r = clientReport(ctx, c.id, goals.find((g) => g.clientId === c.id), []);
