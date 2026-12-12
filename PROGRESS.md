@@ -1,5 +1,50 @@
 # Progress
 
+## Round 10 — four fresh reviews folded in (2026-12-12)
+
+**State:** in the review loop. Stopping rule NOT met. The owner postponed the test on real data;
+the real-data collector stays tested on invented accounts only.
+
+**Reviews of round 10 (commit 0f457be)** — `docs/review/ROUND10-FINDINGS.md`.
+
+| Reviewer | Result | After the fixes of this round |
+|---|---|---|
+| Junior | 3 unsure screens / 15 unexplained / 1 of 5 tasks not unaided (best so far; round 7 was 2 / 30 / 3) | all 14 findings fixed; not re-judged |
+| Security | 3 high, 5 medium, 9 low | all high and medium fixed with tests (D29); 2 low open |
+| Designer | 6 high, 10 medium | all high fixed (browser checks); 9 of 10 medium fixed |
+| Statistician | 3 high, 7 medium | all 3 high fixed and measured (D30); 7 medium open |
+
+No senior PPC review this round.
+
+**Scores now** (replay = 6 seeds × 20 synthetic accounts × 180 days)
+
+| Scorecard item | Default world | Harsh world | Target | Status |
+|---|---|---|---|---|
+| 1 Decision value | €2,137 / month | €1,568 / month | maximise | −7% vs round 9, from stricter tests (D30) |
+| 2 Precision — PPC reviewer | 86.5% (32/37) in round 9, fixes not re-judged | — | ≥ 90% | **not met** |
+| 3 Recall, broken | 95% (71/75) | 88% (66/75); small accounts 87% | ≥ 90% | met in default only |
+| 3 Recall, opportunities (all planted) | 18% (13/72); 62 of 63 misses with a stated reason | 24% | — | low by design; small accounts 1% |
+| 4 False alarms, quiet accounts | 0 in 130 account-months (mixed run) | 0.60 per 20 (13 in 434) | ≤ 1 per 20 | met |
+| 4 Value range covers truth | 92% (12/13) | 53% (10/19) | 85–95% | **not met in harsh** |
+| 4 Measured range covers truth | 93% (27/29) | 94% (34/36) | 85–95% | met |
+| 4 Report "better/worse" when nothing changed | 0% | 0.6–1.7% | rare | met (was 8–45%) |
+| 4 Small accounts: proposals from noise | none seen | none in 6 harsh seeds (was 4 in 10) | 0 | met in these runs |
+| 4 Harmful opportunity proposals | 0 | 1 | 0 | **not met in harsh** |
+| 5 Safety | 101 tests and 19 browser checks green | — | 0 open high/medium | round-10 high and medium fixed; not re-reviewed |
+| 7 Newcomer clarity | 3 / 15 / 1 | — | 0 / 0 / 0 twice | **not met** |
+| Suites under 10 seeds | run in progress when written | — | 10 of 10 | pending |
+
+**Open, in order of weight**
+1. Fresh reviews of this round's fixes, PPC included (precision below 90% in round 9).
+2. Statistics, harsh world: placebo on large accounts (6–10%), forecast coverage (72–87% large),
+   value ranges per kind (terms 55%), budget raises below ~45% extra-click efficiency, client
+   status for shops ignores order-value spread, measurement power; shared formulas between
+   simulator and engine.
+3. Real data: postponed by the owner.
+4. Not built: campaign drafts for manual upload.
+
+---
+
 ## Round 9 — checkpoint C, collector for real accounts, report draft, learning (2026-12-11)
 
 **State:** in the review loop. Stopping rule NOT met. Built: daily monitoring with the full
