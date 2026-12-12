@@ -150,6 +150,13 @@ function handover(c: CardText): HTMLElement | null {
   const btn = h('button', { type: 'button', class: 'btn', onclick: () => { navigator.clipboard?.writeText(msg).then(() => { btn.textContent = t('copied'); announce(t('copied')); }, () => {}); } }, t('copy'));
   return section(t('handoverTitle'), h('p', { class: 'muted small' }, t('handoverTo'), ': ', c.handover.to), h('blockquote', { class: 'msg' }, msg), h('p', { class: 'muted small' }, t('handoverNote')), btn);
 }
+/** A broken item that was fixed here before and is back: the earlier fix did not remove the cause. */
+function repeatNote(it: Item): HTMLElement | null {
+  if (it.proposal.cls !== 'broken') return null;
+  const before = it.history.filter((e) => e.type === 'approve' && e.date < it.firstShown).map((e) => e.date);
+  if (!before.length) return null;
+  return h('p', { class: 'repeat', role: 'note' }, t(it.proposal.kind === 'ads_disapproved' ? 'repeatAds' : 'repeatBroken', { d: before.map((d) => F().date(d)).join(', ') }));
+}
 function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
   const c = text(it), o = it.outcome ? outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId)) : null;
   const more = h('details', { class: 'more', ...(state.more.has(it.id) ? { open: true } : {}), ontoggle: (e) => { const d = e.currentTarget as HTMLDetailsElement; if (d.open) state.more.add(it.id); else state.more.delete(it.id); } },
@@ -161,7 +168,7 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
     h('div', { class: 'cardbody' },
       h('header', {}, badge(it), h('span', { class: 'where' }, c.client, c.where ? ' · ' + c.where : '')),
       h(headingLevel, { id: `h-${cssId(it.id)}`, class: 'headline', tabindex: '-1' }, c.headline),
-      worthLine(it, c), statusBanner(it),
+      worthLine(it, c), repeatNote(it), statusBanner(it),
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       section(t('whyTitle'), h('p', { class: 'strength' }, h('strong', {}, c.strength, '. '), h('span', { class: 'muted' }, c.strengthHelp)), h('ul', {}, ...c.why.map((w) => h('li', {}, rich(w))))),
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, b)))) : null,
@@ -214,7 +221,7 @@ function clientsTable(): HTMLElement {
     const now = c.actual === null ? '—' : `${c.goalKind === 'cpa' ? t('perOne', { v: Fm.moneyExact(c.actual), x: W.one }) : t('perEuro', { v: Fm.moneyExact(c.actual) })} (${Fm.moneyExact(c.actualLow ?? 0)} – ${c.actualHigh === null ? '∞' : Fm.moneyExact(c.actualHigh)})`;
     const overPct = c.monthPlan > 0 ? Math.round((c.monthProjected / c.monthPlan - 1) * 100) : 0, over = overPct >= 15;
     return h('tr', { 'data-client': c.clientId },
-      h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name)),
+      h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name), vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') ? h('span', { class: 'chip warn watch', title: t('watchHereHelp') }, t('watchHere')) : null),
       h('td', {}, goal, c.goalStatus === 'provisional' && c.goalTarget > 0 ? h('span', { class: 'chip warn' }, t('provisional')) : null),
       h('td', { class: vm.today.some((i) => i.proposal.clientId === c.clientId && i.proposal.cls === 'broken' && i.status === 'open') ? 'muted' : '' }, now),
       vm.today.some((i) => i.proposal.clientId === c.clientId && i.proposal.cls === 'broken' && i.status === 'open') ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'))) :
@@ -223,7 +230,7 @@ function clientsTable(): HTMLElement {
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
   const legendList = h('ul', { class: 'legend small' }, ...(['on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
-    h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, t('legendMark')), h('li', {}, t('progressHelp')));
+    h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, h('strong', {}, t('watchHere')), ': ', t('watchHereHelp')), h('li', {}, t('legendMark')), h('li', {}, t('progressHelp')));
   const legend = h('details', { class: 'legendbox', open: state.legendOpen, toggle: (e) => { state.legendOpen = (e.currentTarget as HTMLDetailsElement).open; persist(); } }, h('summary', {}, t('legendTitle')), legendList);
   return h('div', {}, legend, h('table', { class: 'data clients' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' · ', termChip('range')), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
@@ -234,10 +241,14 @@ function clientDetail(clientId: string): HTMLElement {
   const items = vm.today.filter((i) => i.proposal.clientId === clientId), followed = vm.followed.filter((i) => i.proposal.clientId === clientId), refs = vm.refusals.filter((r) => r.clientId === clientId);
   return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
     c.goalTarget > 0 ? h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(`course_${c.course}_help`), ' ', t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '') : h('p', {}, h('strong', {}, rich(t('goalNone')))),
+    (() => { const pct = c.monthPlan > 0 ? Math.round((c.monthProjected / c.monthPlan - 1) * 100) : 0;
+      const monthStart = vm.asOf.slice(0, 8) + '01', hasStep = items.some((i) => i.proposal.kind === 'budget_overpace') || followed.some((i) => i.proposal.kind === 'budget_overpace' && (i.decidedOn ?? '') >= monthStart) || refs.some((r) => r.check === 'budget_overpace');
+      return pct >= 15 && !hasStep ? h('div', { class: 'watchbox', role: 'note' }, h('p', {}, t('overNoCard', { pct, p: F().money(c.monthProjected), plan: F().money(c.monthPlan) }))) : null; })(),
+    ...refs.filter((r) => r.reasonKey === 'tracking_watch').map((r) => h('div', { class: 'watchbox', role: 'note' }, h('p', {}, rich(refusalText(r, vm.names, state.lang))))),
     ...items.map((i) => fullCard(i)),
     planSection(c),
     reportSection(c),
-    part(t(items.length ? 'whyNothingElse' : 'whyNothing'), refs.length ? h('ul', {}, ...refs.filter((r, i) => refs.findIndex((x) => x.campaignId === r.campaignId && x.check === r.check) === i).map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
+    part(t(items.length ? 'whyNothingElse' : 'whyNothing'), refs.some((r) => r.reasonKey !== 'tracking_watch') ? h('ul', {}, ...refs.filter((r) => r.reasonKey !== 'tracking_watch').filter((r, i, rs) => rs.findIndex((x) => x.campaignId === r.campaignId && x.check === r.check) === i).map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
     followed.length ? section(t('navFollowed'), followedTable(followed)) : null);
 }
 
@@ -398,10 +409,10 @@ document.addEventListener('keydown', (e) => {
   const r = route(); if (r.view !== 'today') return;
   const list = vm.today, cur = list.find((i) => i.id === currentId(r.id)), idx = cur ? list.indexOf(cur) : -1;
   switch (e.code) {
-    case 'ArrowDown': if (!el.closest?.('.list')) break; state.focusList = true; // outside the list the arrows scroll the page
+    case 'ArrowDown': if (!el.closest?.('.list, [data-act]')) break; state.focusList = true; // outside the list (and the decision buttons, where focus lands after a decision) the arrows scroll the page
     // falls through
     case 'KeyJ': if (idx < list.length - 1) { go('today', list[idx + 1]!.id); e.preventDefault(); } break;
-    case 'ArrowUp': if (!el.closest?.('.list')) break; state.focusList = true;
+    case 'ArrowUp': if (!el.closest?.('.list, [data-act]')) break; state.focusList = true;
     // falls through
     case 'KeyK': if (idx > 0) { go('today', list[idx - 1]!.id); e.preventDefault(); } break;
     case 'KeyA': if (cur?.status === 'open') void decide(cur, 'approve'); break;

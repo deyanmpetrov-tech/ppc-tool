@@ -17,6 +17,8 @@ export interface ReplayResult {
   decisionValuePerMonth: number;
   recall: { broken: [number, number]; opportunity: [number, number]; bySize: Record<string, [number, number]> };
   missedWithReason: number; missed: PlantedCase[]; missedReasons: string[];
+  /** tracking cases: days from the fault to the first watch line and to the first card; watch lines that started on quiet accounts */
+  trackingDelay: { size: string; watch: number | null; card: number | null }[]; quietWatches: number;
   falseAlarmsQuiet: number; quietAccountMonths: number;
   harmful: number; coverageProposal: [number, number]; coverageMeasured: [number, number];
   directionConfirmed: [number, number]; verdicts: { confirmed: number; inconclusive: number; contradicted: number; confirmedRight: number; contradictedWrong: number };
@@ -39,6 +41,7 @@ export function replay(opt: ReplayOptions): ReplayResult {
   const goals = world.goals(); let log: LogEvent[] = [];
   const shown: ShownRecord[] = [], actions: { day: number; action: Action; id: string }[] = [];
   const perDay: number[] = []; let ms = 0; const refusedFor = new Map<string, string>();
+  const watchDays = new Map<string, number[]>();
   const quietClients = new Set(world.clients.filter((c) => !world.cases.some((k) => k.clientId === c.client.id)).map((c) => c.client.id));
   for (let d = opt.warmup; d < opt.days; d++) {
     const snap = world.snapshot(d);
@@ -50,6 +53,7 @@ export function replay(opt: ReplayOptions): ReplayResult {
     const plan = planDay(res, log, params); ms += performance.now() - t0;
     const before = reduce(log);
     log = log.concat(plan.events);
+    for (const r of res.refusals) if (r.reasonKey === 'tracking_watch') { const a = watchDays.get(r.clientId) ?? []; a.push(d); watchDays.set(r.clientId, a); }
     for (const r of res.refusals) refusedFor.set(`${r.check}:${r.campaignId ?? r.clientId}`, r.reasonKey);
     perDay.push(plan.today.length);
     for (const p of plan.today) {
@@ -89,7 +93,13 @@ export function replay(opt: ReplayOptions): ReplayResult {
     dirAll++; if (Math.sign(s.trueMonthly) === Math.sign(o.mid!)) dirOk++;
     verdicts[o.verdict!]++; if (o.verdict === 'confirmed' && s.trueMonthly > 0) verdicts.confirmedRight++; if (o.verdict === 'contradicted' && s.trueMonthly > 0) verdicts.contradictedWrong++;
   }
+  const trackingDelay = inRun.filter((c) => c.kind === 'tracking_stopped').map((c) => {
+    const w = (watchDays.get(c.clientId) ?? []).find((d) => d >= c.startDay), s = shown.find((x) => x.matched === c);
+    return { size: c.size, watch: w === undefined ? null : w - c.startDay, card: s ? s.day - c.startDay : null };
+  });
+  let quietWatches = 0; for (const [cl, ds] of watchDays) if (quietClients.has(cl)) ds.forEach((d, i) => { if (i === 0 || ds[i - 1] !== d - 1) quietWatches++; });
   return {
+    trackingDelay, quietWatches,
     shown, cases: world.cases, log, decisionValuePerMonth,
     recall: { broken: cnt(inRun.filter((c) => BROKEN.includes(c.kind))), opportunity: cnt(inRun.filter((c) => !BROKEN.includes(c.kind))), bySize },
     missedReasons: missed.map((c) => refusedFor.get(`${c.kind}:${c.kind === 'tracking_stopped' ? c.clientId : c.campaignId}`) ?? 'NO REASON'),

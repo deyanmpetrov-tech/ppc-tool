@@ -103,3 +103,18 @@ describe('measuring an effect', () => {
     expect(n).toBeGreaterThan(100); expect(confirmed / n).toBeLessThanOrEqual(0.05); expect(cover / n).toBeGreaterThanOrEqual(0.9);
   }, 60_000);
 });
+
+describe('a silence that is unusual but not yet certain (small accounts)', () => {
+  it('shows a watch line before the card, never a card of its own, and rarely on healthy accounts', () => {
+    const r = replay({ world: { seed: SEED, accounts: 20, quietShare: 0, casesPerAccount: 1, kinds: ['tracking_stopped'], size: 'small', caseWindow: [75, 95] }, days: 150, warmup: 70 });
+    // some faults are clear at once and go straight to a card; the watch line is for the ones that are not
+    expect(r.trackingDelay.filter((d) => d.watch !== null || d.card !== null).length).toBeGreaterThanOrEqual(r.trackingDelay.length * 0.8);
+    expect(r.trackingDelay.some((d) => d.watch !== null)).toBe(true);
+    const seen = r.trackingDelay.filter((d) => d.watch !== null);
+    // when both appear, the watch line comes first or on the same day
+    expect(seen.filter((d) => d.card !== null).every((d) => d.watch! <= d.card!)).toBe(true);
+    expect(r.shown.every((s) => s.proposal.kind !== 'tracking_stopped' || s.matched)).toBe(true);
+    const q = replay({ world: { seed: SEED, accounts: 20, quietShare: 1, size: 'small' }, days: 150, warmup: 70 });
+    expect(q.quietWatches / q.quietAccountMonths * 20).toBeLessThanOrEqual(2);
+  }, 120_000);
+});

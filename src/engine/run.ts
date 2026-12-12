@@ -81,6 +81,9 @@ export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params,
 /** Broken before suboptimal; then by expected value. Broken items with unknown value come first. */
 export function rank(a: Proposal, b: Proposal): number {
   if (a.cls !== b.cls) return a.cls === 'broken' ? -1 : 1;
+  // broken items: the one that costs most per month while it lasts comes first (spend now made blind, results an
+  // ad no longer brings, money over the plan) — all € per month, from the facts on the card
+  if (a.cls === 'broken') { const sa = Number(a.facts.stake ?? 0), sb = Number(b.facts.stake ?? 0); if (sa !== sb) return sb - sa; }
   const av = a.value ? a.value.mid : Infinity, bv = b.value ? b.value.mid : Infinity;
   if (av !== bv) return bv - av;
   return a.id < b.id ? -1 : 1;

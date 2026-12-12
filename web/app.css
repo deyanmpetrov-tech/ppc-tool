@@ -148,3 +148,7 @@ table.followed td:first-child, table.clients th[scope="row"] { min-width: 12ch; 
 table.followed td:nth-child(2) { min-width: 28ch; } table.followed td:last-child { max-width: 48ch; }
 .summary .inmotion a { padding: 0; }
 @media (forced-colors: active) { .mini.sel { border: 3px solid Highlight; } }
+
+.watchbox{border:1px solid var(--warn);background:var(--warn-bg);border-left-width:4px;padding:.5rem .75rem;margin:.75rem 0;border-radius:4px}
+.chip.watch{margin-left:.4rem}
+.repeat{border-left:4px solid var(--warn);background:var(--warn-bg);padding:.35rem .6rem;margin:.5rem 0}

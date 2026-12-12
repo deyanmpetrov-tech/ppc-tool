@@ -396,3 +396,21 @@ campaign; the checks make it safe to sign).
   merged on the form that will be kept.
 Rejected: keeping the cookie with a per-port name (still sent to other ports); a deny-list of write
 verbs alone (the reviewer found names it missed).
+
+## D34 — Round-12 open findings: an early watch line for silent small accounts; broken items ranked by stake (2026-12-12)
+- P12-2 (HIGH): on small accounts a stopped counter became a card only after a median 28 days, because
+  certainty needs many silent days. A silence whose chance is below 1% (the same level as `maxP`) but
+  not yet strong enough for a card now shows a **watch line** — a chip on Clients and a box on the
+  client page — with a ten-minute test (one test enquiry, checked the next day in Goals → Summary).
+  It is not a card, uses none of the 10 places a day and never counts as a decision. Measured
+  (6 seeds, small accounts): first sign after a median 16 days instead of 28; on healthy accounts
+  0.55 watch lines per 20 account-months. Rejected: 5% (first sign after 9 days but 4.2 watch lines
+  per 20 quiet account-months — teaches people to ignore it); 0.3% (23 days, little gain); a card at a
+  looser level (would break the false-alarm limit and rule 4).
+- P12-7: broken items are ordered by the money at stake per month while they last (spend made
+  blind, results an ad no longer brings, money over the plan) instead of by id.
+- P12-8: a broken item that returns after an earlier fix says so with the earlier date and asks the
+  junior to tell the lead it is a repeat.
+- J12-8: a client heading ≥15% over the plan with no budget card gets a note on its page: tell the lead
+  with the two figures; change nothing yourself.
+- D12-M1: arrow keys move on from the decision buttons where focus lands after a decision.

@@ -53,11 +53,12 @@ await run('state survives reload and restart of the page; back button works', 'm
 await run('shortcuts work on a Cyrillic keyboard layout', 'keyboard', async (a) => { const v = await a.vm();
   await a.page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ф', code: 'KeyA', bubbles: true }))); a.st.key++;
   await a.page.waitForSelector('.banner'); if ((await a.vm()).today[0].status !== 'approved') throw new Error('Cyrillic key ignored'); void v; });
-await run('digits never record a reason; Escape closes the reason list; focus lands on Undo after a decision', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
+await run('digits never record a reason; Escape closes the reason list; focus lands on Undo after a decision and the arrows move on from there', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
   await a.key('KeyN'); await a.key('Escape'); if (await a.page.locator('.reasons:not([hidden])').count()) throw new Error('Escape did not close');
   await a.key('KeyN'); await a.key('Digit2'); await a.page.waitForSelector('table'); if ((await a.vm()).today[0].status !== 'open') throw new Error('a digit recorded a refusal');
   await a.key('Digit1'); await a.page.waitForSelector(card(id)); await a.key('KeyA'); await a.page.waitForSelector('[data-act="undo"]'); await a.page.waitForTimeout(150);
-  const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act !== 'undo') throw new Error('focus lost after deciding: ' + act); });
+  const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act !== 'undo') throw new Error('focus lost after deciding: ' + act);
+  await a.page.keyboard.press('ArrowDown'); a.st.key++; await a.page.waitForSelector(card(v.today[1].id)); });
 await run('usable at 200% zoom and in a small window', 'mouse', async (a) => { await a.page.setViewportSize({ width: 720, height: 450 }); await a.page.reload(); await a.page.waitForSelector('.card');
   const m = await a.page.evaluate(() => ({ sideways: document.documentElement.scrollWidth - innerWidth, sticky: getComputedStyle(document.querySelector('.actions')).position }));
   if (m.sideways > 2) throw new Error('page scrolls sideways by ' + m.sideways); if (m.sticky === 'sticky') throw new Error('decision bar still covers the card'); });

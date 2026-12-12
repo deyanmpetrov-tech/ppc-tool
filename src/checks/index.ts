@@ -79,6 +79,9 @@ function persistentP(ctx: Ctx, campaignId: string, to: string, weeks: number, ex
   return { ...now, p: Math.max(now.p, before.p) };
 }
 
+/** Chance of a silence this long when all is well, below which the Clients page shows a watch line (not a card). */
+export const WATCH_P = 0.01; // measured: small accounts 28 → 16 days to a first sign; 0.55 watch lines per 20 quiet account-months (0.05 gave 9 days but 4.2)
+
 /** Broken: conversions are no longer being recorded. */
 export function trackingStopped(ctx: Ctx): CheckOut {
   const out: CheckOut = { candidates: [], refusals: [], tests: 0 };
@@ -131,11 +134,17 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     if (removed || statFire) {
       out.candidates.push({
         id: `tracking_stopped:${c.id}`, kind: 'tracking_stopped', cls: 'broken', clientId: c.id, campaignId: null, term: null,
-        facts: { zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, siteBelow: hasGa4 && ga4 > 0 && poissonTailLE(ga4, expected / 0.7) < 0.01 ? 1 : 0, veryLong: zeroDays >= 14 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
+        facts: { stake: base.days ? r2(base.cost / base.days * 30.4) : 0, zeroDays, zeroFrom, clicks: clicksZero, expected: r2(expected), siteEvents: ga4, statusKnown: removed ? 1 : 0, lastDate: last, actionName, longOutage: zeroDays >= 3 ? 1 : 0, siteSilent: hasGa4 && ga4 === 0 ? 1 : 0, siteBelow: hasGa4 && ga4 > 0 && poissonTailLE(ga4, expected / 0.7) < 0.01 ? 1 : 0, veryLong: zeroDays >= 14 ? 1 : 0, removedOn: ctx.snap.changes.filter((ch) => ch.clientId === c.id && ch.resource === 'conversion_action' && ch.newValue !== 'enabled').map((ch) => ch.date).sort().pop() ?? '' },
         evidence, strength: removed ? 'fact' : 'strong', pValue: removed ? null : Math.min(pBase, pGa),
         action: { type: 'fix_tracking', clientId: c.id }, value: null, valueReasonKey: 'value_unknown_tracking',
         effortMin: 30, readOn: addDays(ctx.snap.asOf, 3), method: 'fact_restored', restartsLearning: false, gateOk: true,
       });
+    } else if (zeroDays >= 2 && expected >= 1 && pBase < WATCH_P) {
+      // Not yet a fault, but unusual: shown as a watch line on Clients (never a card, never counted as a decision),
+      // with a ten-minute test that settles it. Small accounts would otherwise wait weeks for certainty.
+      const perDay = base.days ? (base.clicks / base.days) * rate * 0.5 : 0;
+      out.refusals.push({ clientId: c.id, campaignId: null, check: 'tracking_stopped', reasonKey: 'tracking_watch',
+        facts: { zeroDays, expected: r2(expected), lastDate: last, moreDays: perDay > 0 ? Math.max(1, Math.ceil((-Math.log(strict) - expected) / perDay)) : 0 } });
     } else if (zeroDays >= 3) {
       const perDay = base.days ? (base.clicks / base.days) * rate * 0.5 : 0;
       out.refusals.push({ clientId: c.id, campaignId: null, check: 'tracking_stopped', reasonKey: 'within_noise',
@@ -163,7 +172,7 @@ export function adsDisapproved(ctx: Ctx): CheckOut {
     out.candidates.push({
       id: `ads_disapproved:${ad.campaignId}`, kind: 'ads_disapproved', cls: 'broken', clientId: ad.clientId, campaignId: ad.campaignId, term: null,
       facts: { topic: ad.topic ?? '', impressionsRecent: recent.impressions, impressionsUsual: r2(usual), dropPct: Math.round(drop * 100), stopped: drop >= 0.95 || ads.every((a) => a.approval === 'disapproved') ? 1 : 0,
-        conversionsLost: r2(base.conversions / base.days * M * lostShare), baseConv: r2(base.conversions), baseDays: base.days, baseFrom: bFrom, baseTo: bTo, isBrand: ctx.snap.campaigns.find((k) => k.id === ad.campaignId)?.role === 'brand' ? 1 : 0, adsTotal: ads.length, adsRejected: ads.filter((a) => a.approval === 'disapproved').length },
+        conversionsLost: r2(base.conversions / base.days * M * lostShare), stake: r2(base.conversions / base.days * M * lostShare * vpc), baseConv: r2(base.conversions), baseDays: base.days, baseFrom: bFrom, baseTo: bTo, isBrand: ctx.snap.campaigns.find((k) => k.id === ad.campaignId)?.role === 'brand' ? 1 : 0, adsTotal: ads.length, adsRejected: ads.filter((a) => a.approval === 'disapproved').length },
       evidence: [
         tr('ad_approval', 'disapproved', 'text', 'ads', ctx.snap.asOf, ctx.snap.asOf, 'approval status of the ad'),
         tr('impressions_per_day', recent.impressions, 'count', 'daily rows, this campaign', y, y, 'impressions yesterday'),
@@ -242,7 +251,7 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     const earning = !(vpc > 0) || v.low <= 0 || silentWeek;
     out.candidates.push({
       id: `budget_overpace:${camp.id}`, kind: 'budget_overpace', cls: 'broken', clientId: c.id, campaignId: camp.id, term: null,
-      facts: { projected: r2(projectedNow), plan: g.monthlyBudget, overBy: r2(projectedNow - g.monthlyBudget), overPct: Math.round((projectedNow / g.monthlyBudget - 1) * 100), daysSinceChange: raisedOnRecord ? dayDiff(y, change!.date) + 1 : 0, spendNow: r2(spendNow), spendBefore: r2(best.before),
+      facts: { stake: r2(Math.max(0, projectedNow - g.monthlyBudget)), projected: r2(projectedNow), plan: g.monthlyBudget, overBy: r2(projectedNow - g.monthlyBudget), overPct: Math.round((projectedNow / g.monthlyBudget - 1) * 100), daysSinceChange: raisedOnRecord ? dayDiff(y, change!.date) + 1 : 0, spendNow: r2(spendNow), spendBefore: r2(best.before),
         budgetNow: camp.dailyBudget, budgetNew: newBudget, changedOn: raisedOnRecord ? change!.date : '', budgetOld: raisedOnRecord ? Number(change!.oldValue) : 0, mayBeEarning: earning ? 1 : 0,
         // late in the month the overspend can no longer be won back: the card then says so and the step protects next month
         daysLeft: remaining, canStillSave: r2(Math.min(projectedNow - g.monthlyBudget, savedDay * remaining)),
