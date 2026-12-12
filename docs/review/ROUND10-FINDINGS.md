@@ -16,7 +16,7 @@ Best result so far (round 7: 2 / 30 / 3). Not yet clean; the stopping rule needs
 | J10-10 | "In motion", "?" button, "media plan", "nothing can be ranked", "30% worse", strength help, value footnote, terms in the hand-over message | FIXED (legend, visible "Keys", glossary, rewording, note that the message is for the website person) |
 | J10-11 | Yellow banner vs broken items: which first | FIXED ("After the broken items: …") |
 | J10-12 | BG: step 5 lacked "press the button"; undo assumed a complaint; "за всяко поръчка"; "с точка" for whole numbers; "под риск"; "нещото"; quote style; plural/singular mismatch; "Стойност" twice; untranslated table values | FIXED |
-| J10-13 | How to send the hand-over message (channel) and "the same box" in step 7 | OPEN |
-| J10-14 | Card "check first" vs step 1 ("two firsts") on the compound tracking card | OPEN |
+| J10-13 | How to send the hand-over message (channel) and "the same box" in step 7 | FIXED |
+| J10-14 | Card "check first" vs step 1 ("two firsts") on the compound tracking card | FIXED (says it is a later step) |
 
 Designer, security and statistician reviews of this round: re-launched after a usage limit; reports pending.
