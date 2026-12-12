@@ -29,7 +29,7 @@ const params = new URLSearchParams(location.search);
 const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
-  keys: saved.keys !== false,
+  keys: saved.keys !== false, goalJustSaved: '',
   evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', reasonsFor: '', focusList: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
   goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
@@ -71,7 +71,7 @@ function route(): { view: string; id: string } {
   return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
 }
 function go(view: string, id = '') { location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
-window.addEventListener('hashchange', () => { state.error = ''; state.errorFor = ''; state.goalError = ''; state.reasonsFor = ''; render(); });
+window.addEventListener('hashchange', () => { state.goalJustSaved = ''; state.error = ''; state.errorFor = ''; state.goalError = ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
@@ -98,7 +98,7 @@ function rich(textIn: string): DocumentFragment {
 const p = (s: string, cls = '') => h('p', cls ? { class: cls } : {}, rich(s));
 function section(title: string, ...body: Child[]): HTMLElement { return h('section', { class: 'sec' }, h('h3', {}, title), ...body); }
 /** a top-level part of a page (client page: this month, goal, report, why nothing) */
-function part(title: string, ...body: Child[]): HTMLElement { return h('section', { class: 'sec part' }, h('h2', {}, title), ...body); }
+function part(title: string, ...body: Child[]): HTMLElement { return h('section', { class: 'sec part' }, h('h2', { tabindex: '-1' }, title), ...body); }
 
 // ---------- card ----------
 function badge(it: Item): HTMLElement {
@@ -180,9 +180,9 @@ function summary(): HTMLElement {
   return h('div', { class: 'summary' },
     h('h1', { tabindex: '-1', id: 'top' }, head),
     broken ? h('p', { class: 'lead' }, t('ofWhichBroken', { n: broken })) : null,
-    h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), vm.today.length ? ' ' + t('progress', { done, all: vm.today.length }) + '.' : ''),
-    stale ? h('p', { class: 'muted' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '! '), h('a', { href: '#/followed' }, t('staleToday', { n: stale }))) : null,
-    waiting + measuring ? h('p', { class: 'muted' }, h('a', { href: '#/followed' }, t('inMotion', { a: waiting, b: measuring }))) : null,
+    vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, h('a', { href: '#/clients' }, t('quietNext'))),
+    stale ? h('p', { class: 'muted inmotion' }, h('a', { href: '#/followed' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '! '), t('staleToday', { n: stale }))) : null,
+    waiting + measuring ? h('p', { class: 'muted inmotion' }, h('a', { href: '#/followed' }, t('inMotion', { a: waiting, b: measuring }))) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'alert' }, t('storeWarn', { n: vm.storeWarnings })) : null,
@@ -274,7 +274,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const Fm = F(), f = pl.forecast, W = resultWords(c.vertical, state.lang), hasGoal = c.goalTarget > 0;
   const goalText = (kind: string, target: number) => (kind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(target), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(target) }));
   const send = async (body: unknown) => {
-    try { vm = await api('/api/goal', body); state.goalError = ''; state.goalDraft = null; render(); announce(t('goalSaved')); (document.querySelector('.part h2') as HTMLElement | null)?.focus?.(); }
+    try { vm = await api('/api/goal', body); state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
     catch { state.goalError = t('goalNotSaved'); render(); (document.getElementById(state.goalDraft?.field === 'budget' ? 'g-budget' : 'g-target') as HTMLElement | null)?.focus(); }
   };
   const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
@@ -287,7 +287,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const target = num('g-target', draft?.target ?? shown(c.goalTarget), 'target'), budget = num('g-budget', draft?.budget ?? shown(c.monthPlan), 'budget');
   const parse = (x: string) => { const v = x.trim().replace(/\s/g, '').replace(',', '.'); return /^\d{1,7}(\.\d{1,2})?$/.test(v) ? Number(v) : NaN; };
   const form = h('form', { class: 'goalform', submit: (e) => { e.preventDefault(); keep(); const a = parse(target.value), b = parse(budget.value);
-    if (!(a > 0) || !(b > 0)) { state.goalDraft!.field = !(a > 0) ? 'target' : 'budget'; state.goalError = t('goalBad'); render(); (document.getElementById(state.goalDraft!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
+    if (!(a > 0) || !(b > 0)) { state.goalDraft!.field = !(a > 0) ? 'target' : 'budget'; state.goalError = t(!(a > 0) ? 'goalBadTarget' : 'goalBadBudget'); render(); (document.getElementById(state.goalDraft!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
     state.goalDraft!.field = ''; void send({ clientId: c.clientId, kind: kind.value, target: a, monthlyBudget: b, status: 'confirmed' }); } },
     h('label', { for: 'g-kind' }, t('goalKindLabel')), kind, h('label', { for: 'g-target' }, t(kindNow === 'cpa' ? 'goalTargetCpa' : 'goalTargetRoas')), target, h('label', { for: 'g-budget' }, t('goalBudgetLabel')), budget,
     state.goalError ? h('p', { class: 'banner st-refused', role: 'alert', id: 'g-error' }, state.goalError) : null,
@@ -303,6 +303,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
         h('tbody', {}, ...ev.map((r) => h('tr', {}, h('td', {}, r.metric), h('td', { class: 'num' }, r.value), h('td', {}, r.period), h('td', { class: 'mono' }, r.how))))))),
     part(t('goalTitle'),
       hasGoal ? h('p', {}, t('goalNow', { g: goalText(c.goalKind, c.goalTarget), b: Fm.money(c.monthPlan) }), ' ', c.goalStatus === 'provisional' ? h('span', { class: 'chip warn' }, t('provisional')) : null) : h('p', {}, h('strong', {}, t('goalNone'))),
+      state.goalJustSaved === c.clientId ? h('p', { class: 'banner st-approved', role: 'status', id: 'goal-saved', tabindex: '-1' }, t('goalSaved')) : null,
       last ? h('p', { class: 'small muted' }, t('goalHistory', { n: pl.history.length, d: Fm.date(last.date) })) : null,
       !hasGoal && sug ? (sug.goal ? h('div', {}, h('p', {}, t('goalSuggest', { g: goalText(sug.goal.kind, sug.goal.target), b: Fm.money(sug.goal.monthlyBudget) })),
         h('button', { type: 'button', class: 'btn', id: 'g-provisional', onclick: () => void send({ clientId: c.clientId, kind: sug.goal!.kind, target: sug.goal!.target, monthlyBudget: sug.goal!.monthlyBudget, status: 'provisional' }) }, t('useProvisional')))
@@ -342,7 +343,7 @@ function itemView(id: string): HTMLElement {
 }
 
 // ---------- shell ----------
-const KEYS: [string, string][] = [['↑ ↓', 'prev'], ['A', 'approve'], ['L', 'defer'], ['N', 'refuse'], ['Esc', 'close'], ['U', 'undo'], ['E', 'evidence'], ['1 2 3', 'navToday']];
+const KEYS: [string, string][] = [['J K  (↑ ↓ in the list)', 'prev'], ['A', 'approve'], ['L', 'defer'], ['N', 'refuse'], ['Esc', 'close'], ['U', 'undo'], ['E', 'evidence'], ['1 2 3', 'navToday']];
 function shell(content: HTMLElement): HTMLElement {
   const r = route();
   const tab = (view: string, label: string) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (view === 'followed' && r.view === 'item') ? 'page' : 'false' }, label);
@@ -411,6 +412,6 @@ document.addEventListener('keydown', (e) => {
 
 function load() {
   api('/api/vm').then((v) => { vm = v; initialId = (vm.today.find((i) => i.status === 'open') ?? vm.today[0])?.id ?? ''; render(); },
-    () => { document.documentElement.lang = state.lang; document.getElementById('root')!.replaceChildren(h('div', { class: 'banner st-refused', role: 'alert' }, h('p', {}, t('loadFailed')), h('button', { type: 'button', class: 'btn', onclick: load }, t('retry')))); });
+    () => { document.documentElement.lang = state.lang; document.title = t('appName'); document.getElementById('root')!.replaceChildren(h('div', { class: 'banner st-refused', role: 'alert' }, h('p', {}, t('loadFailed')), h('button', { type: 'button', class: 'btn', onclick: load }, t('retry')))); });
 }
 load();

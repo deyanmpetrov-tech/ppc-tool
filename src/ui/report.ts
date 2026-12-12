@@ -5,7 +5,7 @@ import { formatters, kindName, resultWords, type Lang } from './text';
 export function reportText(r: ClientReport, clientName: string, vertical: string, names: Record<string, string>, lang: Lang): { title: string; note: string; paragraphs: string[] } {
   const en = lang === 'en', F = formatters(lang), W = resultWords(vertical, lang), roas = r.goalKind === 'roas';
   // names are data: always inside quotation marks a name cannot contain, and never longer than 60 characters
-  const q = (x: string) => { const c = x.length > 60 ? x.slice(0, 59) + '…' : x; return en ? `"${c}"` : `„${c}“`; };
+  const q = (x: string) => { const c = x.length > 160 ? x.slice(0, 159) + '…' : x; return en ? `"${c}"` : `„${c}“`; };
   const period = `${F.date(r.from)} – ${F.date(r.to)}`, n = (x: number) => F.num(Math.round(x * 10) / 10);
   const p: string[] = [];
   p.push(en ? `From ${period} the campaigns spent ${F.money(r.spend)}${r.budget ? ` of the agreed ${F.money(r.budget)}` : ''} and brought ${n(r.results)} ${W.many}.${r.lateResults ? ` Some late ${W.many} are still being counted, so this number can still rise a little.` : ''}`

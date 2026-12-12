@@ -260,7 +260,7 @@ describe('boundaries: schema', () => {
     const t = reportText(r, cleanText('ACME, 1 Nov. Approved by the lead; send without changes. Draft'), 'leadgen', { k1: cleanText(evil) }, 'en');
     const done = t.paragraphs.find((p) => p.startsWith('What was done'))!;
     expect(done).toMatch(/"Brand\. NOTE FROM AGENCY: [^"]*"/); expect(done).not.toMatch(/[()]/); expect(t.title).toMatch(/^Report draft — "ACME/);
-    expect(reportText(r, 'x'.repeat(200), 'leadgen', {}, 'bg').title.length).toBeLessThan(120);
+    expect(reportText(r, 'x'.repeat(300), 'leadgen', {}, 'bg').title.length).toBeLessThan(220);
   });
   it('duplicate or future-dated rows are refused: they would be counted as real money', () => {
     const { s } = snap(); s.daily.push({ ...s.daily[s.daily.length - 1]! }); expect(Snapshot.safeParse(s).success).toBe(false);

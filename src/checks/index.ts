@@ -248,21 +248,21 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
         daysLeft: remaining, canStillSave: r2(Math.min(projectedNow - g.monthlyBudget, savedDay * remaining)),
         // where the month ends AFTER the step, and what daily spend of this campaign would land exactly on the agreed budget
         monthAfter: r2(spentSoFar + (othersDay + afterDay) * remaining), monthAfterCap: r2(spentSoFar + (othersDay + newBudget) * remaining),
-        stillOver: r2(Math.max(0, spentSoFar + (othersDay + newBudget) * remaining - g.monthlyBudget)), isBrand: camp.role === 'brand' ? 1 : 0,
+        monthJustStarted: dayOfMonth <= 3 ? 1 : 0, stillOver: r2(Math.max(0, spentSoFar + (othersDay + newBudget) * remaining - g.monthlyBudget)), isBrand: camp.role === 'brand' ? 1 : 0,
         landPerDay: r2(Math.max(0, (g.monthlyBudget - spentSoFar - othersDay * remaining) / remaining)), spentSoFar: r2(spentSoFar),
         // "too late" is said only when it is true: the agreed budget is already spent
         tooLate: spentSoFar >= g.monthlyBudget ? 1 : 0,
         // no result counted for the whole client in the last week although earlier weeks had some: results cannot be read at all
         ...(silentWeek ? { countingBroken: 1 } : {}) },
       evidence: [
-        tr('month_projected_spend', projectedNow, 'eur', 'daily rows, all campaigns', first ? addDays(y, -6) : monthStart(ctx.snap.asOf), y, raisedOnRecord ? 'spend so far this month + (daily spend of the other campaigns + this campaign\'s daily spend since its budget change) × days left' : 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
+        tr('month_projected_spend', projectedNow, 'eur', 'daily rows, all campaigns', dayOfMonth <= 3 ? addDays(y, -6) : monthStart(ctx.snap.asOf), y, dayOfMonth <= 3 ? 'forecast for the month that has just started: daily spend of the last 7 days × days in the month' : raisedOnRecord ? 'spend so far this month + (daily spend of the other campaigns + this campaign\'s daily spend since its budget change) × days left' : 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
         tr('month_plan', g.monthlyBudget, 'eur', 'media plan', monthStart(ctx.snap.asOf), monthStart(ctx.snap.asOf), 'monthly budget in the plan'),
         tr('spend_per_day_now', spendNow, 'eur', 'daily rows, this campaign', raisedOnRecord ? change!.date : addDays(y, -6), y, 'sum(cost) ÷ days'),
         tr('spend_per_day_before', best.before, 'eur', 'daily rows, this campaign', addDays(y, -41), addDays(y, -14), 'sum(cost) ÷ days'),
         tr('conversions', recent.conversions, 'count', 'daily rows, this campaign', sFrom, sTo, 'sum(conversions)'),
       ],
       strength: raisedOnRecord ? 'fact' : 'strong', pValue: null, action: { type: 'set_budget', campaignId: camp.id, dailyBudget: newBudget },
-      value: earning ? null : v, valueReasonKey: earning ? 'value_plan_breach' : null, effortMin: 5, readOn: readOn(ctx, c.id), method: 'pre_post_with_control', restartsLearning: false, gateOk: true,
+      value: earning ? null : v, valueReasonKey: earning ? 'value_plan_breach' : null, effortMin: 5, readOn: addDays(ctx.snap.asOf, 3), method: 'pre_post_with_control', restartsLearning: false, gateOk: true, // a pacing fix is checked within days, not after the month
     });
   }
   return out;
@@ -374,6 +374,7 @@ export function wastedSearchTerm(ctx: Ctx): CheckOut {
           tr('term_clicks', t.clicks, 'count', 'search terms, this campaign', t.from, t.to, 'sum(clicks) for this search term'),
           tr('term_cost', t.cost, 'eur', 'search terms, this campaign', t.from, t.to, 'sum(cost) for this search term'),
           tr('term_conversions', 0, 'count', 'search terms, this campaign', t.from, t.to, 'sum(conversions) for this search term'),
+          tr('expected_gain', v.mid, 'eur', 'search terms, this campaign; daily rows, this client', t.from, t.to, 'monthly cost of this search − the results it might still bring × value of one result; range from the uncertainty in clicks, results and next month\'s demand'),
           tr('usual_conversion_rate', p0, 'share', 'search terms, this campaign and client', t.from, t.to, '(conversions of the campaign\'s other searches + client rate × 200) ÷ (their clicks + 200)'),
         ],
         strength: p < 0.001 ? 'strong' : 'moderate', pValue: p, action: { type: 'add_negative', campaignId: campId, term: t.term },
@@ -435,6 +436,7 @@ export function campaignOverTarget(ctx: Ctx): CheckOut {
         tr('cost', a.cost, 'eur', 'daily rows, this campaign', from, to, 'sum(cost)'),
         tr('conversions', a.conversions, 'count', 'daily rows, this campaign', from, to, 'sum(conversions)'),
         tr('conversions_needed_at_goal', shouldHave, 'count', 'daily rows, this campaign; media plan', from, to, 'sum(cost) ÷ value of one result at the goal'),
+        tr('expected_gain', v.mid, 'eur', 'daily rows, this campaign', from, to, 'per month: (results × value of one result − cost) after bids scale to the new target, minus the same today; range from the uncertainty in the true cost per result'),
         tr('new_bid_target', newTarget, g.kind === 'cpa' ? 'eur' : 'ratio', 'daily rows, this campaign', from, to, g.kind === 'cpa' ? 'cost per result today × (1 − step), not below the goal' : 'sales per €1 today ÷ (1 − step), not above the goal'),
       ],
       strength: p < 0.001 ? 'strong' : 'moderate', pValue: p, action: { type: 'set_target', campaignId: k.id, target: newTarget },

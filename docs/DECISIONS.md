@@ -368,3 +368,16 @@ harsh accounts: 3.7% → 1.6%); the forecast adds month-to-month drift (results 
 harsh accounts: 72–87% → 93%); search-term value ranges widen by the client's demand swing; the
 client status allows for weekly swings and order-value spread; the first budget raise is 15%.
 Rejected: a tolerance band around the agreed budget (a reviewer read 1–2% over as a false "fixed").
+
+## D32 — Round-12 findings: a removal in the account is the lead's matter; bid targets need a senior's checks (2026-12-12)
+Precision recovered to 89.2% (33/37). Decided:
+- When the account itself shows the primary conversion action removed, the card does not send a
+  website message: the junior reads Change history, tells the lead, and presses "I will do this";
+  the client message waits for the lead.
+- A bid-target card first checks for a shared (portfolio) strategy, "Limited by budget" and
+  whether the client knowingly accepts the higher cost; it has a default when the lead is away.
+- Expected gains are rows in the evidence table with their formula.
+- A budget fix is looked at again within three days.
+- Names are no longer cut at 60 characters in steps or messages (160).
+Rejected: removing the bid-target card altogether (it is the only lever for an over-goal
+campaign; the checks make it safe to sign).
