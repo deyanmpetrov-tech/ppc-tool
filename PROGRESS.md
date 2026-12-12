@@ -32,7 +32,7 @@ No senior PPC review this round.
 | 4 Harmful opportunity proposals | 0 | 1 | 0 | **not met in harsh** |
 | 5 Safety | 101 tests and 19 browser checks green | — | 0 open high/medium | round-10 high and medium fixed; not re-reviewed |
 | 7 Newcomer clarity | 3 / 15 / 1 | — | 0 / 0 / 0 twice | **not met** |
-| Suites under 10 seeds | run in progress when written | — | 10 of 10 | pending |
+| Suites under 10 seeds | 10 of 10 green (102 tests each) | — | 10 of 10 | met |
 
 **Open, in order of weight**
 1. Fresh reviews of this round's fixes, PPC included (precision below 90% in round 9).
