@@ -35,13 +35,13 @@ Best result so far (round 7: 2 / 30 / 3). Not yet clean; the stopping rule needs
 ## Designer — 6 high, 10 medium
 | # | Sev | Finding | Status |
 |---|---|---|---|
-| D10-H1 | HIGH | With 10 items every list title collapses to 0 px | OPEN |
+| D10-H1 | HIGH | With 10 items every list title collapses to 0 px | FIXED (browser check with 10 items) |
 | D10-H2 | HIGH | Unnamed "()" button on opportunity cards | FIXED with J10-1 |
-| D10-H3 | HIGH | Selected list item shows no focus change | OPEN |
-| D10-H4 | HIGH | Focus can be hidden behind the sticky bars | OPEN |
-| D10-H5 | HIGH | Goal form loses typed values and focus on any error; error not linked; wrong "not saved" text | OPEN |
-| D10-H6 | HIGH | Goal form forces horizontal scroll at 200% zoom / 320 px | OPEN |
-| D10-M1..M10 | MED | skip link goes to Today; arrow keys work once; errors leak across items/pages; failed refusal closes reasons; names broken mid-word on Followed; client page heading levels and length; summary pushes list down; Clients legend before table; "Target" label does not follow the goal kind; wrong page language on the load-failure screen | OPEN |
+| D10-H3 | HIGH | Selected list item shows no focus change | FIXED |
+| D10-H4 | HIGH | Focus can be hidden behind the sticky bars | FIXED (scroll padding) |
+| D10-H5 | HIGH | Goal form loses typed values and focus on any error; error not linked; wrong "not saved" text | FIXED (typed values kept, error linked to the field, focus moved, goal-specific texts; browser check) |
+| D10-H6 | HIGH | Goal form forces horizontal scroll at 200% zoom / 320 px | FIXED (browser check at 200%) |
+| D10-M1..M10 | MED | skip link goes to Today; arrow keys work once; errors leak across items/pages; failed refusal closes reasons; names broken mid-word on Followed; client page heading levels and length; summary pushes list down; Clients legend before table; "Target" label does not follow the goal kind; wrong page language on the load-failure screen | FIXED: skip link, arrows, errors per item and cleared on navigation, failed refusal keeps reasons open, names not broken mid-word, h2 sections, compact stale line, legend collapsible (open by default), label follows goal kind, page language on failure. OPEN: client-page length (card before plan) |
 
 ## Statistician — 3 high, 7 medium
 | # | Sev | Finding | Status |

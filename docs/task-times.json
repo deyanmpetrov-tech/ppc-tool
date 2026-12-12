@@ -155,11 +155,11 @@
    "task": "a goal can be suggested, accepted as provisional, corrected, and survives a reload; text typed as a goal is refused",
    "mode": "mouse",
    "ok": true,
-   "steps": 5,
-   "clicks": 5,
+   "steps": 6,
+   "clicks": 6,
    "keys": 0,
    "wordsRead": 0,
-   "klmSeconds": 13
+   "klmSeconds": 16
   },
   {
    "task": "a report draft is offered on the client page; settings are visible and a wrong reset is refused",
@@ -170,6 +170,16 @@
    "keys": 0,
    "wordsRead": 0,
    "klmSeconds": 5
+  },
+  {
+   "task": "ten items: every title stays readable; the goal form keeps what was typed and points at the bad field; client page fits at 200% zoom",
+   "mode": "mouse",
+   "ok": true,
+   "steps": 1,
+   "clicks": 1,
+   "keys": 0,
+   "wordsRead": 0,
+   "klmSeconds": 3
   },
   {
    "task": "hostile names and search terms are displayed, never executed",

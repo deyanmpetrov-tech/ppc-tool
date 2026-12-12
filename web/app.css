@@ -128,3 +128,16 @@ table.followed td:nth-child(3) { white-space: nowrap; }
 /* full-page pictures for documentation: nothing stays pinned across the middle */
 :root[data-flat] .bar, :root[data-flat] .actions, :root[data-flat] .list, :root[data-flat] table.data thead th { position: static; }
 :root[data-flat] .list { max-height: none; overflow: visible; }
+
+/* round 10 */
+.mini { flex-shrink: 0; }
+.mini.sel:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+html { scroll-padding-top: 96px; scroll-padding-bottom: 110px; }
+.cardbody :focus-visible { scroll-margin-top: 96px; scroll-margin-bottom: 110px; }
+.goalform { grid-template-columns: minmax(0, max-content) minmax(0, 320px); }
+.goalform .banner { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 900px) { .goalform { grid-template-columns: minmax(0, 1fr); } }
+table.data td { overflow-wrap: break-word; }
+table.followed td:first-child, table.clients th[scope="row"] { min-width: 12ch; }
+.part > h2 { font-size: 1.15rem; margin: 28px 0 8px; }
+.legendbox > summary { cursor: pointer; font-weight: 600; margin-bottom: 6px; }

@@ -108,6 +108,20 @@ await run('a report draft is offered on the client page; settings are visible an
   if (!/only inside written limits/.test(await a.page.locator('#settings').innerText())) throw new Error('settings explanation missing');
   const res = await a.page.evaluate(async () => (await fetch('/api/reset', { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1' }, body: JSON.stringify({ name: '__proto__' }) })).status);
   if (res !== 400) throw new Error('a reset of an unknown setting was accepted: ' + res); });
+await run('ten items: every title stays readable; the goal form keeps what was typed and points at the bad field; client page fits at 200% zoom', 'mouse', async (a) => { const v = await a.vm();
+  const many = { ...v, today: Array.from({ length: 10 }, (_, k) => ({ ...v.today[k % v.today.length], id: v.today[k % v.today.length].id + (k >= v.today.length ? '#' + k : '') })) };
+  await a.page.route('**/api/vm', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(many) }));
+  await a.page.goto(a.desk.base + '/?lang=bg'); await a.page.waitForSelector('.mini');
+  const h = await a.page.$$eval('.mini .minititle', (xs) => xs.map((x) => x.getBoundingClientRect().height)); if (h.length !== 10 || h.some((x) => x < 15)) throw new Error('list titles collapsed: ' + h.join(','));
+  await a.page.unroute('**/api/vm');
+  const c = v.clients.find((x) => x.goalTarget > 0);
+  await a.page.goto(a.desk.base + '/?lang=en#/clients/' + encodeURIComponent(c.clientId)); await a.page.waitForSelector('#g-details'); await a.click('#g-details summary');
+  await a.page.fill('#g-target', 'abc'); await a.page.fill('#g-budget', '777'); await a.page.press('#g-target', 'Enter'); await a.page.waitForSelector('#g-error');
+  const st = await a.page.evaluate(() => ({ open: document.getElementById('g-details').open, t: document.getElementById('g-target').value, b: document.getElementById('g-budget').value, f: document.activeElement?.id, inv: document.getElementById('g-target').getAttribute('aria-invalid'), desc: document.getElementById('g-target').getAttribute('aria-describedby') }));
+  if (!st.open || st.t !== 'abc' || st.b !== '777' || st.f !== 'g-target' || st.inv !== 'true' || st.desc !== 'g-error') throw new Error('goal form lost input or focus: ' + JSON.stringify(st));
+  await a.page.setViewportSize({ width: 720, height: 450 }); await a.page.waitForTimeout(100);
+  const sw = await a.page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (sw > 2) throw new Error('client page scrolls sideways by ' + sw);
+  await a.page.setViewportSize({ width: 1440, height: 900 }); });
 await run('hostile names and search terms are displayed, never executed', 'mouse', async (a) => { let dialog = false; a.page.on('dialog', (d) => { dialog = true; d.dismiss(); });
   const v = await a.vm(); for (const it of v.today) { await a.page.goto(`${a.desk.base}/?lang=en#/today/${encodeURIComponent(it.id)}`); await a.page.waitForSelector('.card'); await a.page.locator('details.more summary').click(); }
   await a.page.goto(a.desk.base + '/#/clients'); await a.page.waitForSelector('table'); await a.page.goto(a.desk.base + '/#/followed'); await a.page.waitForSelector('table');

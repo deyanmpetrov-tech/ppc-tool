@@ -30,9 +30,12 @@ const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
   keys: saved.keys !== false,
-  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', goalError: '',
+  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', reasonsFor: '', focusList: false,
+  /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
+  goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
+  legendOpen: saved.legend !== false,
 };
-function persist() { try { localStorage.setItem(LS, JSON.stringify({ lang: state.lang, theme: state.theme, keys: state.keys })); } catch { /* private mode */ } }
+function persist() { try { localStorage.setItem(LS, JSON.stringify({ lang: state.lang, theme: state.theme, keys: state.keys, legend: state.legendOpen })); } catch { /* private mode */ } }
 let vm: ViewModel;
 let initialId = '';
 const t = (k: string, v: Record<string, string | number> = {}) => ui(k, state.lang, v);
@@ -51,8 +54,10 @@ async function api(path: string, body?: unknown): Promise<ViewModel> {
 }
 async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', reason?: string) {
   try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
-  catch { state.error = t('notSaved'); }
+  catch { state.error = t('notSaved'); state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
+  if (!state.error) state.reasonsFor = '';
   render();
+  if (state.error && type === 'refuse' && reason) { (document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-reason="${CSS.escape(reason)}"]`) as HTMLElement | null)?.focus(); return; }
   const sel = `[data-id="${CSS.escape(it.id)}"] [data-act="${type === 'undo' ? 'approve' : 'undo'}"]`; (document.querySelector(sel) as HTMLElement | null)?.focus();
   announce(state.error || (type === 'undo' ? t('undo') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
@@ -66,7 +71,7 @@ function route(): { view: string; id: string } {
   return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
 }
 function go(view: string, id = '') { location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
-window.addEventListener('hashchange', () => render());
+window.addEventListener('hashchange', () => { state.error = ''; state.errorFor = ''; state.goalError = ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
@@ -92,6 +97,8 @@ function rich(textIn: string): DocumentFragment {
 }
 const p = (s: string, cls = '') => h('p', cls ? { class: cls } : {}, rich(s));
 function section(title: string, ...body: Child[]): HTMLElement { return h('section', { class: 'sec' }, h('h3', {}, title), ...body); }
+/** a top-level part of a page (client page: this month, goal, report, why nothing) */
+function part(title: string, ...body: Child[]): HTMLElement { return h('section', { class: 'sec part' }, h('h2', {}, title), ...body); }
 
 // ---------- card ----------
 function badge(it: Item): HTMLElement {
@@ -116,7 +123,8 @@ function actionBar(it: Item, c: CardText): HTMLElement | null {
   if (it.status !== 'open') return null;
   const reasons = h('div', { class: 'reasons', hidden: true }, h('p', { class: 'label' }, t('refuseTitle')),
     ...c.refuseReasons.map((r) => h('button', { type: 'button', class: 'btn reason', 'data-reason': r, onclick: () => decide(it, 'refuse', r) }, REFUSE_REASONS[r]![state.lang])));
-  return h('div', { class: 'actions' }, state.error ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null, reasons,
+  if (state.reasonsFor === it.id) reasons.hidden = false;
+  return h('div', { class: 'actions' }, state.error && state.errorFor === it.id ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null, reasons,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn primary', 'data-act': 'approve', onclick: () => decide(it, 'approve') }, t('approve')),
       h('button', { type: 'button', class: 'btn', 'data-act': 'defer', onclick: () => decide(it, 'defer') }, t('defer')),
@@ -173,7 +181,7 @@ function summary(): HTMLElement {
     h('h1', { tabindex: '-1', id: 'top' }, head),
     broken ? h('p', { class: 'lead' }, t('ofWhichBroken', { n: broken })) : null,
     h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), vm.today.length ? ' ' + t('progress', { done, all: vm.today.length }) + '.' : ''),
-    stale ? h('p', { class: 'banner st-deferred' }, h('a', { href: '#/followed' }, t('staleToday', { n: stale }))) : null,
+    stale ? h('p', { class: 'muted' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '! '), h('a', { href: '#/followed' }, t('staleToday', { n: stale }))) : null,
     waiting + measuring ? h('p', { class: 'muted' }, h('a', { href: '#/followed' }, t('inMotion', { a: waiting, b: measuring }))) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
@@ -212,8 +220,9 @@ function clientsTable(): HTMLElement {
       h('td', { class: over ? 'mark' : '' }, (c.monthPlan > 0 ? t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }) : t('projectedNoPlan', { p: Fm.money(c.monthProjected) })), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
-  const legend = h('ul', { class: 'legend small' }, ...(['on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
+  const legendList = h('ul', { class: 'legend small' }, ...(['on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
     h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, t('legendMark')), h('li', {}, t('progressHelp')));
+  const legend = h('details', { class: 'legendbox', open: state.legendOpen, toggle: (e) => { state.legendOpen = (e.currentTarget as HTMLDetailsElement).open; persist(); } }, h('summary', {}, t('legendTitle')), legendList);
   return h('div', {}, legend, h('table', { class: 'data clients' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' (', termChip('range'), ')'), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
     h('tbody', {}, ...rows)));
@@ -226,7 +235,7 @@ function clientDetail(clientId: string): HTMLElement {
     ...items.map((i) => fullCard(i)),
     planSection(c),
     reportSection(c),
-    section(t(items.length ? 'whyNothingElse' : 'whyNothing'), refs.length ? h('ul', {}, ...refs.filter((r, i) => refs.findIndex((x) => x.campaignId === r.campaignId && x.check === r.check) === i).map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
+    part(t(items.length ? 'whyNothingElse' : 'whyNothing'), refs.length ? h('ul', {}, ...refs.filter((r, i) => refs.findIndex((x) => x.campaignId === r.campaignId && x.check === r.check) === i).map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
     followed.length ? section(t('navFollowed'), followedTable(followed)) : null);
 }
 
@@ -236,7 +245,7 @@ function reportSection(c: ViewModel['clients'][number]): HTMLElement {
   const r = reportText(pl.report, c.name, c.vertical, vm.names, state.lang), whole = [r.title, '', ...r.paragraphs].join('\n');
   const btn = h('button', { type: 'button', class: 'btn', id: 'report-copy', onclick: () => { navigator.clipboard?.writeText(whole).then(() => { btn.textContent = t('copied'); announce(t('copied')); }, () => {}); } }, t('reportCopy'));
   const ev = pl.report.evidence.map((e) => evidenceRow(e, state.lang));
-  return section(t('reportTitle'), h('details', { class: 'more', id: 'report' }, h('summary', {}, r.title),
+  return part(t('reportTitle'), h('details', { class: 'more', id: 'report' }, h('summary', {}, r.title),
     h('p', { class: 'muted small' }, r.note), h('blockquote', { class: 'msg' }, ...r.paragraphs.map((x) => h('p', {}, x))), btn,
     h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), h('th', {}, t('evHow')))),
       h('tbody', {}, ...ev.map((x) => h('tr', {}, h('td', {}, x.metric), h('td', { class: 'num' }, x.value), h('td', {}, x.period), h('td', { class: 'mono' }, x.how)))))));
@@ -264,34 +273,41 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const pl = vm.planning[c.clientId]; if (!pl) return h('div', {});
   const Fm = F(), f = pl.forecast, W = resultWords(c.vertical, state.lang), hasGoal = c.goalTarget > 0;
   const goalText = (kind: string, target: number) => (kind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(target), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(target) }));
-  const send = async (body: unknown) => { try { vm = await api('/api/goal', body); state.goalError = ''; announce(t('goalTitle')); } catch { state.goalError = t('notSaved'); } render(); };
-  const kind = h('select', { id: 'g-kind' }, ...(['cpa', 'roas'] as const).map((k) => h('option', { value: k, selected: (hasGoal ? c.goalKind : c.vertical === 'ecommerce' ? 'roas' : 'cpa') === k }, t(k === 'cpa' ? 'kindCpa' : 'kindRoas')))) as HTMLSelectElement;
-  const num = (id: string, v: number) => h('input', { id, type: 'text', inputmode: 'decimal', autocomplete: 'off', value: v > 0 ? String(v) : '' }) as HTMLInputElement;
-  const target = num('g-target', c.goalTarget), budget = num('g-budget', c.monthPlan);
+  const send = async (body: unknown) => {
+    try { vm = await api('/api/goal', body); state.goalError = ''; state.goalDraft = null; render(); announce(t('goalSaved')); (document.querySelector('.part h2') as HTMLElement | null)?.focus?.(); }
+    catch { state.goalError = t('goalNotSaved'); render(); (document.getElementById(state.goalDraft?.field === 'budget' ? 'g-budget' : 'g-target') as HTMLElement | null)?.focus(); }
+  };
+  const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
+  const kindNow = draft?.kind ?? (hasGoal ? c.goalKind : c.vertical === 'ecommerce' ? 'roas' : 'cpa');
+  const shown = (v: number) => (v > 0 ? (state.lang === 'bg' ? String(v).replace('.', ',') : String(v)) : '');
+  const keep = () => { state.goalDraft = { clientId: c.clientId, kind: kind.value, target: target.value, budget: budget.value, field: state.goalDraft?.field ?? '' }; };
+  const kind = h('select', { id: 'g-kind', change: () => { keep(); render(); (document.getElementById('g-kind') as HTMLElement | null)?.focus(); } }, ...(['cpa', 'roas'] as const).map((k) => h('option', { value: k, selected: kindNow === k }, t(k === 'cpa' ? 'kindCpa' : 'kindRoas')))) as HTMLSelectElement;
+  const bad = (field: string) => !!state.goalError && draft?.field === field;
+  const num = (id: string, v: string, field: string) => h('input', { id, type: 'text', inputmode: 'decimal', autocomplete: 'off', value: v, input: keep, 'aria-invalid': String(bad(field)), ...(bad(field) ? { 'aria-describedby': 'g-error' } : {}) }) as HTMLInputElement;
+  const target = num('g-target', draft?.target ?? shown(c.goalTarget), 'target'), budget = num('g-budget', draft?.budget ?? shown(c.monthPlan), 'budget');
   const parse = (x: string) => { const v = x.trim().replace(/\s/g, '').replace(',', '.'); return /^\d{1,7}(\.\d{1,2})?$/.test(v) ? Number(v) : NaN; };
-  const form = h('form', { class: 'goalform', submit: (e) => { e.preventDefault(); const a = parse(target.value), b = parse(budget.value);
-    if (!(a > 0) || !(b > 0)) { state.goalError = t('goalBad'); render(); return; }
-    void send({ clientId: c.clientId, kind: kind.value, target: a, monthlyBudget: b, status: 'confirmed' }); } },
-    h('p', { class: 'small muted' }, t('goalCorrectNote')),
-    h('label', { for: 'g-kind' }, t('goalKindLabel')), kind, h('label', { for: 'g-target' }, t('goalTargetLabel')), target, h('label', { for: 'g-budget' }, t('goalBudgetLabel')), budget,
+  const form = h('form', { class: 'goalform', submit: (e) => { e.preventDefault(); keep(); const a = parse(target.value), b = parse(budget.value);
+    if (!(a > 0) || !(b > 0)) { state.goalDraft!.field = !(a > 0) ? 'target' : 'budget'; state.goalError = t('goalBad'); render(); (document.getElementById(state.goalDraft!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
+    state.goalDraft!.field = ''; void send({ clientId: c.clientId, kind: kind.value, target: a, monthlyBudget: b, status: 'confirmed' }); } },
+    h('label', { for: 'g-kind' }, t('goalKindLabel')), kind, h('label', { for: 'g-target' }, t(kindNow === 'cpa' ? 'goalTargetCpa' : 'goalTargetRoas')), target, h('label', { for: 'g-budget' }, t('goalBudgetLabel')), budget,
+    state.goalError ? h('p', { class: 'banner st-refused', role: 'alert', id: 'g-error' }, state.goalError) : null,
     h('button', { type: 'submit', class: 'btn', id: 'g-save' }, t('saveGoal')));
   const sug = pl.suggestion, last = pl.history[pl.history.length - 1];
   const ev = [...f.evidence, ...(sug ? sug.evidence : [])].map((e) => evidenceRow(e, state.lang));
   return h('div', {},
-    section(t('planTitle'),
+    part(t('planTitle'),
       h('p', {}, t('planSpend', { a: Fm.money(f.spendSoFar), mid: Fm.money(f.spend.mid), low: Fm.money(f.spend.low), high: Fm.money(f.spend.high) }), f.plan !== null ? ' ' + t('planAgreed', { p: Fm.money(f.plan) }) : ''),
       h('p', {}, W.many[0]!.toUpperCase() + W.many.slice(1), ': ', rich(t('planResults', { n: Fm.int(f.resultsSoFar), l: Fm.int(f.results.low), h: Fm.int(f.results.high) }))),
       f.perDayToEndOnPlan !== null ? h('p', {}, t('planPace', { x: Fm.moneyExact(f.perDayToEndOnPlan), d: f.daysLeft, y: Fm.moneyExact(f.perDayNow) })) : null,
       h('details', { class: 'more' }, h('summary', {}, t('planHow')), h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), h('th', {}, t('evHow')))),
         h('tbody', {}, ...ev.map((r) => h('tr', {}, h('td', {}, r.metric), h('td', { class: 'num' }, r.value), h('td', {}, r.period), h('td', { class: 'mono' }, r.how))))))),
-    section(t('goalTitle'),
+    part(t('goalTitle'),
       hasGoal ? h('p', {}, t('goalNow', { g: goalText(c.goalKind, c.goalTarget), b: Fm.money(c.monthPlan) }), ' ', c.goalStatus === 'provisional' ? h('span', { class: 'chip warn' }, t('provisional')) : null) : h('p', {}, h('strong', {}, t('goalNone'))),
       last ? h('p', { class: 'small muted' }, t('goalHistory', { n: pl.history.length, d: Fm.date(last.date) })) : null,
       !hasGoal && sug ? (sug.goal ? h('div', {}, h('p', {}, t('goalSuggest', { g: goalText(sug.goal.kind, sug.goal.target), b: Fm.money(sug.goal.monthlyBudget) })),
         h('button', { type: 'button', class: 'btn', id: 'g-provisional', onclick: () => void send({ clientId: c.clientId, kind: sug.goal!.kind, target: sug.goal!.target, monthlyBudget: sug.goal!.monthlyBudget, status: 'provisional' }) }, t('useProvisional')))
         : h('p', {}, t('goalSuggestNone', { have: Fm.int(sug.have ?? 0), need: Fm.int(sug.need ?? 0) }))) : null,
-      state.goalError ? h('p', { class: 'banner st-refused', role: 'alert' }, state.goalError) : null,
-      h('details', { class: 'more', id: 'g-details' }, h('summary', {}, t('correctGoal')), form)));
+      h('details', { class: 'more', id: 'g-details', open: !!draft }, h('summary', {}, t('correctGoal')), h('p', { class: 'small muted' }, t('goalCorrectNote')), form)));
 }
 
 // ---------- followed actions ----------
@@ -332,14 +348,14 @@ function shell(content: HTMLElement): HTMLElement {
   const tab = (view: string, label: string) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (view === 'followed' && r.view === 'item') ? 'page' : 'false' }, label);
   const n = openItems().length;
   return h('div', { class: 'app' },
-    h('a', { href: '#top', class: 'skip' }, t('navToday')),
+    h('a', { href: '#main', class: 'skip', onclick: (e) => { e.preventDefault(); (document.querySelector('main h1') as HTMLElement | null)?.focus(); } }, t('skipToContent')),
     h('header', { class: 'bar' }, h('strong', { class: 'brand' }, t('appName')),
       h('nav', { 'aria-label': t('appName') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
       h('span', { class: 'spacer' }),
       vm.practice ? h('span', { class: 'chip warn', title: t('syntheticBanner') }, t('practice')) : null,
-      h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': t('shortcuts'), onclick: () => { state.keysOpen = !state.keysOpen; render(); } }, t('keysShort')),
+      h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': `${t('keysShort')} — ${t('shortcuts')}`, onclick: () => { state.keysOpen = !state.keysOpen; render(); } }, t('keysShort')),
       h('button', { type: 'button', class: 'btn ghost', id: 'langbtn', lang: state.lang === 'bg' ? 'en' : 'bg', onclick: () => { state.lang = state.lang === 'bg' ? 'en' : 'bg'; persist(); render(); } }, t('lang')),
-      h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', onclick: () => { const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); state.theme = dark ? 'light' : 'dark'; persist(); render(); } }, t('theme'))),
+      h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', 'aria-pressed': String(state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)), onclick: () => { const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); state.theme = dark ? 'light' : 'dark'; persist(); render(); } }, t('theme'))),
     state.keysOpen ? h('div', { class: 'keys', role: 'note' }, h('strong', {}, t('shortcuts')), ' ', h('button', { type: 'button', class: 'btn', id: 'keystoggle', 'aria-pressed': String(state.keys), onclick: () => { state.keys = !state.keys; persist(); render(); } }, t(state.keys ? 'keysOn' : 'keysOff')), h('p', { class: 'small' }, t('approveHelp')), h('ul', {}, ...KEYS.map(([k, a]) => h('li', {}, h('kbd', {}, k), ' ', a === 'prev' ? `${t('prev')} / ${t('next')}` : a === 'evidence' ? t('evidence') : a === 'navToday' ? `${t('navToday')} · ${t('navClients')} · ${t('navFollowed')}` : t(a))))) : null,
     h('main', { id: 'main' }, content));
 }
@@ -358,7 +374,7 @@ function render() {
   const key = `${r.view}/${r.id}`, moved = lastRoute !== null && key !== lastRoute, viewChanged = lastRoute !== null && key.split('/')[0] !== lastRoute.split('/')[0]; lastRoute = key;
   if (moved) {
     const card = r.view === 'today' && !viewChanged ? document.querySelector('.pane .card') as HTMLElement | null : null;
-    if (card) { card.scrollIntoView({ block: 'start' }); (card.querySelector('.headline') as HTMLElement | null)?.focus({ preventScroll: true }); (document.querySelector('.mini.sel') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }); }
+    if (card) { card.scrollIntoView({ block: 'start' }); const sel = document.querySelector('.mini.sel') as HTMLElement | null; if (state.focusList && sel) sel.focus({ preventScroll: true }); else (card.querySelector('.headline') as HTMLElement | null)?.focus({ preventScroll: true }); sel?.scrollIntoView({ block: 'nearest' }); state.focusList = false; }
     else { window.scrollTo(0, 0); (document.querySelector('main h1') as HTMLElement | null)?.focus({ preventScroll: true }); }
     return;
   }
@@ -379,10 +395,10 @@ document.addEventListener('keydown', (e) => {
   const r = route(); if (r.view !== 'today') return;
   const list = vm.today, cur = list.find((i) => i.id === currentId(r.id)), idx = cur ? list.indexOf(cur) : -1;
   switch (e.code) {
-    case 'ArrowDown': if (!el.closest?.('.list')) break; // outside the list the arrows scroll the page
+    case 'ArrowDown': if (!el.closest?.('.list')) break; state.focusList = true; // outside the list the arrows scroll the page
     // falls through
     case 'KeyJ': if (idx < list.length - 1) { go('today', list[idx + 1]!.id); e.preventDefault(); } break;
-    case 'ArrowUp': if (!el.closest?.('.list')) break;
+    case 'ArrowUp': if (!el.closest?.('.list')) break; state.focusList = true;
     // falls through
     case 'KeyK': if (idx > 0) { go('today', list[idx - 1]!.id); e.preventDefault(); } break;
     case 'KeyA': if (cur?.status === 'open') void decide(cur, 'approve'); break;
@@ -395,6 +411,6 @@ document.addEventListener('keydown', (e) => {
 
 function load() {
   api('/api/vm').then((v) => { vm = v; initialId = (vm.today.find((i) => i.status === 'open') ?? vm.today[0])?.id ?? ''; render(); },
-    () => { document.getElementById('root')!.replaceChildren(h('div', { class: 'banner st-refused', role: 'alert' }, h('p', {}, t('loadFailed')), h('button', { type: 'button', class: 'btn', onclick: load }, t('retry')))); });
+    () => { document.documentElement.lang = state.lang; document.getElementById('root')!.replaceChildren(h('div', { class: 'banner st-refused', role: 'alert' }, h('p', {}, t('loadFailed')), h('button', { type: 'button', class: 'btn', onclick: load }, t('retry')))); });
 }
 load();
