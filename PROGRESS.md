@@ -1,5 +1,49 @@
 # Progress
 
+## Round 12 — four fresh reviews folded in; every high finding closed (2026-12-12)
+
+**State:** in the review loop. Stopping rule NOT met (precision 89.2% < 90%; fixes not re-judged;
+junior not clean twice). Real data postponed by the owner.
+
+**Reviews of round 12** — `docs/review/ROUND12-FINDINGS.md`.
+
+| Reviewer | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | **89.2% (33/37)**, up from 54%; negatives 5/5, ads 14/14, tracking 6/8, overspend 8/9, target 0/1 | both high and all 7 medium fixed (D32, D34); not re-judged |
+| Junior | 3 unsure / 4 unexplained / 1 of 5 not unaided (round 11: 3 / 11 / 2) | all 8 findings fixed |
+| Designer | 3 high, 5 medium | all high, 4 of 5 medium fixed (summary height partly) |
+| Security | 2 high, 4 medium, 8 low | all high and medium fixed with tests (D33); 3 low open |
+
+**Main changes**
+- Small accounts: a silence that is unusual (below 1%) but not yet certain shows a **watch line**
+  with a ten-minute test, never a card (D34). First sign after a median 16 days instead of 28;
+  0.55–0.77 watch lines per 20 healthy account-months.
+- Broken items ranked by € at stake per month; a returning fault names the earlier fix date.
+- Access key moved from a cookie to the link fragment, sent as a header (D33); the real-data
+  collector only calls tools whose names say they read; broader identifier shapes are removed.
+
+**Scores now** (replay = 6 seeds × 20 synthetic accounts × 180 days)
+
+| Scorecard item | Default world | Harsh world | Target | Status |
+|---|---|---|---|---|
+| 1 Decision value | €2,133 / month | €1,568 / month (round 11, not re-run) | maximise | flat (0%) for two rounds |
+| 2 Precision — PPC reviewer | 89.2% (33/37) | — | ≥ 90% | **not met** (fixes not re-judged) |
+| 3 Recall, broken | 95% (71/75) | 88% | ≥ 90% | met in default only |
+| 4 False alarms, quiet accounts | 0 | 0.55 per 20 | ≤ 1 per 20 | met |
+| 4 Value range covers truth | 92% (12/13) | 84% | 85–95% | 1 point short in harsh |
+| 4 Harmful opportunity proposals | 0 | 1 | 0 | **not met in harsh** |
+| 5 Safety | 105 tests, 19 browser checks green | — | 0 open high/medium | round-12 fixes not re-reviewed |
+| 7 Newcomer clarity | 3 / 4 / 1 | — | 0 / 0 / 0 twice | **not met** |
+| Suites under 10 seeds | 10 of 10 green (104 tests, before D34) | — | 10 of 10 | met; re-run after D34 pending |
+
+**Next**
+1. Fresh senior PPC, junior, designer and security reviews of this commit.
+2. Statistics: the one harmful proposal in the harsh world; value coverage in harsh (84%).
+3. 10 seeds on the D34 commit.
+4. Campaign drafts; real data when the owner is ready.
+
+---
+
 ## Round 11 — PPC and junior re-reviewed; statistics mediums (2026-12-12)
 
 **State:** in the review loop. Stopping rule NOT met. Real data postponed by the owner.
