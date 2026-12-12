@@ -320,12 +320,12 @@ function followedTable(items: Item[]): HTMLElement {
       return h('tr', { 'data-id': i.id }, h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)), h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
         h('td', {}, F().dateShort(i.decidedOn ?? '')), statusCell(i),
         h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',
-          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: F().money(Math.abs(i.outcome!.low!)), b: F().money(Math.abs(i.outcome!.high!)) }) + ' ' + t(i.outcome!.final ? 'readFinal' : 'readAgain') + (i.outcome!.needWeeks ? ' ' + (i.outcome!.needWeeks > 52 ? t('needWeeksLong') : t('needWeeks', { n: i.outcome!.needWeeks })) : '') + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
+          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: F().money(Math.abs(i.outcome!.low!)), b: F().money(Math.abs(i.outcome!.high!)) }) + ' ' + (i.outcome!.final ? t('readFinal') : i.outcome!.postTo ? t('readAgainOn', { d: F().date(new Date(Date.parse(i.outcome!.postTo + 'T00:00:00Z') + 28 * 86400000).toISOString().slice(0, 10)) }) : t('readAgain')) + (i.outcome!.needWeeks ? ' ' + (i.outcome!.needWeeks > 52 ? t('needWeeksLong') : t('needWeeks', { n: i.outcome!.needWeeks })) : '') + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
     })));
 }
 function statusCell(i: Item): HTMLElement {
   const waited = i.status === 'approved' && i.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000) : 0;
-  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t('staleApproval', { n: waited })), h('span', { class: 'small' }, ' ', t('undoNote')));
+  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t(['tracking_stopped', 'ads_disapproved'].includes(i.proposal.kind) ? 'staleHandover' : 'staleApproval', { n: waited })), h('span', { class: 'small' }, ' ', t('undoNote')));
   return h('td', {}, t(i.status === 'measured' && i.outcome?.kind === 'effect' && !i.outcome.final ? 'status_measured_first' : 'status_' + i.status), i.status === 'change_seen' ? ` · ${t('colDue')} ${F().dateShort(i.proposal.readOn)}` : i.status === 'approved' ? '' : '');
 }
 function followedView(): HTMLElement {
