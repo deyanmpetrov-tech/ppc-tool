@@ -47,7 +47,7 @@ first: it decides every trade-off. `PROGRESS.md` says where the work stands.
 ## Commands
 
 - `npm start` — build the interface and serve the desk on practice data; open the link it prints
-  (`http://localhost:4173/?k=<key for this start>`)
+  (`http://localhost:4173/#k=<key for this start>`)
   (decisions are kept outside the repo; `PPC_DESK_DATA` overrides the folder, `PPC_DESK_KEYS` the
   folder of the log-signing key).
 - `node scripts/seeds.mjs 10` — every suite under 10 seeds. Do not edit code while it runs.
