@@ -16,7 +16,7 @@ function widen(v: ValueRange, w: number): ValueRange {
   return { low: r2(v.mid - (v.mid - v.low) * w), mid: r2(v.mid), high: r2(v.mid + (v.high - v.mid) * w) };
 }
 function tr(metric: string, value: number | string, unit: Trace['unit'], query: string, from: string, to: string, formula: string): Trace {
-  return { metric, value: typeof value === 'number' ? r2(value) : value, unit, query, from, to, formula };
+  return { metric, value: typeof value === 'number' ? (unit === 'share' ? Math.round(value * 10000) / 10000 : r2(value)) : value, unit, query, from, to, formula };
 }
 function windowOf(ctx: Ctx, clientId: string): [string, string] {
   const to = ctx.safeEnd(clientId); return [addDays(to, -ctx.params.windowDays + 1), to];
@@ -144,7 +144,7 @@ export function adsDisapproved(ctx: Ctx): CheckOut {
     out.candidates.push({
       id: `ads_disapproved:${ad.campaignId}`, kind: 'ads_disapproved', cls: 'broken', clientId: ad.clientId, campaignId: ad.campaignId, term: null,
       facts: { topic: ad.topic ?? '', impressionsRecent: recent.impressions, impressionsUsual: r2(usual), dropPct: Math.round(drop * 100), stopped: drop >= 0.95 || ads.every((a) => a.approval === 'disapproved') ? 1 : 0,
-        conversionsLost: r2(base.conversions / base.days * M * lostShare), adsTotal: ads.length, adsRejected: ads.filter((a) => a.approval === 'disapproved').length },
+        conversionsLost: r2(base.conversions / base.days * M * lostShare), baseConv: r2(base.conversions), baseDays: base.days, adsTotal: ads.length, adsRejected: ads.filter((a) => a.approval === 'disapproved').length },
       evidence: [
         tr('ad_approval', 'disapproved', 'text', 'ads', ctx.snap.asOf, ctx.snap.asOf, 'approval status of the ad'),
         tr('impressions_per_day', recent.impressions, 'count', 'daily rows, this campaign', y, y, 'impressions yesterday'),

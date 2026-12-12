@@ -100,6 +100,7 @@ function badge(it: Item): HTMLElement {
 }
 function worthLine(it: Item, c: CardText): HTMLElement {
   if (!it.proposal.value) return h('p', { class: 'worth plain' }, c.worth);
+  if (!c.worthRange) return h('p', { class: 'worth' }, h('strong', {}, c.worth));
   return h('p', { class: 'worth' }, h('strong', {}, c.worth), ' ', h('span', { class: 'muted' }, '(', termChip('range', c.worthRange), ')'));
 }
 function statusBanner(it: Item): HTMLElement | null {
@@ -137,7 +138,7 @@ function handover(c: CardText): HTMLElement | null {
   if (!c.handover) return null;
   const msg = c.handover.message;
   const btn = h('button', { type: 'button', class: 'btn', onclick: () => { navigator.clipboard?.writeText(msg).then(() => { btn.textContent = t('copied'); announce(t('copied')); }, () => {}); } }, t('copy'));
-  return section(t('handoverTitle'), h('p', { class: 'muted small' }, t('handoverTo'), ': ', c.handover.to), h('blockquote', { class: 'msg' }, msg), btn);
+  return section(t('handoverTitle'), h('p', { class: 'muted small' }, t('handoverTo'), ': ', c.handover.to), h('blockquote', { class: 'msg' }, msg), h('p', { class: 'muted small' }, t('handoverNote')), btn);
 }
 function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
   const c = text(it), o = it.outcome ? outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId)) : null;
@@ -199,20 +200,20 @@ function clientsTable(): HTMLElement {
   const sorted = [...vm.clients].sort((a, b) => b.open - a.open || rank[a.course]! - rank[b.course]! || a.name.localeCompare(b.name));
   const rows = sorted.map((c) => {
     const W = resultWords(c.vertical, state.lang);
-    const goal = c.goalKind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(c.goalTarget), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(c.goalTarget) });
+    const goal = c.goalTarget <= 0 ? t('noGoalShort') : c.goalKind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(c.goalTarget), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(c.goalTarget) });
     const now = c.actual === null ? '—' : `${c.goalKind === 'cpa' ? t('perOne', { v: Fm.moneyExact(c.actual), x: W.one }) : t('perEuro', { v: Fm.moneyExact(c.actual) })} (${Fm.moneyExact(c.actualLow ?? 0)} – ${c.actualHigh === null ? '∞' : Fm.moneyExact(c.actualHigh)})`;
     const overPct = c.monthPlan > 0 ? Math.round((c.monthProjected / c.monthPlan - 1) * 100) : 0, over = overPct >= 15;
     return h('tr', { 'data-client': c.clientId },
       h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name)),
-      h('td', {}, goal, c.goalStatus === 'provisional' ? h('span', { class: 'chip warn' }, t('provisional')) : null),
-      h('td', {}, now),
+      h('td', {}, goal, c.goalStatus === 'provisional' && c.goalTarget > 0 ? h('span', { class: 'chip warn' }, t('provisional')) : null),
+      h('td', { class: vm.today.some((i) => i.proposal.clientId === c.clientId && i.proposal.cls === 'broken' && i.status === 'open') ? 'muted' : '' }, now),
       vm.today.some((i) => i.proposal.clientId === c.clientId && i.proposal.cls === 'broken' && i.status === 'open') ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'))) :
       h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '~' : '?'), t('course_' + c.course))),
-      h('td', { class: over ? 'mark' : '' }, t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
+      h('td', { class: over ? 'mark' : '' }, (c.monthPlan > 0 ? t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }) : t('projectedNoPlan', { p: Fm.money(c.monthProjected) })), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
   const legend = h('ul', { class: 'legend small' }, ...(['on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
-    h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, t('legendMark')));
+    h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, t('legendMark')), h('li', {}, t('progressHelp')));
   return h('div', {}, legend, h('table', { class: 'data clients' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' (', termChip('range'), ')'), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),
     h('tbody', {}, ...rows)));
@@ -221,11 +222,11 @@ function clientDetail(clientId: string): HTMLElement {
   const c = vm.clients.find((x) => x.clientId === clientId); if (!c) return h('p', {}, '—');
   const items = vm.today.filter((i) => i.proposal.clientId === clientId), followed = vm.followed.filter((i) => i.proposal.clientId === clientId), refs = vm.refusals.filter((r) => r.clientId === clientId);
   return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
-    c.goalTarget > 0 ? h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(`course_${c.course}_help`), ' ', t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '') : h('p', {}, h('strong', {}, t('goalNone'))),
+    c.goalTarget > 0 ? h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(`course_${c.course}_help`), ' ', t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '') : h('p', {}, h('strong', {}, rich(t('goalNone')))),
     ...items.map((i) => fullCard(i)),
     planSection(c),
     reportSection(c),
-    section(t('whyNothing'), refs.length ? h('ul', {}, ...refs.map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
+    section(t(items.length ? 'whyNothingElse' : 'whyNothing'), refs.length ? h('ul', {}, ...refs.filter((r, i) => refs.findIndex((x) => x.campaignId === r.campaignId && x.check === r.check) === i).map((r) => h('li', {}, rich(refusalText(r, vm.names, state.lang))))) : h('p', {}, t('noRefusals'))),
     followed.length ? section(t('navFollowed'), followedTable(followed)) : null);
 }
 
@@ -279,7 +280,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   return h('div', {},
     section(t('planTitle'),
       h('p', {}, t('planSpend', { a: Fm.money(f.spendSoFar), mid: Fm.money(f.spend.mid), low: Fm.money(f.spend.low), high: Fm.money(f.spend.high) }), f.plan !== null ? ' ' + t('planAgreed', { p: Fm.money(f.plan) }) : ''),
-      h('p', {}, W.many[0]!.toUpperCase() + W.many.slice(1), ': ', t('planResults', { n: Fm.int(f.resultsSoFar), l: Fm.int(f.results.low), h: Fm.int(f.results.high) })),
+      h('p', {}, W.many[0]!.toUpperCase() + W.many.slice(1), ': ', rich(t('planResults', { n: Fm.int(f.resultsSoFar), l: Fm.int(f.results.low), h: Fm.int(f.results.high) }))),
       f.perDayToEndOnPlan !== null ? h('p', {}, t('planPace', { x: Fm.moneyExact(f.perDayToEndOnPlan), d: f.daysLeft, y: Fm.moneyExact(f.perDayNow) })) : null,
       h('details', { class: 'more' }, h('summary', {}, t('planHow')), h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), h('th', {}, t('evHow')))),
         h('tbody', {}, ...ev.map((r) => h('tr', {}, h('td', {}, r.metric), h('td', { class: 'num' }, r.value), h('td', {}, r.period), h('td', { class: 'mono' }, r.how))))))),
@@ -303,7 +304,7 @@ function followedTable(items: Item[]): HTMLElement {
       return h('tr', { 'data-id': i.id }, h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)), h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
         h('td', {}, F().dateShort(i.decidedOn ?? '')), statusCell(i),
         h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',
-          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: F().money(Math.abs(i.outcome!.low!)), b: F().money(Math.abs(i.outcome!.high!)) }) + ' ' + t(i.outcome!.final ? 'readFinal' : 'readAgain') + (i.outcome!.needWeeks ? ' ' + t('needWeeks', { n: i.outcome!.needWeeks }) : '') + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
+          o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: F().money(Math.abs(i.outcome!.low!)), b: F().money(Math.abs(i.outcome!.high!)) }) + ' ' + t(i.outcome!.final ? 'readFinal' : 'readAgain') + (i.outcome!.needWeeks ? ' ' + (i.outcome!.needWeeks > 52 ? t('needWeeksLong') : t('needWeeks', { n: i.outcome!.needWeeks })) : '') + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
     })));
 }
 function statusCell(i: Item): HTMLElement {
@@ -336,7 +337,7 @@ function shell(content: HTMLElement): HTMLElement {
       h('nav', { 'aria-label': t('appName') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
       h('span', { class: 'spacer' }),
       vm.practice ? h('span', { class: 'chip warn', title: t('syntheticBanner') }, t('practice')) : null,
-      h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': t('shortcuts'), onclick: () => { state.keysOpen = !state.keysOpen; render(); } }, '?'),
+      h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': t('shortcuts'), onclick: () => { state.keysOpen = !state.keysOpen; render(); } }, t('keysShort')),
       h('button', { type: 'button', class: 'btn ghost', id: 'langbtn', lang: state.lang === 'bg' ? 'en' : 'bg', onclick: () => { state.lang = state.lang === 'bg' ? 'en' : 'bg'; persist(); render(); } }, t('lang')),
       h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', onclick: () => { const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); state.theme = dark ? 'light' : 'dark'; persist(); render(); } }, t('theme'))),
     state.keysOpen ? h('div', { class: 'keys', role: 'note' }, h('strong', {}, t('shortcuts')), ' ', h('button', { type: 'button', class: 'btn', id: 'keystoggle', 'aria-pressed': String(state.keys), onclick: () => { state.keys = !state.keys; persist(); render(); } }, t(state.keys ? 'keysOn' : 'keysOff')), h('p', { class: 'small' }, t('approveHelp')), h('ul', {}, ...KEYS.map(([k, a]) => h('li', {}, h('kbd', {}, k), ' ', a === 'prev' ? `${t('prev')} / ${t('next')}` : a === 'evidence' ? t('evidence') : a === 'navToday' ? `${t('navToday')} · ${t('navClients')} · ${t('navFollowed')}` : t(a))))) : null,
