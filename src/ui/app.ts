@@ -214,12 +214,12 @@ function brokenItemLink(clientId: string): HTMLElement | null {
 }
 /** Clients that need a message to the lead today without a card: counting to check, or spend over the plan with no budget step. */
 /** clients that need something today without a card: a counting check, or a message about spend over plan */
-function clientsNeedingMessage(): { watch: number; over: number; watchId: string | null; overId: string | null } {
+function clientsNeedingMessage(): { watch: number; over: number; watchIds: string[]; overIds: string[] } {
   const monthStart = vm.asOf.slice(0, 8) + '01';
   const watch = vm.clients.filter((c) => vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId));
   const over = vm.clients.filter((c) => c.overPct !== null && ![...vm.today, ...vm.followed].some((i) => i.proposal.clientId === c.clientId && i.proposal.kind === 'budget_overpace' && i.status !== 'measured' && i.status !== 'withdrawn' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart)));
   // with one client the link opens that client's page, with several the Clients table
-  return { watch: watch.length, over: over.length, watchId: watch.length === 1 ? watch[0]!.clientId : null, overId: over.length === 1 ? over[0]!.clientId : null };
+  return { watch: watch.length, over: over.length, watchIds: watch.map((c) => c.clientId), overIds: over.map((c) => c.clientId) };
 }
 /** A card about stopped counting is on the desk or being followed for this client: then a watch line would only repeat it. */
 function trackingCardFor(clientId: string): boolean {
@@ -301,10 +301,9 @@ function summary(): HTMLElement {
     // work without a card is counted next to the headline, and only the notes actually present are named
     need.watch + need.over + veryStaleItems.length ? h('div', { class: 'alsotoday' }, h('p', { class: 'lead' }, t(open.length ? 'alsoTodayAfter' : 'alsoToday')), h('ul', {},
       ...veryStaleItems.map((i) => h('li', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, t('veryStaleOne', { c: vm.names[i.proposal.clientId] ?? i.proposal.clientId, n: Math.floor(ageOf(i)) })))),
-      need.watch + need.over ? h('li', {},
-      need.watch ? h('a', { href: need.watchId ? `#/clients/${encodeURIComponent(need.watchId)}` : '#/clients' }, need.watchId ? t('alsoWatchNamed', { c: vm.names[need.watchId] ?? need.watchId }) : t('alsoWatch', { n: need.watch })) : null,
-      need.watch && need.over ? ' · ' : null,
-      need.over ? h('a', { href: need.overId ? `#/clients/${encodeURIComponent(need.overId)}` : '#/clients' }, need.overId ? t('alsoOverNamed', { c: vm.names[need.overId] ?? need.overId }) : t('alsoOver', { n: need.over })) : null) : null)) : null,
+      // one line per client, each naming the client and linking to its page
+      ...need.watchIds.map((id) => h('li', {}, h('a', { href: `#/clients/${encodeURIComponent(id)}` }, t('alsoWatchNamed', { c: vm.names[id] ?? id })))),
+      ...need.overIds.map((id) => h('li', {}, h('a', { href: `#/clients/${encodeURIComponent(id)}` }, t('alsoOverNamed', { c: vm.names[id] ?? id })))))) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'status' }, t('storeWarn', { n: vm.storeWarnings })) : null,
