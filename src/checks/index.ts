@@ -272,7 +272,7 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
         tr('conversions', recent.conversions, 'count', 'daily rows, this campaign', sFrom, sTo, 'sum(conversions)'),
       ],
       strength: raisedOnRecord ? 'fact' : 'strong', pValue: null, action: { type: 'set_budget', campaignId: camp.id, dailyBudget: newBudget },
-      value: earning ? null : v, valueReasonKey: earning ? 'value_plan_breach' : null, effortMin: 5, readOn: addDays(ctx.snap.asOf, 3), method: 'pre_post_with_control', restartsLearning: false, gateOk: true, // a pacing fix is checked within days, not after the month
+      value: earning ? null : v, valueReasonKey: earning ? 'value_plan_breach' : null, effortMin: 5, readOn: addDays(ctx.snap.asOf, 3), method: 'fact_restored', restartsLearning: false, gateOk: true, // a pacing fix is checked within days, as the card says: did the daily spend come down to the new budget
     });
   }
   return out;

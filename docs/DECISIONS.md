@@ -439,3 +439,16 @@ verbs alone (the reviewer found names it missed).
 - The broken mark on Clients stays until the fix is seen in the account, not only while the card is open.
 - A target card never asks the junior to switch bid strategy; a different strategy stops the card.
 - New refusal reason "The client knowingly accepts this cost".
+
+## D37 — Search terms must be clearly worse than 0.6× the usual rate, not 0.7× (2026-12-15)
+Measured (6 seeds): harmful proposals in the harsh world 1 → 0; harsh value-range coverage 84% → 93%
+(target 85–95%); decision value 2,138 → 2,071 (−3%) default and 1,580 → 1,525 (−3.5%) harsh. The setting
+stays inside its written bounds (0.3–0.7) and may only be tightened by learning. Rejected: 0.5 (no further
+gain in harm or coverage, −9.5% value in harsh); keeping 0.7 (breaks "harmful = 0").
+
+## D38 — Round-14 junior and designer (2026-12-15)
+- Over-plan is always surfaced with figures when no budget card exists; an overspent month is said in
+  money, never as a per-day pace of €0. A budget fix is judged as its card says (daily spend back
+  within the new budget), not in money.
+- After a decision the banner offers "Next decision →" next to "Undo my decision".
+- One campaign with near-misses in both directions gets one line saying the numbers point both ways.

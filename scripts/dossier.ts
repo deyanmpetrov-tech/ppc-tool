@@ -34,7 +34,7 @@ for (const seed of [41, 42, 43]) {
 for (const lang of ['en', 'bg'] as Lang[]) {
   const glossary = Object.values(GLOSSARY).map((g) => `- **${g.term[lang]}** — ${g.meaning[lang]}${g.good ? ' ' + g.good[lang] : ''}`);
   const labels = Object.entries(UI).map(([, v]) => `- ${v[lang]}`);
-  writeFileSync(`docs/review/cards-${lang}.md`, [`# Card texts (${lang}) — synthetic accounts`, '', ...[...seen.values()].map((x) => cardMd(x.p, x.names, x.vertical, lang)),
+  writeFileSync(`docs/review/cards-${lang}.md`, [`# Card texts (${lang}) — synthetic accounts`, '', 'One card of each kind, taken from a replay of several practice worlds: the accounts and dates differ from the screenshots, which show one practice day.', '', ...[...seen.values()].map((x) => cardMd(x.p, x.names, x.vertical, lang)),
     '# Explanations shown when the reader points at an underlined word', ...glossary, '', '# All other labels and sentences of the interface', ...labels].join('\n'));
 }
 

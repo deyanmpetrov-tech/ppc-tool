@@ -50,6 +50,9 @@ await run('state survives reload and restart of the page; back button works', 'm
   await a.page.reload(); await a.page.waitForSelector(`${card(id)} .banner`);
   await a.click('a.tab[href="#/clients"]'); await a.page.waitForSelector('table'); await a.page.goBack(); await a.page.waitForSelector(card(id));
   await a.click(`${card(id)} [data-act="undo"]`); await a.page.waitForSelector(`${card(id)} [data-act="approve"]`); });
+await run('after a decision, "Next decision" opens the next open item', 'mouse', async (a) => { const v = await a.vm(), id = v.today[0].id, next = v.today.find((x, i) => i > 0 && x.status === 'open');
+  await a.click(`.list .mini[data-id="${id.replace(/"/g, '\\"')}"]`); await a.click(`${card(id)} [data-act="approve"]`); await a.page.waitForSelector(`${card(id)} [data-act="next"]`);
+  await a.click(`${card(id)} [data-act="next"]`); await a.page.waitForSelector(card(next.id)); });
 await run('shortcuts work on a Cyrillic keyboard layout', 'keyboard', async (a) => { const v = await a.vm();
   await a.page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ф', code: 'KeyA', bubbles: true }))); a.st.key++;
   await a.page.waitForSelector('.banner'); if ((await a.vm()).today[0].status !== 'approved') throw new Error('Cyrillic key ignored'); void v; });

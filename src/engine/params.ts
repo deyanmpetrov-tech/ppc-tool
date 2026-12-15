@@ -9,7 +9,7 @@ export const PARAM_DEFS = {
   fdrQ:                 { value: 0.10, min: 0.05, max: 0.10, learnable: true,  safeguard: 'tighten-only-down' },
   maxP:                 { value: 0.01, min: 0.001, max: 0.01, learnable: true, safeguard: 'tighten-only-down' },
   termMaxP:             { value: 0.002, min: 0.0002, max: 0.002, learnable: true, safeguard: 'tighten-only-down' },
-  termNullFactor:       { value: 0.7,  min: 0.3,  max: 0.7,  learnable: true,  safeguard: 'tighten-only-down' },
+  termNullFactor:       { value: 0.6,  min: 0.3,  max: 0.7,  learnable: true,  safeguard: 'tighten-only-down' },
   spendJumpZ:           { value: 3.0,  min: 3.0,  max: 5.0,  learnable: true,  safeguard: 'tighten-only-up' },
   remeasureQuietDays:   { value: 98,   min: 84,   max: 120,  learnable: false, safeguard: 'none' },
   minWeeklyCv:          { value: 0.25, min: 0.20, max: 0.50, learnable: true,  safeguard: 'tighten-only-up' },

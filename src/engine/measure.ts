@@ -23,7 +23,8 @@ export function measureDue(snap: Snapshot, goals: Goal[], log: readonly LogEvent
       if (dayDiff(snap.asOf, it.changeDate) < 3) continue;
       const from = it.changeDate, to = addDays(snap.asOf, -1);
       const a = p.campaignId ? ctx.agg(p.campaignId, from, to) : ctx.aggClient(p.clientId, from, to);
-      const ok = p.kind === 'tracking_stopped' ? a.conversions > 0 : a.impressions > 0;
+      // counting: a result is counted again; an ad: it is shown again; a budget: spend per day came down to the new daily budget (Google may overspend a single day, so 20% room)
+      const ok = p.kind === 'tracking_stopped' ? a.conversions > 0 : p.kind === 'budget_overpace' ? a.days > 0 && a.cost / a.days <= Number(p.facts.budgetNew) * 1.2 : a.impressions > 0;
       if (!ok && dayDiff(snap.asOf, it.changeDate) < 10 && p.kind === 'tracking_stopped') continue; // small accounts need longer to show a conversion
       out.push({ type: 'measured', id: it.id, date: snap.asOf, outcome: { kind: ok ? 'restored' : 'not_restored', low: null, mid: null, high: null, method: 'fact_restored', final: true, postFrom: from, postTo: to } });
       continue;

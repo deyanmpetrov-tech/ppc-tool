@@ -53,13 +53,22 @@ change anything. Later the desk sees your change in the account and tells you wh
   goal, and this month's spend against the agreed budget. The legend above the table says what
   each label means and what to do. Click a client to see its cards, where this month is heading
   (spend and results as ranges), its goal, and why nothing else is proposed.
+- **"Counting? Check"** next to a client name means no result has been counted for a few days —
+  unusual for that client, but not yet certain to be a fault. Open the client: a box at the top says
+  how many results would normally have been counted and offers a short test (an enquiry through the
+  website form, or a test order agreed with the account lead), checked the next day in Google Ads →
+  Goals → Summary. If the test is not counted, tell the lead. If you do nothing, the desk decides on
+  its own within days and then shows a "Broken" card.
+- **Spend over the plan with no card**: the client page has a note with the figures. Tell the
+  account lead the same day; change nothing yourself.
 - **A client without a goal** gets no proposals. Its page suggests a provisional goal — what the
   account achieved over the last 12 weeks. Use it only as a start; the account lead confirms or
   corrects it under "Enter or correct the goal". Every change of a goal is recorded with its date.
 - **Followed actions** — everything you said yes to: waiting for your change, being measured,
-  or measured. The desk gives its verdict once, four weeks after the change. The "Result" column
+  or measured. A fix of something broken is checked within days. Other changes are read about two to four weeks after the change, sometimes in two steps ("First measurement done", then the final reading). The "Result" column
   says one of: "Fixed" (something broken works again), "Worked" (the gain is clear), "Did not
-  work", or "Change made — cannot tell if it helped". The last one is normal for small accounts,
+  work", "Change made — effect not measurable yet" (a later reading follows) or "Change made —
+  cannot tell if it helped". The last one is normal for small accounts,
   is not a failure and needs nothing from you. To undo a decision you made by mistake, open the item
   on Today (or from Followed actions) and press "Undo my decision"; the button stays until the desk
   sees your change in the account. A line on Today tells you when a change you approved more than a week
