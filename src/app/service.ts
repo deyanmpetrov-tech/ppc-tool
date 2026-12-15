@@ -117,6 +117,11 @@ export class Desk {
     const g = GoalInput.parse(input); if (!this.#last) throw new Error('no morning run yet');
     if (!this.#last.snap.clients.some((c) => c.id === g.clientId)) throw new Error('unknown client');
     const { clientId, ...goal } = g;
+    // the same goal saved again (a second press after a slow answer) adds nothing to the goal history
+    const cur = this.#goals.find((x) => x.clientId === clientId);
+    const same = !!cur && cur.kind === goal.kind && cur.target === goal.target && cur.monthlyBudget === goal.monthlyBudget && cur.status === goal.status
+      && (cur.valuePerConversion ?? null) === (goal.valuePerConversion ?? null) && (cur.marginRate ?? null) === (goal.marginRate ?? null);
+    if (same) return this.morning(this.#last.snap);
     this.#append([{ type: 'goal_set', id: clientId, date: this.#last.snap.asOf, goal }]);
     this.#applyGoal(clientId, goal);
     return this.morning(this.#last.snap);

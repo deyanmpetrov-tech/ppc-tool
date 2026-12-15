@@ -30,7 +30,7 @@ const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
   keys: saved.keys === true, goalJustSaved: '', // single-key shortcuts are off until someone switches them on: a stray key must not decide
-  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', reasonsFor: '', focusList: false,
+  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', reasonsFor: '', focusList: false, alsoOpen: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
   goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
   legendOpen: saved.legend === true,
@@ -71,7 +71,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   // every decision control on the page is locked while one decision saves, not only this card's
   document.querySelectorAll('.actions button, [data-act]').forEach((b) => { (b as HTMLButtonElement).disabled = true; });
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
-  const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) pressed.textContent = t('saving'); announce(t('saving'));
+  const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) { pressed.textContent = t('saving'); pressed.setAttribute('data-pressed', ''); } announce(t('saving'));
   const slow = setTimeout(() => { announce(t('savingSlow')); if (pressed) pressed.textContent = t('savingSlowShort'); }, 4000);
   // one id per press: if the answer is slow the same request is sent once more, and the desk applies it only once
   const req = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -336,7 +336,7 @@ function summary(): HTMLElement {
     waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionOne', { a: waiting, b: measuring })),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
     // work without a card is counted next to the headline, and only the notes actually present are named
-    need.watch + need.over + veryStaleItems.length ? h('div', { class: 'alsotoday' }, h('p', { class: 'lead' }, t(open.length ? 'alsoTodayAfter' : 'alsoToday')), h('ul', {},
+    need.watch + need.over + veryStaleItems.length ? h('details', { class: 'alsotoday', ...(state.alsoOpen || !open.length ? { open: true } : {}), ontoggle: (e: Event) => { state.alsoOpen = (e.currentTarget as HTMLDetailsElement).open; } }, h('summary', { class: 'lead' }, t(open.length ? 'alsoTodaySummary' : 'alsoToday', { n: need.watch + need.over + veryStaleItems.length })), h('p', { class: 'small muted' }, t('alsoTodayNote')), h('ul', {},
       ...veryStaleItems.map((i) => h('li', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, t('veryStaleOne', { c: vm.names[i.proposal.clientId] ?? i.proposal.clientId, n: Math.floor(ageOf(i)) })))),
       // one line per client, each naming the client and linking to its page
       ...need.watchIds.map((id) => h('li', {}, h('a', { href: `#/clients/${encodeURIComponent(id)}` }, t('alsoWatchNamed', { c: vm.names[id] ?? id })))),
@@ -430,7 +430,9 @@ function settingsSection(): HTMLElement {
   const sig = (x: number) => x.toLocaleString(state.lang === 'bg' ? 'bg-BG' : 'en-GB', { maximumSignificantDigits: 4 });
   const label = (name: string) => (UI[`param_${name}`] ? t(`param_${name}`) : name);
   const why = (name: string) => { const last = [...vm.paramHistory].reverse().find((x) => x.name === name)!; return last.by === 'learning' ? t('setByLearning', { d: Fm.date(last.date), why: last.ruleKey && UI[`rule_${last.ruleKey}`] ? t(`rule_${last.ruleKey}`) : '' }) : t('setByHuman', { d: Fm.date(last.date) }); };
-  const reset = async (name: string) => { if (goalSaving) return; goalSaving = true; try { vm = await api('/api/reset', { name }); state.error = ''; } catch (e) { state.error = t(e instanceof NoAnswer ? 'unsureSaved' : 'resetNotSaved'); try { vm = await api('/api/vm'); } catch { /* keep what is shown */ } } finally { goalSaving = false; } render(); ((document.querySelector('#settings summary') ?? document.querySelector('main h1')) as HTMLElement | null)?.focus(); };
+  const reset = async (name: string) => { if (goalSaving) return; goalSaving = true; try { vm = await api('/api/reset', { name }); state.error = ''; } catch (e) { // read back: if the setting now has its default value, the reset was stored
+      try { vm = await api('/api/vm', undefined, 5000); const p = vm.params.find((x) => x.name === name); state.error = p && p.value === p.default ? '' : t('resetNotSaved'); }
+      catch { state.error = t(e instanceof NoAnswer ? 'unsureSaved' : 'saveError'); } } finally { goalSaving = false; } render(); ((document.querySelector('#settings summary') ?? document.querySelector('main h1')) as HTMLElement | null)?.focus(); };
   return h('details', { class: 'more', id: 'settings' }, h('summary', {}, t('settingsTitle')), h('p', { class: 'small' }, t('settingsIntro')),
     state.error ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null,
     changed.length ? h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('setCol')), h('th', { class: 'num' }, t('setNow')), h('th', { class: 'num' }, t('setDefault')), h('th', {}, t('setWhy')), h('th', {}, ''))),
@@ -450,7 +452,14 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const send = async (body: unknown) => {
     if (goalSaving) return; goalSaving = true; document.querySelectorAll('.goalform button').forEach((b) => { (b as HTMLButtonElement).disabled = true; });
     try { vm = await api('/api/goal', body); state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
-    catch (e) { state.goalError = t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved'); render(); (document.getElementById(state.goalDraft ? (state.goalDraft.field === 'budget' ? 'g-budget' : 'g-target') : 'g-error') as HTMLElement | null)?.focus(); }
+    catch (e) {
+      // like a decision: read back what is stored and say exactly that
+      const b = body as { clientId: string; kind: string; target: number; monthlyBudget: number; status: string };
+      try { vm = await api('/api/vm', undefined, 5000); const cl = vm.clients.find((x) => x.clientId === b.clientId);
+        if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
+        state.goalError = t('goalNotSaved'); }
+      catch { state.goalError = t(e instanceof NoAnswer ? 'unsureSaved' : 'saveError'); }
+      render(); (document.getElementById(state.goalDraft ? (state.goalDraft.field === 'budget' ? 'g-budget' : 'g-target') : 'g-error') as HTMLElement | null)?.focus(); }
     finally { goalSaving = false; }
   };
   const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
@@ -582,10 +591,11 @@ document.addEventListener('keydown', (e) => {
   const r = route(); if (r.view !== 'today') return;
   const list = vm.today, cur = list.find((i) => i.id === currentId(r.id)), idx = cur ? list.indexOf(cur) : -1;
   switch (e.code) {
-    case 'ArrowDown': if (!el.closest?.('.list, [data-act="next"]')) break; state.focusList = true; // outside the list (and the decision buttons, where focus lands after a decision) the arrows scroll the page
+    case 'ArrowDown': if (el.closest?.('[data-act="next"]')) { const cur = list[idx]; const nx = cur ? nextOpen(cur) : null; if (nx) { state.focusList = true; go('today', nx.id); e.preventDefault(); } break; } // from "Next decision" the arrow goes where the button goes
+      if (!el.closest?.('.list')) break; state.focusList = true; // outside the list (and the decision buttons, where focus lands after a decision) the arrows scroll the page
     // falls through
     case 'KeyJ': if (idx < list.length - 1) { go('today', list[idx + 1]!.id); e.preventDefault(); } break;
-    case 'ArrowUp': if (!el.closest?.('.list, [data-act="undo"], [data-act="next"]')) break; state.focusList = true;
+    case 'ArrowUp': if (!el.closest?.('.list')) break; state.focusList = true;
     // falls through
     case 'KeyK': if (idx > 0) { go('today', list[idx - 1]!.id); e.preventDefault(); } break;
     case 'KeyA': if (cur?.status === 'open') void decide(cur, 'approve'); break;

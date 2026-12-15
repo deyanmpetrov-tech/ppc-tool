@@ -181,7 +181,7 @@ table.clients td.num, table.clients th.num { min-width: 9ch; }
 .mini.taken { border-left-color: var(--warn); }
 
 /* the pressed button shows its progress at full contrast while the others are locked */
-[aria-busy="true"] [data-act]:disabled, .banner [data-act]:disabled { opacity: 1; }
+[data-act][data-pressed]:disabled { opacity: 1; } /* only the pressed button shows its progress at full contrast; the others look locked */
 
 /* the decision label is read by screen readers and shown when the skip link puts focus on it */
 .decide-label:focus { position: static; width: auto; height: auto; margin: 0 0 6px; clip: auto; white-space: normal; display: block; font-weight: 600; outline: 3px solid var(--accent); outline-offset: 2px; }
