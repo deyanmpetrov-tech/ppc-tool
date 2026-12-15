@@ -513,3 +513,7 @@ Rejected: adding each inflected form as its own glossary entry (it would never e
 - A test enquiry is sent by typing the address (no paid click) and passes when the client confirms receipt.
 - The conversion action's Source is read first: a GA4 import goes to the lead, not to the website person.
 Rejected: keeping the shop test order "with the lead's consent" (still real money and fake revenue).
+
+## D46 — Campaign drafts deferred by the owner (2026-12-15)
+The owner chose "without the drafts for now". Campaign drafts for manual upload are out of this phase;
+the stopping rule is judged without them and the final summary lists them as not built.

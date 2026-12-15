@@ -3,7 +3,7 @@
 ## Round 20 — the senior PPC catches two risks in the new counting steps (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: precision this round 89.2% (< 90%; fixes not
-re-judged); junior 0 / 1 / 1. Campaign drafts not built (asked the owner).
+re-judged); junior 0 / 1 / 1. Campaign drafts deferred by the owner (D46).
 
 | Reviewer (round 20) | Result | After the fixes of this round |
 |---|---|---|
