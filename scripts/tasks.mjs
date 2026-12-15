@@ -37,7 +37,7 @@ await run('T2 finish the morning', 'keyboard', async (a) => { const v = await a.
   if ((await a.vm()).today.some((i) => i.status === 'open')) throw new Error('not all decided'); return r; });
 await run('Q1 is client X on course', 'mouse', async (a) => { const v = await a.vm(), c = v.clients.find((x) => x.open === 0);
   await a.click('a.tab[href="#/clients"]'); const row = a.page.locator(`tr[data-client="${c.clientId}"]`); await row.waitFor();
-  const tx = await row.innerText(); if (!/On plan|Meets the goal|Worse, not yet certain|Misses the goal|Off plan|Not enough data/.test(tx)) throw new Error('no course'); return words(tx); });
+  const tx = await row.innerText(); if (!/On plan|Meets the goal|Better, not yet certain|Worse, not yet certain|Misses the goal|Off plan|Not enough data/.test(tx)) throw new Error('no course'); return words(tx); });
 await run('Q2 why nothing for client X', 'mouse', async (a) => { const v = await a.vm(), c = v.clients.find((x) => x.open === 0 && v.refusals.some((r) => r.clientId === x.clientId));
   await a.click('a.tab[href="#/clients"]'); await a.click(`tr[data-client="${c.clientId}"] a`);
   const sec = a.page.locator('.clientdetail .sec', { hasText: 'Why nothing is proposed' }).first(); await sec.waitFor(); return words(await sec.innerText()); });
@@ -53,6 +53,15 @@ await run('state survives reload and restart of the page; back button works', 'm
 await run('after a decision, "Next decision" opens the next open item', 'mouse', async (a) => { const v = await a.vm(), id = v.today[0].id, next = v.today.find((x, i) => i > 0 && x.status === 'open');
   await a.click(`.list .mini[data-id="${id.replace(/"/g, '\\"')}"]`); await a.click(`${card(id)} [data-act="approve"]`); await a.page.waitForSelector(`${card(id)} [data-act="next"]`);
   await a.click(`${card(id)} [data-act="next"]`); await a.page.waitForSelector(card(next.id)); });
+await run('a double click records one decision; after the last decision focus is never on Undo and a second Enter undoes nothing', 'mouse', async (a) => { const v = await a.vm();
+  const open = v.today.filter((x) => x.status === 'open'); const first = open[0];
+  await a.click(`.list .mini[data-id="${first.id.replace(/"/g, '\\"')}"]`); await a.page.dblclick(`${card(first.id)} [data-act="approve"]`); await a.page.waitForSelector(`${card(first.id)} [data-act="undo"]`); await a.page.waitForTimeout(300);
+  if (await a.page.locator('[role="alert"]').count()) throw new Error('double click showed an error'); if ((await a.vm()).today.find((x) => x.id === first.id).status !== 'approved') throw new Error('double click did not leave one approval');
+  for (const it of open.slice(1)) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.click(`${card(it.id)} [data-act="approve"]`); await a.page.waitForSelector(`${card(it.id)} [data-act="undo"]`); }
+  const last = open[open.length - 1]; await a.page.waitForTimeout(150);
+  const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act === 'undo') throw new Error('focus on Undo after the last decision');
+  await a.page.keyboard.press('Enter'); await a.page.keyboard.press('Enter'); await a.page.waitForTimeout(300);
+  if ((await a.vm()).today.find((x) => x.id === last.id).status !== 'approved') throw new Error('Enter after the last decision undid it'); });
 await run('every card shows its numbered steps, open and after "I will do this"', 'mouse', async (a) => { const v = await a.vm();
   for (const it of v.today) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.page.waitForSelector(card(it.id));
     if ((await a.page.locator(`${card(it.id)} ol.steps li`).count()) < 1) throw new Error('no steps on ' + it.id); }
@@ -61,11 +70,11 @@ await run('every card shows its numbered steps, open and after "I will do this"'
 await run('shortcuts work on a Cyrillic keyboard layout', 'keyboard', async (a) => { const v = await a.vm();
   await a.page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ф', code: 'KeyA', bubbles: true }))); a.st.key++;
   await a.page.waitForSelector('.banner'); if ((await a.vm()).today[0].status !== 'approved') throw new Error('Cyrillic key ignored'); void v; });
-await run('digits never record a reason; Escape closes the reason list; focus lands on Next decision (or Undo) after a decision and the arrows move on from there', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
+await run('digits never record a reason; Escape closes the reason list; focus lands on Next decision (never on Undo) after a decision and the arrows move on from there', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
   await a.key('KeyN'); await a.key('Escape'); if (await a.page.locator('.reasons:not([hidden])').count()) throw new Error('Escape did not close');
   await a.key('KeyN'); await a.key('Digit2'); await a.page.waitForSelector('table'); if ((await a.vm()).today[0].status !== 'open') throw new Error('a digit recorded a refusal');
   await a.key('Digit1'); await a.page.waitForSelector(card(id)); await a.key('KeyA'); await a.page.waitForSelector('[data-act="undo"]'); await a.page.waitForTimeout(150);
-  const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act !== 'next' && act !== 'undo') throw new Error('focus lost after deciding: ' + act);
+  const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act !== 'next') throw new Error('focus not on Next decision after deciding: ' + act);
   await a.page.keyboard.press('ArrowDown'); a.st.key++; await a.page.waitForSelector(card(v.today[1].id)); });
 await run('usable at 200% zoom and in a small window', 'mouse', async (a) => { await a.page.setViewportSize({ width: 720, height: 450 }); await a.page.reload(); await a.page.waitForSelector('.card');
   const m = await a.page.evaluate(() => ({ sideways: document.documentElement.scrollWidth - innerWidth, sticky: getComputedStyle(document.querySelector('.actions')).position }));

@@ -1,5 +1,24 @@
 # Progress
 
+## Round 23 — precision 94.6%; two designer highs fixed (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: the junior had 1 unsure screen (needs two clean
+rounds in a row; round 22 was clean); designer had 2 high findings (fixed, not re-judged).
+Campaign drafts deferred by the owner (D46).
+
+| Reviewer (round 23) | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | **35 of 37 (94.6%)**, 0 high, 2 medium | both medium fixed |
+| Junior | 1 unsure / 0 unexplained / 5 of 5 unaided | 6 of 7 fixed |
+| Designer | 2 high, 8 medium, 6 low | both high and 7 of 8 medium fixed (D49) |
+
+Engine change: a fifth course state "Better, not yet certain"; expired budget steps close on their own.
+Safety: 117 tests, 22 browser checks green. 10 seeds green on fa92d11.
+
+**Next:** 10 seeds on this commit; round 24 with senior PPC, junior and designer.
+
+---
+
 ## Round 22 — the junior's first clean round; budget wording fixed (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: precision 75.7% this round (fixes not re-judged);

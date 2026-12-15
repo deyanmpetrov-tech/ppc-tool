@@ -118,12 +118,12 @@ function summarise(ctx: ReturnType<typeof buildContext>): ClientSummary[] {
     if (a.cost > 0 && a.conversions > 0 && base.dataOk) {
       if (g.kind === 'cpa') {
         actual = a.cost / a.conversions; low = ci.low; high = Number.isFinite(ci.high) ? ci.high : null;
-        course = ci.low > g.target ? 'off' : (high !== null && high <= g.target) ? 'on' : actual > g.target ? 'at_risk' : 'on';
+        course = ci.low > g.target ? 'off' : (high !== null && high <= g.target) ? 'on' : actual > g.target ? 'at_risk' : 'likely_on';
       } else {
         actual = a.convValue / a.cost;
         const ov = orderSpread(ctx, c.id), vSd = Math.sqrt(a.conversions * phi * (ov.mean ** 2 + ov.var));
         low = Math.max(0, (a.convValue - z * vSd) / a.cost); high = (a.convValue + z * vSd) / a.cost;
-        course = high < g.target ? 'off' : low >= g.target ? 'on' : actual < g.target ? 'at_risk' : 'on';
+        course = high < g.target ? 'off' : low >= g.target ? 'on' : actual < g.target ? 'at_risk' : 'likely_on';
       }
     }
     const r = (x: number | null) => x === null ? null : Math.round(x * 100) / 100;

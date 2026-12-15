@@ -38,7 +38,7 @@ export interface ClientSummary {
   clientId: string; goalKind: 'cpa' | 'roas'; goalTarget: number; goalStatus: 'confirmed' | 'provisional';
   /** goal metric over the last safe window, with its interval */
   actual: number | null; actualLow: number | null; actualHigh: number | null;
-  course: 'on' | 'at_risk' | 'off' | 'unknown';
+  course: 'on' | 'likely_on' | 'at_risk' | 'off' | 'unknown';
   conversions: number; cost: number; from: string; to: string;
   monthSpend: number; monthProjected: number; monthPlan: number;
   /** month heading over the plan by more than overPlanFactor: percent over (projected ÷ plan − 1), else null */

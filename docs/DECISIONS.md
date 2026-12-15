@@ -534,3 +534,15 @@ read it as the claim).
 Designer: after a decision, focus moves to "Next decision", not to Undo, so a double Enter cannot undo.
 Rejected: focus on the status text (one more Tab to move on); a confirmation on Undo (slows the expert).
 Quoted menu and button names are never marked as glossary terms (they must match the screen).
+
+## D49 — Uncertain good results get their own state; expired budget steps close themselves (2026-12-15)
+Round 23 junior: "Meets the goal" was shown when the result was better than the goal but its range crossed
+it, while the mirror case was "Worse, not yet certain". A fifth state "Better, not yet certain" now covers
+it. Rejected: a range note inside the green label (still reads as certain at a glance).
+A budget step taken on but never seen in the account now closes on its own ("No longer needed") on the first
+morning of the next month; the junior was told to record a false reason to clear it. Only budget steps
+close this way: a broken fix never closes without being seen or measured. Rejected: a new refusal reason
+"month ended" (still asks the junior to act on something that needs nothing).
+Designer: one decision at a time (buttons locked while saving), and focus never lands on Undo after a
+decision, also after the last one. Both proven by a browser check that fails on the previous commit.
+Budget cards say "near the budget" only when the upper figure is within 5% of the plan (senior PPC).

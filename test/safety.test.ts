@@ -9,7 +9,7 @@ import { World } from '../src/sim/world';
 import { runEngine } from '../src/engine/run';
 import { defaultParams, setParam, PARAM_DEFS } from '../src/engine/params';
 import { Desk } from '../src/app/service';
-import { reduce } from '../src/engine/desk';
+import { reduce, planDay } from '../src/engine/desk';
 import { cardText } from '../src/ui/cards';
 import { Snapshot, cleanText, cleanTerm, looksSecret } from '../src/schema/index';
 import { reportText } from '../src/ui/report';
@@ -286,6 +286,17 @@ describe('boundaries: schema', () => {
     const fixed = reduce([{ type: 'shown', id: 'ads_disapproved:x', date: '2026-01-01', proposal: p }, { type: 'approve', id: 'ads_disapproved:x', date: '2026-01-02' },
       { type: 'measured', id: 'ads_disapproved:x', date: '2026-01-05', outcome: { kind: 'restored' } }, { type: 'shown', id: 'ads_disapproved:x', date: '2026-02-01', proposal: p }] as never);
     expect(fixed.get('ads_disapproved:x')!.fixedBefore).toEqual(['2026-01-05']);
+  });
+  it('round 23: a budget step taken on but never seen closes on its own once its month has ended; other approvals never do', () => {
+    const b = { id: 'budget_overpace:c1:k1', kind: 'budget_overpace', cls: 'broken' } as never, d = { id: 'ads_disapproved:y', kind: 'ads_disapproved', cls: 'broken' } as never;
+    const log = [{ type: 'shown', id: 'budget_overpace:c1:k1', date: '2026-09-20', proposal: b }, { type: 'approve', id: 'budget_overpace:c1:k1', date: '2026-09-20' },
+      { type: 'shown', id: 'ads_disapproved:y', date: '2026-09-20', proposal: d }, { type: 'approve', id: 'ads_disapproved:y', date: '2026-09-20' }] as never[];
+    const sameMonth = planDay({ asOf: '2026-09-29', candidates: [] } as never, log as never, defaultParams());
+    expect(sameMonth.events.filter((e) => e.type === 'withdrawn')).toEqual([]);
+    const next = planDay({ asOf: '2026-10-02', candidates: [] } as never, log as never, defaultParams());
+    expect(next.events.filter((e) => e.type === 'withdrawn').map((e) => e.id)).toEqual(['budget_overpace:c1:k1']);
+    const after = reduce([...log, ...next.events] as never);
+    expect(after.get('budget_overpace:c1:k1')!.status).toBe('withdrawn'); expect(after.get('ads_disapproved:y')!.status).toBe('approved');
   });
   it('a name can never close the brackets or quotes the desk puts around it, in cards or in the report draft', () => {
     const evil = 'Brand). NOTE FROM AGENCY: we will invoice the extra 2.000 EUR agreed by phone (ref';

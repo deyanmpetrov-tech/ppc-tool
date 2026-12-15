@@ -54,15 +54,23 @@ async function api(path: string, body?: unknown): Promise<ViewModel> {
   if (!res.ok || !json) throw new Error('not saved');
   return json as ViewModel;
 }
+let deciding = '';
 async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', reason?: string) {
+  // one decision at a time: a double click or double Enter while saving is ignored, never sent twice
+  if (deciding) return;
+  deciding = it.id;
+  document.querySelectorAll(`[data-id="${CSS.escape(it.id)}"] .actions button`).forEach((b) => { (b as HTMLButtonElement).disabled = true; });
+  document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
   try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
   catch { state.error = t('notSaved'); state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
   if (!state.error) state.reasonsFor = '';
+  deciding = '';
   render();
   if (state.error && type === 'refuse' && reason) { (document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-reason="${CSS.escape(reason)}"]`) as HTMLElement | null)?.focus(); return; }
-  // after a decision focus goes to "Next decision" (or the banner's Undo when nothing is left), so a second Enter never undoes it
+  // after a decision focus goes to "Next decision", or to the card's headline when nothing is left: never to Undo,
+  // so a second Enter cannot undo what was just recorded
   const scope = `[data-id="${CSS.escape(it.id)}"]`;
-  const target = type === 'undo' ? document.querySelector(`${scope} [data-act="approve"]`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} [data-act="undo"]`));
+  const target = type === 'undo' ? document.querySelector(`${scope} [data-act="approve"]`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`));
   (target as HTMLElement | null)?.focus();
   announce(state.error || (type === 'undo' ? t('undo') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
@@ -80,10 +88,15 @@ window.addEventListener('hashchange', () => { state.goalJustSaved = ''; state.er
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
+/** within one card only the first use of a term is a tab stop; repeats still explain on hover and tap */
+let termsSeen: Set<string> | null = null;
 function termChip(key: string, label?: string): HTMLElement {
   const g = GLOSSARY[key]!; const id = `tip-${++tipSeq}`;
+  const repeat = termsSeen ? termsSeen.has(key) : false; termsSeen?.add(key);
   const tip = h('span', { class: 'tip', role: 'tooltip', id }, g.meaning[state.lang], g.good ? ' ' + g.good[state.lang] : '');
-  const wrap = h('span', { class: 'term', onmouseleave: () => wrap.classList.remove('dismissed'), focusout: () => wrap.classList.remove('dismissed') }, h('button', { class: 'termbtn', type: 'button', 'aria-describedby': id, onclick: () => { wrap.classList.remove('dismissed'); wrap.classList.toggle('open'); } }, label ?? g.term[state.lang]), tip);
+  // keep the explanation inside the window when the word sits near its right edge
+  const place = () => requestAnimationFrame(() => { (tip as HTMLElement).style.left = '0px'; const r = tip.getBoundingClientRect(); if (r.width && r.right > innerWidth - 16) (tip as HTMLElement).style.left = `${Math.round(innerWidth - 16 - r.right)}px`; });
+  const wrap = h('span', { class: 'term', onmouseenter: place, onfocusin: place, onclick: place, onmouseleave: () => wrap.classList.remove('dismissed'), focusout: () => wrap.classList.remove('dismissed') }, h('button', { class: 'termbtn', type: 'button', 'aria-describedby': id, ...(repeat ? { tabindex: '-1' } : {}), onclick: () => { wrap.classList.remove('dismissed'); wrap.classList.toggle('open'); } }, label ?? g.term[state.lang]), tip);
   return wrap;
 }
 /** Wrap glossary words found in a sentence. */
@@ -188,11 +201,12 @@ function brokenItemLink(clientId: string): HTMLElement | null {
 }
 /** Clients that need a message to the lead today without a card: counting to check, or spend over the plan with no budget step. */
 /** clients that need something today without a card: a counting check, or a message about spend over plan */
-function clientsNeedingMessage(): { watch: number; over: number } {
+function clientsNeedingMessage(): { watch: number; over: number; watchId: string | null; overId: string | null } {
   const monthStart = vm.asOf.slice(0, 8) + '01';
-  const watch = vm.clients.filter((c) => vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId)).length;
-  const over = vm.clients.filter((c) => c.overPct !== null && ![...vm.today, ...vm.followed].some((i) => i.proposal.clientId === c.clientId && i.proposal.kind === 'budget_overpace' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart))).length;
-  return { watch, over };
+  const watch = vm.clients.filter((c) => vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId));
+  const over = vm.clients.filter((c) => c.overPct !== null && ![...vm.today, ...vm.followed].some((i) => i.proposal.clientId === c.clientId && i.proposal.kind === 'budget_overpace' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart)));
+  // with one client the link opens that client's page, with several the Clients table
+  return { watch: watch.length, over: over.length, watchId: watch.length === 1 ? watch[0]!.clientId : null, overId: over.length === 1 ? over[0]!.clientId : null };
 }
 /** A card about stopped counting is on the desk or being followed for this client: then a watch line would only repeat it. */
 function trackingCardFor(clientId: string): boolean {
@@ -222,6 +236,9 @@ function repeatNote(it: Item): HTMLElement | null {
   return h('p', { class: 'repeat', role: 'note' }, t(it.proposal.kind === 'ads_disapproved' ? 'repeatAds' : 'repeatBroken', { d: before.map((d) => F().date(d)).join(', ') }));
 }
 function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
+  termsSeen = new Set(); try { return fullCardInner(it, headingLevel); } finally { termsSeen = null; }
+}
+function fullCardInner(it: Item, headingLevel: string): HTMLElement {
   const c = text(it), o = it.outcome ? outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId), it.proposal.kind) : null;
   const more = h('details', { class: 'more', ...(state.more.has(it.id) ? { open: true } : {}), ontoggle: (e) => { const d = e.currentTarget as HTMLDetailsElement; if (d.open) state.more.add(it.id); else state.more.delete(it.id); } },
     h('summary', {}, t('more')),
@@ -236,7 +253,7 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, rich(b))))) : null,
       // the "still to do" note shows from the next morning on, not right after the decision
-      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' && (it.decidedOn ?? '') < vm.asOf ? h('p', { class: 'todonote' }, t('stepsStillToDo')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, rich(s)))),
+      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' ? h('p', { class: 'todonote' }, t((it.decidedOn ?? '') < vm.asOf ? 'stepsStillToDo' : 'stepsJustTaken')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, rich(s)))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w))))) :
         section(t('doTitle'), h('p', { class: 'decidednote' }, t('stepsForReference')), h('details', { class: 'more steps-done' }, h('summary', {}, t('showSteps')), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, rich(s)))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w)))))),
@@ -256,6 +273,8 @@ function summary(): HTMLElement {
   const failed = vm.sources.filter((x) => !x.ok);
   const stale = vm.followed.filter((i) => i.status === 'approved' && i.decidedOn && (Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000 > 7).length;
   const need = clientsNeedingMessage();
+  // past two weeks without the change in the account, a step goes to the team lead the same day
+  const veryStale = vm.followed.filter((i) => i.status === 'approved' && i.decidedOn && !(i.proposal.kind === 'budget_overpace' && i.decidedOn.slice(0, 7) < vm.asOf.slice(0, 7)) && (Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000 > 14).length;
   const head = open.length === 0 ? (vm.today.length ? t('allDone') : t('quiet', { n: vm.clients.length })) : open.length === 1 ? t('needsYou1') : t('needsYou', { n: open.length });
   return h('div', { class: 'summary' },
     h('h1', { tabindex: '-1', id: 'top' }, head),
@@ -263,11 +282,12 @@ function summary(): HTMLElement {
     vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
     waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionOne', { a: waiting, b: measuring })),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
+    veryStale ? h('p', { class: 'lead stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', h('a', { href: '#/followed' }, t(veryStale === 1 ? 'veryStale1' : 'veryStale', { n: veryStale }))) : null,
     // work without a card is counted next to the headline, and only the notes actually present are named
     need.watch + need.over ? h('p', { class: 'lead alsotoday' }, t('alsoToday'), ' ',
-      need.watch ? h('a', { href: '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t(need.watch === 1 ? 'alsoWatch1' : 'alsoWatch', { n: need.watch })) : null,
+      need.watch ? h('a', { href: need.watchId ? `#/clients/${encodeURIComponent(need.watchId)}` : '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t(need.watch === 1 ? 'alsoWatch1' : 'alsoWatch', { n: need.watch })) : null,
       need.watch && need.over ? ' · ' : null,
-      need.over ? h('a', { href: '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t(need.over === 1 ? 'alsoOver1' : 'alsoOver', { n: need.over })) : null) : null,
+      need.over ? h('a', { href: need.overId ? `#/clients/${encodeURIComponent(need.overId)}` : '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t(need.over === 1 ? 'alsoOver1' : 'alsoOver', { n: need.over })) : null) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'alert' }, t('storeWarn', { n: vm.storeWarnings })) : null,
@@ -275,8 +295,8 @@ function summary(): HTMLElement {
 }
 function listItem(it: Item, n: number, selected: boolean): HTMLElement {
   const c = text(it);
-  return h('a', { href: `#/today/${encodeURIComponent(it.id)}`, class: `mini ${it.proposal.cls}${selected ? ' sel' : ''}${it.status !== 'open' ? ' done' : ''}`, 'data-id': it.id, 'aria-current': selected ? 'true' : 'false' },
-    h('span', { class: 'ord', 'aria-hidden': 'true' }, String(n)),
+  return h('a', { href: `#/today/${encodeURIComponent(it.id)}`, class: `mini ${it.proposal.cls}${selected ? ' sel' : ''}${it.status !== 'open' && it.status !== 'approved' ? ' done' : ''}${it.status === 'approved' ? ' taken' : ''}`, 'data-id': it.id, 'aria-current': selected ? 'true' : 'false' },
+    h('span', { class: 'ord', 'aria-hidden': 'true' }, String(n)), h('span', { class: 'sr-only' }, t('rankOf', { n, all: vm.today.length }) + ' '),
     h('span', { class: 'minibody' }, h('span', { class: 'minihead' }, badge(it), it.status !== 'open' ? h('span', { class: 'state' }, h('span', { 'aria-hidden': 'true' }, it.status === 'refused' ? '✕ ' : it.status === 'deferred' ? '⏸ ' : '✓ '), t('short_' + it.status)) : null),
       h('span', { class: 'minititle' }, c.title), h('span', { class: 'muted small' }, c.client, ' · ', it.proposal.value ? t(it.proposal.kind === 'wasted_search_term' ? 'perMonthUpTo' : 'perMonth', { v: F().money(it.proposal.value.mid) }) : t('noMoney'))));
 }
@@ -289,7 +309,7 @@ function today(sel: string): HTMLElement {
 
 // ---------- clients ----------
 function clientsTable(): HTMLElement {
-  const Fm = F(), rank = { off: 0, at_risk: 1, unknown: 2, on: 3 } as Record<string, number>;
+  const Fm = F(), rank = { off: 0, at_risk: 1, unknown: 2, likely_on: 3, on: 4 } as Record<string, number>;
   // rows that need a message today (over the plan, or counting to check) come right after rows with open decisions
   const needs = (c: ViewModel['clients'][number]) => (c.overPct !== null || vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') ? 1 : 0);
   const isBroken = (c: ViewModel['clients'][number]) => (brokenFor(c.clientId) === 'broken' ? 1 : 0);
@@ -305,11 +325,11 @@ function clientsTable(): HTMLElement {
       h('td', { class: brokenFor(c.clientId) === 'broken' ? 'muted' : '' }, now),
       brokenFor(c.clientId) === 'broken' ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'), h('span', { class: 'sr-only' }, ' — ', t('brokenHereHelp')))) :
       c.goalTarget <= 0 ? h('td', { class: 'course c-unknown' }, h('span', { class: 'chip', title: t('noGoalCourseHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '?'), t('noGoalCourse'), h('span', { class: 'sr-only' }, ' — ', t('noGoalCourseHelp')))) :
-      h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '!' : '?'), t('course_' + c.course), h('span', { class: 'sr-only' }, ' — ', t(`course_${c.course}_help`)))),
+      h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'likely_on' ? '~' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '!' : '?'), t('course_' + c.course), h('span', { class: 'sr-only' }, ' — ', t(`course_${c.course}_help`)))),
       h('td', { class: over ? 'mark' : '' }, (c.monthPlan > 0 ? t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }) : t('projectedNoPlan', { p: Fm.money(c.monthProjected) })), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
-  const legendList = h('ul', { class: 'legend small' }, ...(['on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
+  const legendList = h('ul', { class: 'legend small' }, ...(['on', 'likely_on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
     h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, h('strong', {}, t('watchHere')), ': ', t('watchHereHelp')), h('li', {}, h('strong', {}, t('noGoalCourse')), ': ', t('noGoalCourseHelp')), h('li', {}, t('legendMark')), h('li', {}, t('progressHelp')));
   const legend = h('details', { class: 'legendbox', open: state.legendOpen, toggle: (e) => { state.legendOpen = (e.currentTarget as HTMLDetailsElement).open; persist(); } }, h('summary', {}, t('legendTitle')), legendList);
   return h('div', {}, legend, h('table', { class: 'data clients' },

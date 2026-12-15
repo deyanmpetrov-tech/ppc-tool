@@ -61,7 +61,8 @@ export function reduce(log: readonly LogEvent[]): Map<string, Item> {
       case 'refuse': it.status = 'refused'; it.decidedOn = e.date; it.reason = e.reason; break;
       case 'defer': it.status = 'deferred'; it.decidedOn = e.date; it.until = e.until; break;
       case 'undo': if (it.status === 'approved' || it.status === 'refused' || it.status === 'deferred') { it.status = 'open'; it.decidedOn = null; it.reason = null; it.until = null; } break;
-      case 'withdrawn': if (it.status === 'open' || it.status === 'deferred') it.status = 'withdrawn'; break;
+      // a budget step taken on but never seen closes on its own when its month has ended: it no longer applies
+      case 'withdrawn': if (it.status === 'open' || it.status === 'deferred' || (it.status === 'approved' && it.proposal.kind === 'budget_overpace')) it.status = 'withdrawn'; break;
       case 'change_seen': it.status = 'change_seen'; it.changeDate = e.changeDate; break;
       case 'measured': it.status = 'measured'; it.outcome = e.outcome; break; // a later, final reading replaces the provisional one
     }
@@ -82,6 +83,7 @@ export function planDay(res: EngineResult, log: readonly LogEvent[], params: Par
   const items = reduce(log), events: LogEvent[] = [], asOf = res.asOf;
   const live = new Map(res.candidates.map((p) => [p.id, p]));
   for (const it of items.values()) if (it.status === 'open' && !live.has(it.id)) events.push({ type: 'withdrawn', id: it.id, date: asOf });
+  for (const it of items.values()) if (it.status === 'approved' && it.proposal.kind === 'budget_overpace' && (it.decidedOn ?? asOf).slice(0, 7) < asOf.slice(0, 7)) events.push({ type: 'withdrawn', id: it.id, date: asOf });
   const eligible: Proposal[] = [];
   for (const p of res.candidates) {
     const it = items.get(p.id);

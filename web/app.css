@@ -64,10 +64,10 @@ table.data thead th { font-size: 13px; color: var(--muted); font-weight: 600; ba
 table.data td.num, table.data th.num, td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.mark { background: var(--mark); font-weight: 400; box-shadow: inset 3px 0 0 var(--warn); }
 tr.sel > th, tr.sel > td { background: var(--bg); } tr.expand > td { padding: 16px; background: var(--bg); }
-.c-off .chip { background: var(--broken-bg); color: var(--broken); border-color: transparent; } .c-on .chip { background: var(--opp-bg); color: var(--opp); border-color: transparent; } .c-at_risk .chip { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.c-off .chip { background: var(--broken-bg); color: var(--broken); border-color: transparent; } .c-on .chip { background: var(--opp-bg); color: var(--opp); border-color: transparent; } .c-likely_on .chip { background: transparent; color: var(--opp); border-color: var(--opp); } .c-at_risk .chip { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
 .v-confirmed strong, .v-restored strong { color: var(--opp); } .v-contradicted strong, .v-not_restored strong { color: var(--broken); }
 .term { position: relative; display: inline; } .termbtn { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1.5px dotted var(--line-strong); padding: 0; cursor: help; }
-.tip { display: none; position: absolute; left: 0; top: 100%; z-index: 20; width: min(360px, 80vw); padding: 10px 12px; background: var(--ink); color: var(--bg); border-radius: 8px; font-size: 14px; font-weight: 400; line-height: 1.4; text-transform: none; white-space: normal; }
+.tip { display: none; position: absolute; left: 0; top: 100%; z-index: 20; width: min(360px, calc(100vw - 32px)); padding: 10px 12px; background: var(--ink); color: var(--bg); border-radius: 8px; font-size: 14px; font-weight: 400; line-height: 1.4; text-transform: none; white-space: normal; }
 .term:hover .tip, .term:focus-within .tip, .term.open .tip { display: block; }
 /* list + detail */
 .split { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
