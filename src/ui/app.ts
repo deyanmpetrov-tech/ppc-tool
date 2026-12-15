@@ -49,7 +49,10 @@ const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : i
 /** The start key: taken once from the printed link (#k=…), kept in this tab only, sent as a header — never a cookie. */
 const KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
 async function api(path: string, body?: unknown): Promise<ViewModel> {
-  const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1', 'x-desk-key': KEY }, body: JSON.stringify(body) } : { headers: { 'x-desk-key': KEY } });
+  // a save that hangs is given up after 10 seconds and shown as not saved, so the desk never stays locked
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 10000);
+  const res = await fetch(path, body ? { signal: ctl.signal, method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1', 'x-desk-key': KEY }, body: JSON.stringify(body) } : { headers: { 'x-desk-key': KEY } });
+  clearTimeout(timer);
   const json = await res.json().catch(() => null);
   if (!res.ok || !json) throw new Error('not saved');
   return json as ViewModel;
@@ -61,6 +64,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   deciding = it.id;
   document.querySelectorAll(`[data-id="${CSS.escape(it.id)}"] .actions button, [data-id="${CSS.escape(it.id)}"] [data-act]`).forEach((b) => { (b as HTMLButtonElement).disabled = true; });
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
+  const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) pressed.textContent = t('saving'); announce(t('saving'));
   try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
   catch { state.error = t('notSaved'); state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
   if (!state.error) state.reasonsFor = '';
@@ -200,7 +204,7 @@ function brokenFor(clientId: string): 'broken' | 'over' | null {
 /** a budget card for this client was already shown or decided this month: no extra message is asked for */
 function budgetCardThisMonth(clientId: string): boolean {
   const monthStart = vm.asOf.slice(0, 8) + '01';
-  return [...vm.today, ...vm.followed].some((i) => i.proposal.clientId === clientId && i.proposal.kind === 'budget_overpace' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart));
+  return [...vm.today, ...vm.followed].some((i) => i.proposal.clientId === clientId && i.proposal.kind === 'budget_overpace' && i.status !== 'measured' && i.status !== 'withdrawn' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart));
 }
 /** a direct link to the broken item, so the status line itself says where to act */
 function brokenItemLink(clientId: string): HTMLElement | null {
@@ -213,7 +217,7 @@ function brokenItemLink(clientId: string): HTMLElement | null {
 function clientsNeedingMessage(): { watch: number; over: number; watchId: string | null; overId: string | null } {
   const monthStart = vm.asOf.slice(0, 8) + '01';
   const watch = vm.clients.filter((c) => vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId));
-  const over = vm.clients.filter((c) => c.overPct !== null && ![...vm.today, ...vm.followed].some((i) => i.proposal.clientId === c.clientId && i.proposal.kind === 'budget_overpace' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart)));
+  const over = vm.clients.filter((c) => c.overPct !== null && ![...vm.today, ...vm.followed].some((i) => i.proposal.clientId === c.clientId && i.proposal.kind === 'budget_overpace' && i.status !== 'measured' && i.status !== 'withdrawn' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart)));
   // with one client the link opens that client's page, with several the Clients table
   return { watch: watch.length, over: over.length, watchId: watch.length === 1 ? watch[0]!.clientId : null, overId: over.length === 1 ? over[0]!.clientId : null };
 }
@@ -291,7 +295,7 @@ function summary(): HTMLElement {
   return h('div', { class: 'summary' },
     h('h1', { tabindex: '-1', id: 'top' }, head),
     broken ? h('p', { class: 'lead' }, t('ofWhichBroken', { n: broken })) : null,
-    vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
+    vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + (need.watch + need.over + veryStaleItems.length ? t('progressExtra', { n: need.watch + need.over + veryStaleItems.length }) : '') + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
     waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionOne', { a: waiting, b: measuring })),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
     // work without a card is counted next to the headline, and only the notes actually present are named
@@ -338,7 +342,7 @@ function clientsTable(): HTMLElement {
       h('td', { class: brokenFor(c.clientId) === 'broken' ? 'muted' : '' }, now),
       brokenFor(c.clientId) === 'broken' ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'), h('span', { class: 'sr-only' }, ' — ', t('brokenHereHelp')))) :
       c.goalTarget <= 0 ? h('td', { class: 'course c-unknown' }, h('span', { class: 'chip', title: t('noGoalCourseHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '?'), t('noGoalCourse'), h('span', { class: 'sr-only' }, ' — ', t('noGoalCourseHelp')))) :
-      h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'likely_on' ? '~' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '!' : '?'), t('course_' + c.course), h('span', { class: 'sr-only' }, ' — ', t(`course_${c.course}_help`)))),
+      h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'likely_on' ? '~' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '↓' : '?'), t('course_' + c.course), h('span', { class: 'sr-only' }, ' — ', t(`course_${c.course}_help`)))),
       h('td', { class: over ? 'mark' : '' }, (c.monthPlan > 0 ? t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }) : t('projectedNoPlan', { p: Fm.money(c.monthProjected) })), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null, over && budgetCardThisMonth(c.clientId) ? h('span', { class: 'small muted' }, ' (', t('overHasCard'), ')') : null),
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });

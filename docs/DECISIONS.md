@@ -568,3 +568,11 @@ Google Ads counting broke. Rejected: a statistical test on the difference alone 
 question: the comparison is between an all-channel count and an ads-only floor).
 Designer: refusing with the keyboard now needs Tab to a reason (a double Enter recorded a refusal).
 The expert's keyboard morning grows from 6 to 7 key presses; accepted for safety.
+
+## D52 — A measured budget step does not cover the rest of its month (2026-12-15)
+Round 26 junior: a client whose budget step was measured as working early in the month, and whose spend
+rose over the plan again, got no "tell the account lead" line, while another over-plan client did.
+Only a budget step still in motion (open, said "I will do this", change seen, postponed, refused) now
+covers the month; measured or closed steps do not. Rejected: a second budget card in the same month
+(the engine's attention budget prefers one card per client per month; the message line is enough).
+A save that hangs is given up after 10 seconds and shown as "Not saved", so the desk never stays locked.

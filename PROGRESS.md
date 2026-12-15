@@ -1,5 +1,23 @@
 # Progress
 
+## Round 26 — senior PPC signs 37 of 37 (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: the junior had 1 unsure screen (a rule of mine about
+budget steps hid a needed message). Precision ≥ 90% four rounds running (100% this round); designer 0 high
+two rounds running.
+
+| Reviewer (round 26) | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | **37 of 37 (100%)**, LOW only | 1 LOW fixed |
+| Junior | 1 unsure / 0 unexplained / 5 of 5 unaided | 4 of 7 fixed (D52) |
+| Designer | **0 high**, 5 medium, 7 low | 2 medium fixed, 2 partly |
+
+Safety: 117 tests, 23 browser checks green.
+
+**Next:** 10 seeds on this commit; round 27 with junior and designer.
+
+---
+
 ## Round 25 — designer without high findings; precision above 90% a third time (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: the junior had 1 unsure screen (order of the extra

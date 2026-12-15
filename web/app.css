@@ -177,3 +177,5 @@ table.followed.noclient td:nth-child(1) { min-width: 28ch; } table.followed.nocl
 table.clients td.num, table.clients th.num { min-width: 9ch; }
 .todonote { background: var(--warn-bg); color: var(--ink); border-left: 4px solid var(--warn); padding: 8px 12px; border-radius: 4px; }
 .card.decided { border-left-color: var(--line-strong); }
+/* a step taken on keeps a warning edge, not the red "fix first" edge */
+.mini.taken { border-left-color: var(--warn); }
