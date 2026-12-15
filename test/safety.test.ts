@@ -105,6 +105,15 @@ describe('rule 5: decisions are never lost and can be undone', () => {
     expect(desk.log.length).toBe(len); expect(reduce(desk.log).get(it0.id)!.status).toBe('approved');
     desk.decide({ type: 'undo', id: it0.id }); expect(() => desk.decide({ type: 'undo', id: it0.id })).toThrow();
   });
+  it('round 29: the same press sent twice (a retry after a slow answer) is applied once and answers as saved', () => {
+    const w = setup(); const desk = new Desk(w.goals(), () => undefined);
+    const vm = desk.morning(w.snapshot()); const it0 = vm.today[0]!;
+    desk.decide({ type: 'approve', id: it0.id, req: 'abcdef0123456789' }); const len = desk.log.length;
+    expect(() => desk.decide({ type: 'approve', id: it0.id, req: 'abcdef0123456789' })).not.toThrow();
+    expect(desk.log.length).toBe(len);
+    expect(() => desk.decide({ type: 'approve', id: it0.id, req: 'ffff0000ffff0000' })).toThrow();
+    expect(() => desk.decide({ type: 'approve', id: it0.id, req: 'NOT valid!' })).toThrow();
+  });
   it('every event is persisted before it takes effect; undo restores the open state and keeps the history', () => {
     const w = setup(), persisted: unknown[] = []; const desk = new Desk(w.goals(), (e) => persisted.push(e));
     const vm = desk.morning(w.snapshot()); const it0 = vm.today[0]!;

@@ -73,14 +73,22 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
   const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) pressed.textContent = t('saving'); announce(t('saving'));
   const slow = setTimeout(() => { announce(t('savingSlow')); if (pressed) pressed.textContent = t('savingSlowShort'); }, 4000);
-  try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
+  // one id per press: if the answer is slow the same request is sent once more, and the desk applies it only once
+  const req = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const body = reason ? { type, id: it.id, reason, req } : { type, id: it.id, req };
+  try {
+    try { vm = await api('/api/decide', body); } catch (e) { if (!(e instanceof NoAnswer)) throw e; vm = await api('/api/decide', body); }
+    state.error = '';
+  }
   catch (e) {
-    // after any failure, read back what is stored and say exactly that; the store accepts a decision only for an
-    // item that still waits, so pressing again can never record a second decision
     let saved = false;
-    try { const fresh = await api('/api/vm'); vm = fresh; const now = [...fresh.today, ...fresh.followed].find((x) => x.id === it.id); saved = !!now && now.status === EXPECTED[type];
-      state.error = saved ? '' : t(type === 'undo' ? 'undoNotSaved' : e instanceof NoAnswer ? 'notSavedYet' : 'notSaved'); }
-    catch { state.error = t('unsureSaved'); }
+    if (e instanceof NoAnswer) state.error = t('unsureSaved'); // two slow answers: say only what is known
+    else {
+      // the desk refused or failed: read back what is stored and say exactly that
+      try { const fresh = await api('/api/vm'); vm = fresh; const now = [...fresh.today, ...fresh.followed].find((x) => x.id === it.id); saved = !!now && now.status === EXPECTED[type];
+        state.error = saved ? '' : now && now.status !== 'open' && type !== 'undo' ? t('alreadyRecorded', { s: t('status_' + now.status) }) : t(type === 'undo' ? 'undoNotSaved' : 'notSaved'); }
+      catch { state.error = t('saveError'); }
+    }
     if (!saved) { state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
   }
   clearTimeout(slow);
@@ -167,8 +175,8 @@ function statusBanner(it: Item): HTMLElement | null {
   return h('div', { class: `banner st-${it.status}` }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null,
       // a failed Undo is shown here, beside the button that failed
       state.error && state.errorFor === it.id ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null),
-    h('div', { class: 'row' }, canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null,
-      nextOpen(it) ? h('button', { type: 'button', class: 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null));
+    h('div', { class: 'row' }, nextOpen(it) ? h('button', { type: 'button', class: 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null,
+      canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null));
 }
 /** The next item still waiting for a decision on Today, after this one (wrapping round), if any. */
 function nextOpen(it: Item): Item | null {
@@ -419,7 +427,7 @@ function settingsSection(): HTMLElement {
   const sig = (x: number) => x.toLocaleString(state.lang === 'bg' ? 'bg-BG' : 'en-GB', { maximumSignificantDigits: 4 });
   const label = (name: string) => (UI[`param_${name}`] ? t(`param_${name}`) : name);
   const why = (name: string) => { const last = [...vm.paramHistory].reverse().find((x) => x.name === name)!; return last.by === 'learning' ? t('setByLearning', { d: Fm.date(last.date), why: last.ruleKey && UI[`rule_${last.ruleKey}`] ? t(`rule_${last.ruleKey}`) : '' }) : t('setByHuman', { d: Fm.date(last.date) }); };
-  const reset = async (name: string) => { if (goalSaving) return; goalSaving = true; try { vm = await api('/api/reset', { name }); state.error = ''; } catch (e) { state.error = t(e instanceof NoAnswer ? 'unsureSaved' : 'resetNotSaved'); try { vm = await api('/api/vm'); } catch { /* keep what is shown */ } } finally { goalSaving = false; } render(); };
+  const reset = async (name: string) => { if (goalSaving) return; goalSaving = true; try { vm = await api('/api/reset', { name }); state.error = ''; } catch (e) { state.error = t(e instanceof NoAnswer ? 'unsureSaved' : 'resetNotSaved'); try { vm = await api('/api/vm'); } catch { /* keep what is shown */ } } finally { goalSaving = false; } render(); ((document.querySelector('#settings summary') ?? document.querySelector('main h1')) as HTMLElement | null)?.focus(); };
   return h('details', { class: 'more', id: 'settings' }, h('summary', {}, t('settingsTitle')), h('p', { class: 'small' }, t('settingsIntro')),
     state.error ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null,
     changed.length ? h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('setCol')), h('th', { class: 'num' }, t('setNow')), h('th', { class: 'num' }, t('setDefault')), h('th', {}, t('setWhy')), h('th', {}, ''))),

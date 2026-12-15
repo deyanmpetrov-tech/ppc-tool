@@ -39,10 +39,10 @@ export interface ViewModel {
 
 /** What a human may send. Anything else is rejected. */
 export const Decision = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('approve'), id: z.string().min(1).max(400) }).strict(),
-  z.object({ type: z.literal('refuse'), id: z.string().min(1).max(400), reason: z.enum(REFUSE_REASON_KEYS) }).strict(),
-  z.object({ type: z.literal('defer'), id: z.string().min(1).max(400) }).strict(),
-  z.object({ type: z.literal('undo'), id: z.string().min(1).max(400) }).strict(),
+  z.object({ type: z.literal('approve'), id: z.string().min(1).max(400), req: z.string().regex(/^[a-z0-9]{8,40}$/).optional() }).strict(),
+  z.object({ type: z.literal('refuse'), id: z.string().min(1).max(400), reason: z.enum(REFUSE_REASON_KEYS), req: z.string().regex(/^[a-z0-9]{8,40}$/).optional() }).strict(),
+  z.object({ type: z.literal('defer'), id: z.string().min(1).max(400), req: z.string().regex(/^[a-z0-9]{8,40}$/).optional() }).strict(),
+  z.object({ type: z.literal('undo'), id: z.string().min(1).max(400), req: z.string().regex(/^[a-z0-9]{8,40}$/).optional() }).strict(),
 ]);
 export type Decision = z.infer<typeof Decision>;
 const GoalFields = { kind: z.enum(['cpa', 'roas']), target: z.number().finite().positive().max(1e5), monthlyBudget: z.number().finite().positive().max(1e7),
@@ -138,13 +138,16 @@ export class Desk {
 
   decide(input: unknown) {
     const d = Decision.parse(input); if (!this.#last) throw new Error('no morning run yet');
+    // the same press sent again (a retry after a slow answer) is already applied: nothing more to do
+    if (d.req && this.#log.some((e) => 'req' in e && e.req === d.req && e.id === d.id)) return;
+    const r = d.req ? { req: d.req } : {};
     const date = this.#last.snap.asOf, it = reduce(this.#log).get(d.id);
     if (!it) throw new Error('unknown item');
-    if (d.type === 'undo') { if (!['approved', 'refused', 'deferred'].includes(it.status)) throw new Error(`nothing to undo: item is ${it.status}`); this.#append([{ type: 'undo', id: d.id, date }]); return; }
+    if (d.type === 'undo') { if (!['approved', 'refused', 'deferred'].includes(it.status)) throw new Error(`nothing to undo: item is ${it.status}`); this.#append([{ type: 'undo', id: d.id, date, ...r }]); return; }
     if (it.status !== 'open') throw new Error(`cannot ${d.type} an item that is ${it.status}`);
-    if (d.type === 'approve') this.#append([{ type: 'approve', id: d.id, date }]);
-    else if (d.type === 'refuse') this.#append([{ type: 'refuse', id: d.id, date, reason: d.reason }]);
-    else this.#append([{ type: 'defer', id: d.id, date, until: addDays(date, 7) }]);
+    if (d.type === 'approve') this.#append([{ type: 'approve', id: d.id, date, ...r }]);
+    else if (d.type === 'refuse') this.#append([{ type: 'refuse', id: d.id, date, reason: d.reason, ...r }]);
+    else this.#append([{ type: 'defer', id: d.id, date, until: addDays(date, 7), ...r }]);
   }
 
   morning(snapshotIn: unknown): ViewModel {

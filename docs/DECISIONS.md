@@ -596,3 +596,11 @@ second mechanism to keep in step).
 Senior PPC: the target-change card now describes the reading the measure really makes (learning week
 skipped, read twice) and promises a next step only after a reading that worked and fresh data still clearly
 above the goal.
+
+## D55 — Each press carries an id; a slow answer is resent once (2026-12-15)
+Third round of high findings on saving (D53, D54): a read-back after a timeout can race a request that
+lands later. The page now gives each press a random id and, on a slow answer, sends the same press once
+more; the desk applies an id once and answers the repeat as saved. Two slow answers make no definite
+claim. Rejected: polling the store (still a race); longer timeouts (move the problem).
+Junior round 29 was clean. To keep the stopping rule reachable, junior-facing texts change in round 29 only
+where a reviewer found something that could mislead (BG heading, #8, #31).

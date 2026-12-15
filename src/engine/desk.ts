@@ -10,10 +10,11 @@ import { rank } from './run';
 
 export type LogEvent =
   | { type: 'shown'; id: string; date: string; proposal: Proposal }
-  | { type: 'approve'; id: string; date: string }
-  | { type: 'refuse'; id: string; date: string; reason: string }
-  | { type: 'defer'; id: string; date: string; until: string }
-  | { type: 'undo'; id: string; date: string }
+  // req: the page's id for one press, so a request sent twice is applied once
+  | { type: 'approve'; id: string; date: string; req?: string }
+  | { type: 'refuse'; id: string; date: string; reason: string; req?: string }
+  | { type: 'defer'; id: string; date: string; until: string; req?: string }
+  | { type: 'undo'; id: string; date: string; req?: string }
   | { type: 'withdrawn'; id: string; date: string }
   | { type: 'change_seen'; id: string; date: string; changeDate: string }
   | { type: 'measured'; id: string; date: string; outcome: Outcome }

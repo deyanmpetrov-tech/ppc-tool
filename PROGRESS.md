@@ -1,5 +1,22 @@
 # Progress
 
+## Round 29 — the junior is clean again; saving made race-free (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: one clean junior round (needs two in a row);
+designer 2 high (fixed, not re-judged).
+
+| Reviewer (round 29) | Result | After the fixes of this round |
+|---|---|---|
+| Junior | **0 unsure / 0 unexplained / 5 of 5 unaided** | 1 BG wording fixed; rest left on purpose |
+| Senior PPC | 35 of 37 (94.6%), 0 high, 2 medium | both fixed |
+| Designer | 2 high, 7 medium, 6 low | both high, 2 medium, 1 low fixed (D55) |
+
+Safety: 119 tests, 24 browser checks green. 10 seeds green on b512c13.
+
+**Next:** 10 seeds; round 30 — the junior's second clean round would meet that part of the stopping rule.
+
+---
+
 ## Round 28 — saving made honest; budget and target wording (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: junior 1 unsure screen; designer 2 high (fixed, not
