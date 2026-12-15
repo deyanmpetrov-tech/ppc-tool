@@ -64,7 +64,7 @@ table.data thead th { font-size: 13px; color: var(--muted); font-weight: 600; ba
 table.data td.num, table.data th.num, td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.mark { background: var(--mark); font-weight: 400; box-shadow: inset 3px 0 0 var(--warn); }
 tr.sel > th, tr.sel > td { background: var(--bg); } tr.expand > td { padding: 16px; background: var(--bg); }
-.c-off .chip { background: var(--broken-bg); color: var(--broken); border-color: transparent; } .c-on .chip { background: var(--opp-bg); color: var(--opp); border-color: transparent; } .c-at_risk .chip { background: transparent; color: var(--muted); }
+.c-off .chip { background: var(--broken-bg); color: var(--broken); border-color: transparent; } .c-on .chip { background: var(--opp-bg); color: var(--opp); border-color: transparent; } .c-at_risk .chip { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
 .v-confirmed strong, .v-restored strong { color: var(--opp); } .v-contradicted strong, .v-not_restored strong { color: var(--broken); }
 .term { position: relative; display: inline; } .termbtn { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1.5px dotted var(--line-strong); padding: 0; cursor: help; }
 .tip { display: none; position: absolute; left: 0; top: 100%; z-index: 20; width: min(360px, 80vw); padding: 10px 12px; background: var(--ink); color: var(--bg); border-radius: 8px; font-size: 14px; font-weight: 400; line-height: 1.4; text-transform: none; white-space: normal; }
@@ -132,7 +132,8 @@ table.followed td:nth-child(3) { white-space: nowrap; }
 /* round 10 */
 .mini { flex-shrink: 0; }
 .mini.sel:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-html { scroll-padding-top: 96px; scroll-padding-bottom: 110px; }
+html { scroll-padding-top: 96px; scroll-padding-bottom: calc(var(--barh, 94px) + 16px); }
+.todecision { display: inline-block; margin: 0 0 6px; }
 .cardbody :focus-visible { scroll-margin-top: 96px; scroll-margin-bottom: 110px; }
 .goalform { grid-template-columns: minmax(0, max-content) minmax(0, 320px); }
 .goalform .banner { grid-column: 1 / -1; margin: 0; }

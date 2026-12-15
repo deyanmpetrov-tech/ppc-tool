@@ -60,7 +60,10 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   if (!state.error) state.reasonsFor = '';
   render();
   if (state.error && type === 'refuse' && reason) { (document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-reason="${CSS.escape(reason)}"]`) as HTMLElement | null)?.focus(); return; }
-  const sel = `[data-id="${CSS.escape(it.id)}"] [data-act="${type === 'undo' ? 'approve' : 'undo'}"]`; (document.querySelector(sel) as HTMLElement | null)?.focus();
+  // after a decision focus goes to "Next decision" (or the banner's Undo when nothing is left), so a second Enter never undoes it
+  const scope = `[data-id="${CSS.escape(it.id)}"]`;
+  const target = type === 'undo' ? document.querySelector(`${scope} [data-act="approve"]`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} [data-act="undo"]`));
+  (target as HTMLElement | null)?.focus();
   announce(state.error || (type === 'undo' ? t('undo') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
 const live = h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }); document.body.append(live);
@@ -84,7 +87,15 @@ function termChip(key: string, label?: string): HTMLElement {
   return wrap;
 }
 /** Wrap glossary words found in a sentence. */
+/** quoted text is a menu or button name to find on screen: it is never marked as a term */
+const QUOTED = /(„[^“”]*[“”]|“[^”]*”|"[^"]*")/;
 function rich(textIn: string): DocumentFragment {
+  const frag = document.createDocumentFragment();
+  const parts = textIn.split(QUOTED);
+  if (parts.length > 1) { parts.forEach((part, i) => frag.append(i % 2 ? part : richPlain(part))); return frag; }
+  return richPlain(textIn);
+}
+function richPlain(textIn: string): DocumentFragment {
   const frag = document.createDocumentFragment();
   let rest = textIn;
   while (rest.length) {
@@ -169,11 +180,19 @@ function brokenFor(clientId: string): 'broken' | 'over' | null {
   const its = [...vm.today, ...vm.followed].filter((i) => i.proposal.clientId === clientId && i.proposal.cls === 'broken' && (i.status === 'open' || i.status === 'approved'));
   return !its.length ? null : its.every((i) => i.proposal.kind === 'budget_overpace') ? 'over' : 'broken'; // spending over the budget is named as such, not as "something broken"
 }
+/** a direct link to the broken item, so the status line itself says where to act */
+function brokenItemLink(clientId: string): HTMLElement | null {
+  const it = [...vm.today, ...vm.followed].find((i) => i.proposal.clientId === clientId && i.proposal.cls === 'broken' && i.proposal.kind !== 'budget_overpace' && (i.status === 'open' || i.status === 'approved'));
+  if (!it) return null;
+  return h('a', { href: it.status === 'open' ? `#/today/${encodeURIComponent(it.id)}` : `#/item/${encodeURIComponent(it.id)}` }, h('strong', {}, t('whatToDo')));
+}
 /** Clients that need a message to the lead today without a card: counting to check, or spend over the plan with no budget step. */
-function clientsNeedingMessage(): number {
+/** clients that need something today without a card: a counting check, or a message about spend over plan */
+function clientsNeedingMessage(): { watch: number; over: number } {
   const monthStart = vm.asOf.slice(0, 8) + '01';
-  return vm.clients.filter((c) => (vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId))
-    || (c.overPct !== null && ![...vm.today, ...vm.followed].some((i) => i.proposal.clientId === c.clientId && i.proposal.kind === 'budget_overpace' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart)))).length;
+  const watch = vm.clients.filter((c) => vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId)).length;
+  const over = vm.clients.filter((c) => c.overPct !== null && ![...vm.today, ...vm.followed].some((i) => i.proposal.clientId === c.clientId && i.proposal.kind === 'budget_overpace' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart))).length;
+  return { watch, over };
 }
 /** A card about stopped counting is on the desk or being followed for this client: then a watch line would only repeat it. */
 function trackingCardFor(clientId: string): boolean {
@@ -212,13 +231,14 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
     h('div', { class: 'cardbody' },
       h('header', {}, badge(it), h('span', { class: 'where' }, c.client, c.where ? ' · ' + c.where : '')),
       h(headingLevel, { id: `h-${cssId(it.id)}`, class: 'headline', tabindex: '-1' }, c.headline),
+      it.status === 'open' ? h('a', { href: '#', class: 'todecision small', onclick: (e: Event) => { e.preventDefault(); (document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions button`) as HTMLElement | null)?.focus(); } }, t('toDecision')) : null,
       worthLine(it, c), repeatNote(it), statusBanner(it),
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
-      c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, b)))) : null,
+      c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, rich(b))))) : null,
       // the "still to do" note shows from the next morning on, not right after the decision
-      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' && (it.decidedOn ?? '') < vm.asOf ? h('p', { class: 'todonote' }, t('stepsStillToDo')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
+      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' && (it.decidedOn ?? '') < vm.asOf ? h('p', { class: 'todonote' }, t('stepsStillToDo')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, rich(s)))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w))))) :
-        section(t('doTitle'), h('p', { class: 'decidednote' }, t('stepsForReference')), h('details', { class: 'more steps-done' }, h('summary', {}, t('showSteps')), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
+        section(t('doTitle'), h('p', { class: 'decidednote' }, t('stepsForReference')), h('details', { class: 'more steps-done' }, h('summary', {}, t('showSteps')), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, rich(s)))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w)))))),
       // why comes after what to do: the steps are seen before the always-visible approve button invites a click
       section(t('whyTitle'), h('p', { class: 'strength' }, h('strong', {}, c.strength, '. '), h('span', { class: 'muted' }, c.strengthHelp)), h('ul', {}, ...c.why.map((w) => h('li', {}, rich(w))))),
@@ -235,6 +255,7 @@ function summary(): HTMLElement {
   const waiting = vm.followed.filter((i) => i.status === 'approved').length, measuring = vm.followed.filter((i) => i.status === 'change_seen').length;
   const failed = vm.sources.filter((x) => !x.ok);
   const stale = vm.followed.filter((i) => i.status === 'approved' && i.decidedOn && (Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000 > 7).length;
+  const need = clientsNeedingMessage();
   const head = open.length === 0 ? (vm.today.length ? t('allDone') : t('quiet', { n: vm.clients.length })) : open.length === 1 ? t('needsYou1') : t('needsYou', { n: open.length });
   return h('div', { class: 'summary' },
     h('h1', { tabindex: '-1', id: 'top' }, head),
@@ -242,7 +263,11 @@ function summary(): HTMLElement {
     vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
     waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionOne', { a: waiting, b: measuring })),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
-    clientsNeedingMessage() ? h('p', { class: 'muted' }, h('a', { href: '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('needMessage', { n: clientsNeedingMessage() }))) : null,
+    // work without a card is counted next to the headline, and only the notes actually present are named
+    need.watch + need.over ? h('p', { class: 'lead alsotoday' }, t('alsoToday'), ' ',
+      need.watch ? h('a', { href: '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t(need.watch === 1 ? 'alsoWatch1' : 'alsoWatch', { n: need.watch })) : null,
+      need.watch && need.over ? ' · ' : null,
+      need.over ? h('a', { href: '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t(need.over === 1 ? 'alsoOver1' : 'alsoOver', { n: need.over })) : null) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'alert' }, t('storeWarn', { n: vm.storeWarnings })) : null,
@@ -280,7 +305,7 @@ function clientsTable(): HTMLElement {
       h('td', { class: brokenFor(c.clientId) === 'broken' ? 'muted' : '' }, now),
       brokenFor(c.clientId) === 'broken' ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'), h('span', { class: 'sr-only' }, ' — ', t('brokenHereHelp')))) :
       c.goalTarget <= 0 ? h('td', { class: 'course c-unknown' }, h('span', { class: 'chip', title: t('noGoalCourseHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '?'), t('noGoalCourse'), h('span', { class: 'sr-only' }, ' — ', t('noGoalCourseHelp')))) :
-      h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '~' : '?'), t('course_' + c.course), h('span', { class: 'sr-only' }, ' — ', t(`course_${c.course}_help`)))),
+      h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '!' : '?'), t('course_' + c.course), h('span', { class: 'sr-only' }, ' — ', t(`course_${c.course}_help`)))),
       h('td', { class: over ? 'mark' : '' }, (c.monthPlan > 0 ? t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }) : t('projectedNoPlan', { p: Fm.money(c.monthProjected) })), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
@@ -295,7 +320,7 @@ function clientDetail(clientId: string): HTMLElement {
   const c = vm.clients.find((x) => x.clientId === clientId); if (!c) return h('p', {}, '—');
   const items = vm.today.filter((i) => i.proposal.clientId === clientId), followed = vm.followed.filter((i) => i.proposal.clientId === clientId), refs = vm.refusals.filter((r) => r.clientId === clientId);
   return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
-    brokenFor(c.clientId) === 'broken' ? h('p', {}, h('strong', {}, t('brokenHere')), ' — ', t('brokenHerePage')) :
+    brokenFor(c.clientId) === 'broken' ? h('p', {}, h('strong', {}, t('brokenHere')), ' — ', t('brokenHerePage'), ' ', brokenItemLink(c.clientId)) :
     c.goalTarget > 0 ? h('div', { class: 'statusblock' }, h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(c.course === 'at_risk' || c.course === 'off' ? `course_${c.course}_page` : `course_${c.course}_help`), refs.some((r) => r.reasonKey === 'tracking_watch') ? ' ' + t('courseInDoubt') : null), h('p', {}, t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '')) : h('p', {}, h('strong', {}, rich(t('goalNone')))),
     ...refs.filter((r) => r.reasonKey === 'tracking_watch' && !trackingCardFor(clientId)).map((r) => (() => { const w = watchParts(r, state.lang); return h('div', { class: 'watchbox', role: 'note' }, h('h2', {}, t('boxCountingCheck')), h('p', {}, w.lead), h('ol', {}, ...w.steps.map((x) => h('li', {}, rich(x)))), h('p', { class: 'small' }, w.after)); })()),
     (() => { const pct = c.overPct;
@@ -318,7 +343,9 @@ function reportSection(c: ViewModel['clients'][number]): HTMLElement {
   const r = reportText(pl.report, c.name, c.vertical, vm.names, state.lang), whole = [r.title, '', ...r.paragraphs].join('\n');
   const btn = h('button', { type: 'button', class: 'btn', id: 'report-copy', onclick: () => { copyOrSay(whole, btn, 'reportCopy'); } }, t('reportCopy'));
   const ev = pl.report.evidence.map((e) => evidenceRow(e, state.lang));
-  return part(t('reportTitleShort'), h('p', { class: 'small muted' }, t('reportForLead')), h('details', { class: 'more', id: 'report' }, h('summary', {}, r.title),
+  return part(t('reportTitleShort'), h('p', { class: 'small muted' }, t('reportForLead')),
+    brokenFor(c.clientId) === 'broken' ? h('p', { class: 'banner st-refused' }, t('reportUnreliable')) : null,
+    h('details', { class: 'more', id: 'report' }, h('summary', {}, r.title),
     h('p', { class: 'muted small' }, r.note), h('blockquote', { class: 'msg' }, ...r.paragraphs.map((x) => h('p', {}, x))), btn,
     h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), h('th', {}, t('evHow')))),
       h('tbody', {}, ...ev.map((x) => h('tr', {}, h('td', {}, x.metric), h('td', { class: 'num' }, x.value), h('td', {}, x.period), h('td', { class: 'mono' }, x.how)))))));
@@ -441,6 +468,9 @@ function shell(content: HTMLElement): HTMLElement {
 }
 
 let lastRoute: string | null = null;
+// the scroll margin follows the decision bar's real height, so focus never hides under it when reasons or an error open
+const barObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((es) => { for (const e of es) document.documentElement.style.setProperty('--barh', `${Math.ceil(e.target.getBoundingClientRect().height)}px`); });
+function watchBar(): void { if (!barObserver) return; barObserver.disconnect(); const bar = document.querySelector('.card .actions'); if (bar) barObserver.observe(bar); }
 function render() {
   const r = route();
   document.documentElement.lang = state.lang;
@@ -451,6 +481,7 @@ function render() {
   const active = document.activeElement as HTMLElement | null, act = active?.dataset?.act, inItem = active?.closest?.('[data-id]')?.getAttribute('data-id'), activeId = active?.id;
   const pane = document.querySelector('.cardbody'), paneY = pane?.scrollTop ?? 0, paneFor = pane?.parentElement?.getAttribute('data-id'), y = window.scrollY;
   document.getElementById('root')!.replaceChildren(shell(content));
+  watchBar();
   const key = `${r.view}/${r.id}`, moved = lastRoute !== null && key !== lastRoute, viewChanged = lastRoute !== null && key.split('/')[0] !== lastRoute.split('/')[0]; lastRoute = key;
   if (moved) {
     const card = r.view === 'today' && !viewChanged ? document.querySelector('.pane .card') as HTMLElement | null : null;

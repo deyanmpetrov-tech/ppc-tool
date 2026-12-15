@@ -259,7 +259,7 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
         daysLeft: remaining, canStillSave: r2(Math.min(projectedNow - g.monthlyBudget, savedDay * remaining)),
         // where the month ends AFTER the step, and what daily spend of this campaign would land exactly on the agreed budget
         monthAfter: r2(spentSoFar + (othersDay + afterDay) * remaining), monthAfterCap: r2(spentSoFar + (othersDay + newBudget) * remaining),
-        monthJustStarted: dayOfMonth <= 3 ? 1 : 0, stillOver: r2(Math.max(0, spentSoFar + (othersDay + newBudget) * remaining - g.monthlyBudget)), isBrand: camp.role === 'brand' ? 1 : 0,
+        monthJustStarted: dayOfMonth <= 3 ? 1 : 0, stillOverLow: r2(Math.max(0, spentSoFar + (othersDay + afterDay) * remaining - g.monthlyBudget)), stillOver: r2(Math.max(0, spentSoFar + (othersDay + newBudget) * remaining - g.monthlyBudget)), isBrand: camp.role === 'brand' ? 1 : 0,
         othersDay: r2(othersDay), landPerDay: r2(Math.max(0, (g.monthlyBudget - spentSoFar - othersDay * remaining) / remaining)), spentSoFar: r2(spentSoFar),
         // "too late" is said only when it is true: the agreed budget is already spent
         tooLate: spentSoFar >= g.monthlyBudget ? 1 : 0,

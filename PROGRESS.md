@@ -1,5 +1,23 @@
 # Progress
 
+## Round 22 — the junior's first clean round; budget wording fixed (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: precision 75.7% this round (fixes not re-judged);
+the junior needs a second consecutive clean round. Campaign drafts deferred by the owner (D46).
+
+| Reviewer (round 22) | Result | After the fixes of this round |
+|---|---|---|
+| Junior | **0 unsure / 0 unexplained / 5 of 5 unaided** (first clean round) | 10 of 12 fixed |
+| Senior PPC | 28 of 37 (75.7%); 1 high, 3 medium | high and all medium fixed (D48) |
+| Designer | 0 high, 7 medium, 6 low | 6 of 7 medium fixed (D22-5 long steps open) |
+
+Scores unchanged (no engine change). Safety: 116 tests, 21 browser checks green. 10 seeds green on
+ddeb6b5.
+
+**Next:** 10 seeds on this commit; round 23 with senior PPC, junior and designer.
+
+---
+
 ## Round 21 — a hidden-steps regression caught by two reviewers; browser check added (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: precision 86.5% this round (fixes not re-judged);

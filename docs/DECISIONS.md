@@ -524,3 +524,13 @@ checks stayed green. Every open and every decided card must now show at least on
 browser check, which was run against the broken commit and fails there. Lesson recorded: interface code
 changes are verified in the browser, not only by the type checker and unit tests.
 Also: broken cards can be refused only as "Already handled another way" (budget: also "client approved").
+
+## D48 — Budget outcomes stated as a range; focus after a decision moves forward (2026-12-15)
+Round 22 senior PPC (HIGH): budget cards called the upper bound (the restored cap spent in full) the
+probable result. A card now says "will be over" only when even the low end (this campaign at its recent
+pace) is over the plan; otherwise lead and client messages give the range. Rejected: showing only the
+midpoint (hides that the overspend may not happen); keeping the upper bound with a caveat (the reviewer
+read it as the claim).
+Designer: after a decision, focus moves to "Next decision", not to Undo, so a double Enter cannot undo.
+Rejected: focus on the status text (one more Tab to move on); a confirmation on Undo (slows the expert).
+Quoted menu and button names are never marked as glossary terms (they must match the screen).
