@@ -475,3 +475,10 @@ reading GA4 through the Ads server (it does not expose GA4); a GA4 Data API clie
 would need credentials in the desk, against rule 1); asking for more GA4 metrics (not needed by any check).
 Verified: tests with a stand-in GA4 server (malformed and negative rows left out; property numbers
 and error text never reach the snapshot), and `npm run live` end to end against the stand-in Ads server.
+
+## D41 — Round 16: broken items escalate the same day; old budget steps expire with their month (2026-12-15)
+- On broken cards the fallback when the lead cannot be reached is the team lead the same day, never
+  "ask me again in a week" (a rejected ad or an overspend keeps costing while it waits).
+- A budget step approved in a month that has ended is not to be made later; the desk says so.
+- One rule for the counting test: a form enquiry the junior sends; a test order only with the lead.
+- Steps of a decided card are folded; how to undo and when it is read stay visible.

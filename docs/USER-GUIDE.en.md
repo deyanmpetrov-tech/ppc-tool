@@ -55,8 +55,8 @@ change anything. Later the desk sees your change in the account and tells you wh
   (spend and results as ranges), its goal, and why nothing else is proposed.
 - **"Counting? Check"** next to a client name means no result has been counted for a few days —
   unusual for that client, but not yet certain to be a fault. Open the client: a box at the top says
-  how many results would normally have been counted and offers a short test (an enquiry through the
-  website form, or a test order agreed with the account lead), checked the next day in Google Ads →
+  how many results would normally have been counted and offers a short test (one enquiry through the
+  website form that you send yourself, or for a shop a test order only after the account lead agrees), checked the next day in Google Ads →
   Goals → Summary. If the test is not counted, tell the lead. If you do nothing, the desk decides on
   its own within days and then shows a "Broken" card.
 - **Spend over the plan with no card**: the client page has a note with the figures. Tell the
@@ -66,7 +66,8 @@ change anything. Later the desk sees your change in the account and tells you wh
   corrects it under "Enter or correct the goal". Every change of a goal is recorded with its date.
 - **Followed actions** — everything you said yes to: waiting for your change, being measured,
   or measured. A fix of something broken is checked within days. Other changes are read about two to four weeks after the change, sometimes in two steps ("First measurement done", then the final reading). The "Result" column
-  says one of: "Fixed" (something broken works again), "Worked" (the gain is clear), "Did not
+  says one of: "Fixed" (something broken works again), "Worked" (the gain is clear), "Back within the budget then" (a budget fix: spend came down after the
+  change; later months are judged on their own), "Did not
   work", "Change made — effect not measurable yet" (a later reading follows) or "Change made —
   cannot tell if it helped". The last one is normal for small accounts,
   is not a failure and needs nothing from you. To undo a decision you made by mistake, open the item

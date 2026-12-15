@@ -61,8 +61,8 @@ table.data { width: 100%; border-collapse: collapse; background: var(--surface);
 table.data caption { text-align: left; font-weight: 600; padding: 6px 0; }
 table.data th, table.data td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.data thead th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); position: sticky; top: 68px; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-td.mark { background: var(--mark); font-weight: 600; box-shadow: inset 3px 0 0 var(--warn); }
+table.data td.num, table.data th.num, td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.mark { background: var(--mark); font-weight: 400; box-shadow: inset 3px 0 0 var(--warn); }
 tr.sel > th, tr.sel > td { background: var(--bg); } tr.expand > td { padding: 16px; background: var(--bg); }
 .c-off .chip { background: var(--broken-bg); color: var(--broken); border-color: transparent; } .c-on .chip { background: var(--opp-bg); color: var(--opp); border-color: transparent; } .c-at_risk .chip { background: transparent; color: var(--muted); }
 .v-confirmed strong, .v-restored strong { color: var(--opp); } .v-contradicted strong, .v-not_restored strong { color: var(--broken); }
@@ -162,3 +162,6 @@ table.followed.noclient td:nth-child(1) { min-width: 28ch; } table.followed.nocl
 .badge.decided { background: var(--surface); color: var(--muted); border: 1px solid var(--line-strong); }
 .inmotion a.stale { font-weight: 600; }
 .decidednote { background: var(--opp-bg); color: var(--ink); padding: 8px 12px; border-radius: 6px; }
+.summary .inmotion a { display: inline; min-height: 0; }
+.clientdetail p, .watchbox { max-width: 78ch; } .watchbox p { max-width: none; }
+.copyfail { color: var(--broken); font-weight: 600; margin-top: 8px; }
