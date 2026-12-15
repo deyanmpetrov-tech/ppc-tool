@@ -1,5 +1,46 @@
 # Progress
 
+## Round 14 — junior and designer again; harmful proposals 0 in both worlds (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: the junior is not yet clean (1 / 3 / 2; must be
+0 / 0 / 0 in two consecutive rounds); campaign drafts are not built. Real data postponed by the owner.
+
+**Reviews of round 14** (screens of commit 026713e) — `docs/review/ROUND14-FINDINGS.md`.
+
+| Reviewer | Result | After the fixes of this round |
+|---|---|---|
+| Junior | 1 unsure / 3 unexplained / 2 of 5 not unaided (round 13: 2 / 7 / 3) | 16 of 17 fixed (D38) |
+| Designer | 0 high, 6 medium, 9 low; contrast passes AA in both themes | all 6 medium, 6 of 9 low fixed (D38) |
+
+**Main changes**
+- Search terms must be clearly worse than 0.6× the usual rate (was 0.7×): the one harmful proposal
+  in the harsh world is gone and the harsh value range now covers the truth 93% (D37). Cost: −3% value.
+- An overspent month is always surfaced with its figures; a budget fix is judged as its card says.
+- "Next decision →" after each decision; one line when a campaign's numbers point both ways.
+- Guide: the "Counting? Check" mark, the over-plan note, and when results are read.
+
+**Scores now** (replay = 6 seeds × 20 synthetic accounts × 180 days)
+
+| Scorecard item | Default world | Harsh world | Target | Status |
+|---|---|---|---|---|
+| 1 Decision value | €2,071 / month | €1,525 / month | maximise | −3% (deliberate, D37); under 5% change for three rounds |
+| 2 Precision — PPC reviewer | 100% (37/37) in round 13 | — | ≥ 90% | met (changes since then not re-judged) |
+| 3 Recall, broken | 95% (71/75) | 88% (66/75) | ≥ 90% | met in default only |
+| 4 False alarms, quiet accounts | 0 | 0.46 per 20 (10 in 434) | ≤ 1 per 20 | met |
+| 4 Value range covers truth | 90% (9/10) | 93% (14/15) | 85–95% | **met in both** |
+| 4 Measured range covers truth | 100% (9/9) | 86% (12/14) | 85–95% | met in harsh; budget fixes are now judged as facts, so fewer are measured in money |
+| 4 Harmful opportunity proposals | 0 | 0 | 0 | **met in both** |
+| 5 Safety | 109 tests, 20 browser checks green | — | 0 open high/medium | met |
+| 7 Newcomer clarity | 1 / 3 / 2 | — | 0 / 0 / 0 twice | **not met** |
+| Suites under 10 seeds | run on e28ff2c pending | — | 10 of 10 | — |
+
+**Next**
+1. 10 seeds on this commit; fresh junior and designer (the junior must be clean twice), then a
+   fresh senior PPC and security pass on the changed cards and code.
+2. Campaign drafts for manual upload; real data when the owner is ready.
+
+---
+
 ## Round 13 — four fresh reviews; precision 100%; every high and medium finding closed (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: the junior is not clean (needs 0 / 0 / 0 in two

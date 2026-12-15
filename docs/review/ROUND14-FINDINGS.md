@@ -1,4 +1,4 @@
-# Round 14 — fresh junior and designer on commit 9a9b1ba screens (2026-12-15)
+# Round 14 — fresh junior and designer on the screens of commit 026713e (2026-12-15)
 
 ## Junior — 1 unsure / 3 unexplained / 2 of 5 not unaided (round 13: 2 / 7 / 3)
 | # | Finding | Status |
