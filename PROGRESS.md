@@ -1,5 +1,51 @@
 # Progress
 
+## Round 13 — four fresh reviews; precision 100%; every high and medium finding closed (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: the junior is not clean (needs 0 / 0 / 0 in two
+consecutive rounds), campaign drafts are not built. Real data postponed by the owner.
+
+**Reviews of round 13** — `docs/review/ROUND13-FINDINGS.md`.
+
+| Reviewer | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC (commit 9962fd3) | **100% (37/37)**, up from 89.2%; no high | all 4 medium and 4 of 7 low fixed (D35) |
+| Security (commit 9962fd3) | 2 high, 1 medium, 5 low | all fixed with tests (D35) |
+| Junior (screens of e1e322a) | 2 unsure / 7 unexplained / 3 of 5 not unaided (round 12: 3 / 4 / 1) | 19 of 20 fixed (D36) |
+| Designer (screens of e1e322a) | 1 high, 5 medium, 6 low; contrast passes AA in both themes | all high and medium, 5 of 6 low fixed (D36) |
+
+**Main changes**
+- Tracking on small accounts: site results weighted by how much has normally arrived, not halved:
+  a card after a median 17 days instead of 27; false alarms unchanged (D35).
+- Cleaning never assembles an identifier by deleting a character; the desk answers only at
+  127.0.0.1; the MCP program gets only the variables it needs (D35).
+- Cards: exclusive branches with one ending; undo and read date always visible; whole-account
+  month figures explained; the target card never switches strategy; terms explained (D36).
+- A test claimed an order (watch line before card) that the replay did not guarantee: 3 of 10
+  seeds failed on round 12. The watch line now counts only as an early sign.
+
+**Scores now** (replay = 6 seeds × 20 synthetic accounts × 180 days)
+
+| Scorecard item | Default world | Harsh world | Target | Status |
+|---|---|---|---|---|
+| 1 Decision value | €2,138 / month | €1,580 / month | maximise | +0.2% and +0.8%: under 5% for two rounds |
+| 2 Precision — PPC reviewer | 100% (37/37) | — | ≥ 90% | **met** (fixes since then not re-judged) |
+| 3 Recall, broken | 95% (71/75) | 88% (66/75) | ≥ 90% | met in default only |
+| 4 False alarms, quiet accounts | 0 | 0.55 per 20 (12 in 434) | ≤ 1 per 20 | met |
+| 4 Value range covers truth | 92% (12/13) | 84% (16/19) | 85–95% | 1 point short in harsh |
+| 4 Measured range covers truth | 97% (28/29) | 94% (34/36) | 85–95% | met in harsh; slightly wide in default |
+| 4 Harmful opportunity proposals | 0 | 1 | 0 | **not met in harsh** |
+| 5 Safety | 109 tests, 19 browser checks green | — | 0 open high/medium | met; fixes not re-reviewed |
+| 7 Newcomer clarity | 2 / 7 / 3 | — | 0 / 0 / 0 twice | **not met** |
+| Suites under 10 seeds | 10 of 10 green (109 tests, commit e1e322a) | — | 10 of 10 | met; re-run on c52bff7 pending |
+
+**Next**
+1. 10 seeds on the newest commit; fresh junior and designer reviews (the junior must be clean twice).
+2. The one harmful proposal in harsh; harsh value coverage (84%).
+3. Campaign drafts for manual upload; real data when the owner is ready.
+
+---
+
 ## Round 12 — four fresh reviews folded in; every high finding closed (2026-12-12)
 
 **State:** in the review loop. Stopping rule NOT met (precision 89.2% < 90%; fixes not re-judged;

@@ -28,7 +28,7 @@ No high findings. All overspend, negative, bid-target and ad-rejection arithmeti
 | S13-7 | LOW | Resource names could put a customer number into ids | FIXED (last path segment only; test) |
 | S13-8 | LOW | Watch line always suggested a form enquiry, also for shops | FIXED (test agreed with the lead; enquiry or a test order the client knows about) |
 
-## Junior (on commit 4b0d1d0 screens) — 2 unsure / 7 unexplained / 3 of 5 not unaided (round 12: 3 / 4 / 1)
+## Junior (screens of commit e1e322a) — 2 unsure / 7 unexplained / 3 of 5 not unaided (round 12: 3 / 4 / 1)
 | # | Finding | Status |
 |---|---|---|
 | J13-1 | Counting card: "your part is done" in step 5, then steps 6–10 | FIXED (three exclusive branches, one shared ending with one button) |
