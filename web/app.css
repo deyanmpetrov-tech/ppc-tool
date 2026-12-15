@@ -166,5 +166,6 @@ table.followed.noclient td:nth-child(1) { min-width: 28ch; } table.followed.nocl
 .clientdetail p, .watchbox { max-width: 78ch; } .watchbox p { max-width: none; }
 .copyfail { color: var(--broken); font-weight: 600; margin-top: 8px; }
 .handwhen { border-left: 4px solid var(--warn); background: var(--warn-bg); padding: 6px 10px; }
-.watchbox h3 { margin: 0 0 4px; font-size: 15px; }
+.watchbox h2 { margin: 0 0 4px; font-size: 16px; }
 .bar .btn.ghost { border: 1px solid var(--line-strong); }
+table.clients td.num, table.clients th.num { min-width: 9ch; }

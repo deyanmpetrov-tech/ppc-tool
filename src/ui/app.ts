@@ -5,7 +5,7 @@
  */
 import type { ViewModel } from '../app/service';
 import type { Item, Status } from '../engine/desk';
-import { clipName, evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, UI, type Lang } from './text';
+import { clipName, watchParts, evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, UI, type Lang } from './text';
 import { reportText } from './report';
 import { cardText, type CardText } from './cards';
 
@@ -120,7 +120,7 @@ function statusBanner(it: Item): HTMLElement | null {
   const waited = it.status === 'approved' && it.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(it.decidedOn)) / 86400000) : 0;
   const extra = it.status === 'approved' ? (waited > 7 ? staleText(it, waited) : t('waitingChange', { d: F().date(it.decidedOn ?? '') })) : it.status === 'change_seen' ? t('measuring', { d: F().date(it.changeDate ?? ''), r: F().date(it.proposal.readOn) }) : it.status === 'deferred' ? F().date(it.until ?? '') : '';
   return h('div', { class: `banner st-${it.status}` }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null),
-    h('div', { class: 'row' }, canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null,
+    h('div', { class: 'row' }, canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null,
       nextOpen(it) ? h('button', { type: 'button', class: 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null));
 }
 /** The next item still waiting for a decision on Today, after this one (wrapping round), if any. */
@@ -210,12 +210,13 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
       h(headingLevel, { id: `h-${cssId(it.id)}`, class: 'headline', tabindex: '-1' }, c.headline),
       worthLine(it, c), repeatNote(it), statusBanner(it),
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
-      section(t('whyTitle'), h('p', { class: 'strength' }, h('strong', {}, c.strength, '. '), h('span', { class: 'muted' }, c.strengthHelp)), h('ul', {}, ...c.why.map((w) => h('li', {}, rich(w))))),
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, b)))) : null,
       it.status === 'open' ? section(t('doTitle'), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w))))) :
         section(t('doTitle'), h('p', { class: 'decidednote' }, t('stepsForReference')), h('details', { class: 'more steps-done' }, h('summary', {}, t('showSteps')), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w)))))),
+      // why comes after what to do: the steps are seen before the always-visible approve button invites a click
+      section(t('whyTitle'), h('p', { class: 'strength' }, h('strong', {}, c.strength, '. '), h('span', { class: 'muted' }, c.strengthHelp)), h('ul', {}, ...c.why.map((w) => h('li', {}, rich(w))))),
       // how to undo it and when it is read are part of every proposal (rules 5): always visible, never behind "More"
       h('div', { class: 'two' }, section(t('undoTitle'), p(c.undo)), section(t('checkTitle'), p(c.check))),
       handover(c, it), more, evidence(it)),
@@ -288,14 +289,14 @@ function clientDetail(clientId: string): HTMLElement {
   const c = vm.clients.find((x) => x.clientId === clientId); if (!c) return h('p', {}, '—');
   const items = vm.today.filter((i) => i.proposal.clientId === clientId), followed = vm.followed.filter((i) => i.proposal.clientId === clientId), refs = vm.refusals.filter((r) => r.clientId === clientId);
   return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
-    brokenFor(c.clientId) === 'broken' ? h('p', {}, h('strong', {}, t('brokenHere')), ' — ', t('brokenHereHelp')) :
-    c.goalTarget > 0 ? h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(c.course === 'at_risk' || c.course === 'off' ? `course_${c.course}_page` : `course_${c.course}_help`), refs.some((r) => r.reasonKey === 'tracking_watch') ? ' ' + t('courseInDoubt') : null, ' ', t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '') : h('p', {}, h('strong', {}, rich(t('goalNone')))),
-    ...refs.filter((r) => r.reasonKey === 'tracking_watch' && !trackingCardFor(clientId)).map((r) => h('div', { class: 'watchbox', role: 'note' }, h('h3', {}, t('boxCounting')), h('p', {}, rich(refusalText(r, vm.names, state.lang))))),
+    brokenFor(c.clientId) === 'broken' ? h('p', {}, h('strong', {}, t('brokenHere')), ' — ', t('brokenHerePage')) :
+    c.goalTarget > 0 ? h('div', { class: 'statusblock' }, h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(c.course === 'at_risk' || c.course === 'off' ? `course_${c.course}_page` : `course_${c.course}_help`), refs.some((r) => r.reasonKey === 'tracking_watch') ? ' ' + t('courseInDoubt') : null), h('p', {}, t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '')) : h('p', {}, h('strong', {}, rich(t('goalNone')))),
+    ...refs.filter((r) => r.reasonKey === 'tracking_watch' && !trackingCardFor(clientId)).map((r) => (() => { const w = watchParts(r, state.lang); return h('div', { class: 'watchbox', role: 'note' }, h('h2', {}, t('boxCounting'), ' — ', t('watchHere')), h('p', {}, w.lead), h('ol', {}, ...w.steps.map((x) => h('li', {}, rich(x)))), h('p', { class: 'small' }, w.after)); })()),
     (() => { const pct = c.overPct;
       const monthStart = vm.asOf.slice(0, 8) + '01', hasStep = items.some((i) => i.proposal.kind === 'budget_overpace') || followed.some((i) => i.proposal.kind === 'budget_overpace' && (i.decidedOn ?? '') >= monthStart);
       // already over: say so plainly (a per-day pace of €0 would hide it)
       const already = c.monthPlan > 0 && c.monthSpend > c.monthPlan;
-      return (pct !== null || already) && !hasStep ? h('div', { class: 'watchbox', role: 'note' }, h('h3', {}, t('boxBudget')), h('p', {}, already ? t('overAlready', { over: F().money(c.monthSpend - c.monthPlan), s: F().money(c.monthSpend), plan: F().money(c.monthPlan) }) : t('overNoCard', { pct: pct ?? 0, p: F().money(c.monthProjected), plan: F().money(c.monthPlan) })), h('p', { class: 'small muted' }, t('overSource'))) : null; })(),
+      return (pct !== null || already) && !hasStep ? h('div', { class: 'watchbox', role: 'note' }, h('h2', {}, t('boxBudget')), h('p', {}, already ? t('overAlready', { over: F().money(c.monthSpend - c.monthPlan), s: F().money(c.monthSpend), plan: F().money(c.monthPlan) }) : t('overNoCard', { pct: pct ?? 0, p: F().money(c.monthProjected), plan: F().money(c.monthPlan) })), h('p', { class: 'small muted' }, t('overSource'))) : null; })(),
     ...items.map((i) => fullCard(i)),
     planSection(c),
     reportSection(c),
@@ -361,7 +362,8 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   return h('div', {},
     part(t('planTitle'),
       h('p', {}, t('planSpend', { a: Fm.money(f.spendSoFar), mid: Fm.money(f.spend.mid), low: Fm.money(f.spend.low), high: Fm.money(f.spend.high) }), f.plan !== null ? ' ' + t('planAgreed', { p: Fm.money(f.plan) }) : ''),
-      h('p', {}, W.many[0]!.toUpperCase() + W.many.slice(1), ': ', rich(t('planResults', { n: Fm.int(f.resultsSoFar), l: Fm.int(f.results.low), h: Fm.int(f.results.high) }))),
+      // while counting is broken a results forecast would be read from missing data: say so instead
+      h('p', {}, W.many[0]!.toUpperCase() + W.many.slice(1), ': ', brokenFor(c.clientId) === 'broken' ? t('planResultsBroken') : rich(t('planResults', { n: Fm.int(f.resultsSoFar), l: Fm.int(f.results.low), h: Fm.int(f.results.high) }))),
       f.perDayToEndOnPlan !== null && f.perDayToEndOnPlan > 0 ? h('p', {}, t('planPace', { x: Fm.moneyExact(f.perDayToEndOnPlan), d: f.daysLeft, y: Fm.moneyExact(f.perDayNow) })) : null,
       h('details', { class: 'more' }, h('summary', {}, t('planHow')), h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), h('th', {}, t('evHow')))),
         h('tbody', {}, ...ev.map((r) => h('tr', {}, h('td', {}, r.metric), h('td', { class: 'num' }, r.value), h('td', {}, r.period), h('td', { class: 'mono' }, r.how))))))),
@@ -394,7 +396,8 @@ function followedTable(items: Item[], withClient = true): HTMLElement {
 function statusCell(i: Item): HTMLElement {
   const waited = i.status === 'approved' && i.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000) : 0;
   // only the short status is bold; the instruction is plain text
-  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t('notSeenFor', { n: waited })), ' ', staleText(i, waited).replace(/^[^.]*\.\s*/, ''), h('span', { class: 'small' }, ' ', t('undoNote')));
+  // a short status and a link to the item, where the full instruction is (not a long text in a narrow cell)
+  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t('notSeenFor', { n: waited })), ' ', h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, t('whatToDo')));
   return h('td', {}, t(i.status === 'measured' && i.outcome?.kind === 'effect' && !i.outcome.final ? 'status_measured_first' : 'status_' + i.status), i.status === 'change_seen' ? ` · ${t('colDue')} ${F().dateShort(i.proposal.readOn)}` : i.status === 'approved' ? '' : '');
 }
 function followedView(): HTMLElement {
@@ -402,7 +405,7 @@ function followedView(): HTMLElement {
   return h('div', {}, h('h1', { tabindex: '-1' }, t('navFollowed')), followedTable(vm.followed),
     settingsSection(),
     h('details', { class: 'more' }, h('summary', {}, t('trackTitle')),
-    h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('colItem')), ...['trProposed', 'status_open', 'trApproved', 'trRefused', 'trRestored', 'trConfirmed', 'trInconclusive', 'trContradicted'].map((k) => h('th', { class: 'num' }, t(k))))),
+    h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colItem')), ...['trProposed', 'status_open', 'trApproved', 'trRefused', 'trRestored', 'trConfirmed', 'trInconclusive', 'trContradicted'].map((k) => h('th', { class: 'num', scope: 'col' }, t(k))))),
       h('tbody', {}, ...vm.trackRecord.map((r) => h('tr', {}, h('th', { scope: 'row' }, kindName(r.kind, state.lang)), ...[r.proposed, r.waiting, r.approved, r.refused, r.restored, r.confirmed, r.inconclusive, r.contradicted].map(cell)))))));
 }
 function itemView(id: string): HTMLElement {
@@ -422,7 +425,7 @@ function shell(content: HTMLElement): HTMLElement {
       h('nav', { 'aria-label': t('sections') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
       h('span', { class: 'spacer' }),
       vm.practice ? h('span', { class: 'chip warn', title: t('syntheticBanner') }, t('practice')) : null,
-      h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': `${t('keysShort')} — ${t('shortcuts')}`, onclick: () => { state.keysOpen = !state.keysOpen; render(); } }, t('keysShort')),
+      h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': `${t('keysShort')} — ${t('shortcuts')}`, onclick: () => { state.keysOpen = !state.keysOpen; render(); if (state.keysOpen) (document.getElementById('keystoggle') as HTMLElement | null)?.focus(); } }, t('keysShort')),
       h('button', { type: 'button', class: 'btn ghost', id: 'langbtn', lang: state.lang === 'bg' ? 'en' : 'bg', onclick: () => { state.lang = state.lang === 'bg' ? 'en' : 'bg'; persist(); render(); } }, t('lang')),
       h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', onclick: () => { const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); state.theme = dark ? 'light' : 'dark'; persist(); render(); } }, t(state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'themeToLight' : 'theme'))), // the label names the theme it switches to
     state.keysOpen ? h('div', { class: 'keys', role: 'note' }, h('strong', {}, t('shortcuts')), ' ', h('span', {}, t(state.keys ? 'keysOn' : 'keysOff')), ' ', h('button', { type: 'button', class: 'btn', id: 'keystoggle', 'aria-pressed': String(state.keys), onclick: () => { state.keys = !state.keys; persist(); render(); } }, t(state.keys ? 'keysSwitchOff' : 'keysSwitchOn')), h('p', { class: 'small' }, t('approveHelp')), h('ul', {}, ...KEYS.map(([k, a]) => h('li', {}, h('kbd', {}, k), ' ', a === 'prev' ? `${t('prev')} / ${t('next')} ${t('arrowsInList')}` : a === 'evidence' ? t('evidence') : a === 'navToday' ? `${t('navToday')} · ${t('navClients')} · ${t('navFollowed')}` : t(a))))) : null,

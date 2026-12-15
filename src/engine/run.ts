@@ -61,7 +61,7 @@ export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params,
       continue;
     }
     if (p.cls === 'opportunity' && p.value && p.value.mid < params.minMonthlyValue) {
-      refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'value_too_small', facts: { value: p.value.mid, min: params.minMonthlyValue } }); continue;
+      refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'value_too_small', facts: { ...(p.term ? { term: p.term } : {}), value: p.value.mid, min: params.minMonthlyValue } }); continue;
     }
     if (p.cls === 'opportunity' && !p.gateOk) {
       if (pointsThatWay(p)) refusals.push({ clientId: p.clientId, campaignId: p.campaignId, check: p.kind, reasonKey: 'within_noise', facts: { ...(p.term ? { term: p.term } : {}), valueLow: p.value?.low ?? 0, valueHigh: p.value?.high ?? 0 } }); continue;

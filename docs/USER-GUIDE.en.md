@@ -53,7 +53,8 @@ change anything. Later the desk sees your change in the account and tells you wh
   goal, and this month's spend against the agreed budget. The legend above the table says what
   each label means and what to do. Click a client to see its cards, where this month is heading
   (spend and results as ranges), its goal, and why nothing else is proposed.
-- **"Counting? Check"** next to a client name means no result has been counted for a few days —
+- **"Counting? Check"** next to a client name means no result has been counted for longer than is usual for that client (days for a busy
+  account, a few weeks for a small one) —
   unusual for that client, but not yet certain to be a fault. Open the client: a box at the top says
   how many results would normally have been counted and offers a short test (one enquiry through the
   website form that you send yourself, or for a shop a test order only after the account lead agrees), checked the next day in Google Ads →
