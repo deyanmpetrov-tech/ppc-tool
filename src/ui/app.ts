@@ -82,10 +82,13 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   }
   catch (e) {
     let saved = false;
-    if (e instanceof NoAnswer) state.error = t('unsureSaved'); // two slow answers: say only what is known
+    if (e instanceof NoAnswer) { // two slow answers: show what is stored if the desk answers now, and say only what is known
+      state.error = t('unsureSaved');
+      try { vm = await api('/api/vm'); const now = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === it.id); if (now && now.status === EXPECTED[type]) { saved = true; state.error = ''; } } catch { /* keep the message */ }
+    }
     else {
       // the desk refused or failed: read back what is stored and say exactly that
-      try { const fresh = await api('/api/vm'); vm = fresh; const now = [...fresh.today, ...fresh.followed].find((x) => x.id === it.id); saved = !!now && now.status === EXPECTED[type];
+      try { const fresh = await api('/api/vm'); vm = fresh; const now = [...fresh.today, ...fresh.followed, ...fresh.decided].find((x) => x.id === it.id); saved = !!now && now.status === EXPECTED[type];
         state.error = saved ? '' : now && now.status !== 'open' && type !== 'undo' ? t('alreadyRecorded', { s: t('status_' + now.status) }) : t(type === 'undo' ? 'undoNotSaved' : 'notSaved'); }
       catch { state.error = t('saveError'); }
     }
@@ -176,7 +179,7 @@ function statusBanner(it: Item): HTMLElement | null {
       // a failed Undo is shown here, beside the button that failed
       state.error && state.errorFor === it.id ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null),
     h('div', { class: 'row' }, nextOpen(it) ? h('button', { type: 'button', class: 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null,
-      canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null));
+      canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t(it.status === 'deferred' ? 'bringBack' : 'undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null));
 }
 /** The next item still waiting for a decision on Today, after this one (wrapping round), if any. */
 function nextOpen(it: Item): Item | null {
@@ -296,7 +299,7 @@ function fullCardInner(it: Item, headingLevel: string): HTMLElement {
     h('div', { class: 'cardbody' },
       h('header', {}, badge(it), h('span', { class: 'where' }, c.client, c.where ? ' · ' + c.where : '')),
       h(headingLevel, { id: `h-${cssId(it.id)}`, class: 'headline', tabindex: '-1' }, c.headline),
-      it.status === 'open' ? h('a', { href: '#', class: 'todecision small', onclick: (e: Event) => { e.preventDefault(); (document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions button`) as HTMLElement | null)?.focus(); } }, t('toDecision')) : null,
+      it.status === 'open' ? h('a', { href: '#', class: 'todecision small', onclick: (e: Event) => { e.preventDefault(); (document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions [data-act="approve"]`) as HTMLElement | null)?.focus(); } }, t('toDecision')) : null,
       worthLine(it, c), repeatNote(it), statusBanner(it),
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, rich(b))))) : null,
@@ -472,7 +475,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
       h('p', {}, t('planSpend', { a: Fm.money(f.spendSoFar), mid: Fm.money(f.spend.mid), low: Fm.money(f.spend.low), high: Fm.money(f.spend.high) }), f.plan !== null ? ' ' + t('planAgreed', { p: Fm.money(f.plan) }) : ''),
       // while counting is broken a results forecast would be read from missing data: say so instead
       h('p', {}, W.many[0]!.toUpperCase() + W.many.slice(1), ': ', brokenFor(c.clientId) === 'broken' ? t('planResultsBroken') : rich(t('planResults', { n: Fm.int(f.resultsSoFar), l: Fm.int(f.results.low), h: Fm.int(f.results.high) }))),
-      f.perDayToEndOnPlan !== null && f.perDayToEndOnPlan > 0 ? h('p', {}, t('planPace', { x: Fm.moneyExact(f.perDayToEndOnPlan), d: f.daysLeft, y: Fm.moneyExact(f.perDayNow) })) : null,
+      f.perDayToEndOnPlan !== null && f.perDayToEndOnPlan > 0 && brokenFor(c.clientId) !== 'broken' ? h('p', {}, t('planPace', { x: Fm.moneyExact(f.perDayToEndOnPlan), d: f.daysLeft, y: Fm.moneyExact(f.perDayNow) })) : null,
       h('details', { class: 'more' }, h('summary', {}, t('planHow')), h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), h('th', {}, t('evHow')))),
         h('tbody', {}, ...ev.map((r) => h('tr', {}, h('td', {}, r.metric), h('td', { class: 'num' }, r.value), h('td', {}, r.period), h('td', { class: 'mono' }, r.how))))))),
     part(t('goalTitle'),

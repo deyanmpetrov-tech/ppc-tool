@@ -604,3 +604,9 @@ more; the desk applies an id once and answers the repeat as saved. Two slow answ
 claim. Rejected: polling the store (still a race); longer timeouts (move the problem).
 Junior round 29 was clean. To keep the stopping rule reachable, junior-facing texts change in round 29 only
 where a reviewer found something that could mislead (BG heading, #8, #31).
+
+## D56 — Reviewer variance on the junior criterion (2026-12-15)
+The junior reviewer is a fresh instance each round. In rounds 29 and 30 the same screens produced 0 and 1
+unsure screens; round 30's findings were mostly in text unchanged since rounds 22–26 that earlier juniors
+passed. The criterion stays as written (two clean rounds in a row); this note records that a clean pair
+depends partly on reviewer variance, so fixes keep to what a reviewer showed could mislead.

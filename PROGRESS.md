@@ -1,5 +1,22 @@
 # Progress
 
+## Round 30 — skip link repaired; GA4 source step names no cause (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: junior 1 unsure / 1 unexplained (round 29 was clean);
+designer 1 high (fixed, not re-judged).
+
+| Reviewer (round 30) | Result | After the fixes of this round |
+|---|---|---|
+| Junior | 1 unsure / 1 unexplained / 5 of 5 unaided | 5 of 7 fixed |
+| Senior PPC | 35 of 37 (94.6%), 0 high, 2 medium | both fixed |
+| Designer | 1 high, 5 medium, 4 low | high and 4 medium fixed |
+
+Safety: 119 tests, 25 browser checks green. 10 seeds on b3758c9 running.
+
+**Next:** 10 seeds; round 31.
+
+---
+
 ## Round 29 — the junior is clean again; saving made race-free (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: one clean junior round (needs two in a row);
