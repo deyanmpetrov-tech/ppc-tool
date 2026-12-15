@@ -37,10 +37,10 @@ consecutive rounds), campaign drafts are not built. Real data postponed by the o
 | 4 Harmful opportunity proposals | 0 | 1 | 0 | **not met in harsh** |
 | 5 Safety | 109 tests, 19 browser checks green | — | 0 open high/medium | met; fixes not re-reviewed |
 | 7 Newcomer clarity | 2 / 7 / 3 | — | 0 / 0 / 0 twice | **not met** |
-| Suites under 10 seeds | 10 of 10 green (109 tests, commit e1e322a) | — | 10 of 10 | met; re-run on c52bff7 pending |
+| Suites under 10 seeds | 10 of 10 green (109 tests, commits e1e322a and c52bff7) | — | 10 of 10 | met |
 
 **Next**
-1. 10 seeds on the newest commit; fresh junior and designer reviews (the junior must be clean twice).
+1. Fresh junior and designer reviews (the junior must be clean twice).
 2. The one harmful proposal in harsh; harsh value coverage (84%).
 3. Campaign drafts for manual upload; real data when the owner is ready.
 
