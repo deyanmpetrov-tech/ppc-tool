@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { Snapshot, addDays, cleanText, looksSecret, type Collector } from '../schema/index';
 import { connect, type McpClient, type ToolInfo } from './mcp';
-import { queries, toGaql, assertReadOnly, rowsOf, get, mapAccount, type Query, type AccountRows } from './gaql';
+import { queries, toGaql, assertReadOnly, rowsOf, get, mapAccount, type Query, type AccountRows, type Row } from './gaql';
 
 const Digits = z.string().regex(/^\d{3}-?\d{3}-?\d{4}$/).transform((x) => x.replace(/-/g, ''));
 export const CollectorConfig = z.object({
@@ -29,6 +29,14 @@ export const CollectorConfig = z.object({
     /** the manager account to list client accounts from, or a fixed list of accounts */
     managerId: Digits.optional(), customers: z.array(Digits).max(200).default([]),
   }).strict(),
+  /** optional: GA4 through its own local MCP server, as a second witness for "counting stopped". Read-only like Ads. */
+  ga4: z.object({
+    command: z.string().min(1).max(300), args: z.array(z.string().max(300)).max(30).default([]),
+    tool: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/).refine((x) => /report|query|search/i.test(x) && !/mutat|updat|creat|delet|remov|set|pause|enabl|upload|apply|writ|edit|add|chang|modif|post|put|patch|execute_m|api_request|request|archiv|link/i.test(x), 'only a reading tool may be configured'), // write-verb refusal list
+    argProperty: z.string().regex(/^[A-Za-z_]{1,40}$/).default('property_id'),
+    /** account alias (from accounts.csv) → GA4 property number; only these accounts get GA4 */
+    properties: z.record(z.string().regex(/^acc-[a-p]{10}$/), z.string().regex(/^\d{6,12}$/)).default({}),
+  }).strict().optional(),
   /** leadgen or ecommerce per account alias; when absent it is read from the data: an account with sales value is a shop */
   verticals: z.record(z.string().max(40), z.enum(['leadgen', 'ecommerce'])).default({}),
   historyDays: z.number().int().min(90).max(180).default(120),
@@ -67,6 +75,20 @@ export function describeFailure(e: unknown): string {
   return 'the account could not be read';
 }
 
+/** GA4 report rows (date, sessions, key events) → one row per day; odd rows are left out, never guessed. */
+export function ga4Rows(alias: string, rows: Row[], from: string, to: string) {
+  const byDate = new Map<string, { date: string; clientId: string; sessions: number; keyEvents: number }>();
+  const vals = (r: Row, k: string) => { const v = (r as Record<string, unknown>)[k] ?? (r as Record<string, unknown>)[k.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())]; return Array.isArray(v) ? v.map((x) => (x && typeof x === 'object' ? (x as { value?: unknown }).value : x)) : []; };
+  for (const r of rows) {
+    const [d] = vals(r, 'dimension_values'), [se, ke] = vals(r, 'metric_values');
+    const m = /^(\d{4})(\d{2})(\d{2})$/.exec(String(d ?? '')), sessions = Number(se), keyEvents = Number(ke);
+    if (!m) continue; const date = `${m[1]}-${m[2]}-${m[3]}`;
+    if (date < from || date > to || !Number.isFinite(sessions) || !Number.isFinite(keyEvents) || sessions < 0 || keyEvents < 0 || sessions > 1e9 || keyEvents > 1e8) continue;
+    byDate.set(date, { date, clientId: alias, sessions: Math.round(sessions), keyEvents });
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export class LiveCollector implements Collector {
   readonly name = 'google_ads_ga4'; readonly version = '0.1';
   /** alias → account name, for the owner's own terminal and the plan file; filled by fetchSnapshot */
@@ -79,6 +101,28 @@ export class LiveCollector implements Collector {
       : { ...a.extraArgs, [a.argCustomer]: customerId, resource: q.resource, fields: q.fields, conditions: q.conditions, orderings: q.orderBy ? [q.orderBy] : [], ...(q.limit ? { limit: q.limit } : {}) };
     return rowsOf(await client.call(a.tool, args));
   }
+
+  /** GA4 daily sessions and key events for the accounts that were read and have a property. A failure is a failed GA4 source only. */
+  private async readGa4(snap: { clients: unknown[]; ga4Daily: unknown[]; sources: unknown[] }, asOf: string, fetchedAt: string) {
+    const g = this.cfg.ga4!, read = new Set(this.accounts.filter((a) => a.note === 'read').map((a) => a.alias));
+    const todo = Object.entries(g.properties).filter(([alias]) => read.has(alias)); if (!todo.length) return;
+    const from = addDays(asOf, -this.cfg.historyDays), to = addDays(asOf, -1);
+    let client: McpClient | null = null;
+    try { client = this.openGa4(); } catch (e) { for (const [alias] of todo) snap.sources.push({ source: 'ga4', clientId: alias, ok: false, fetchedAt, note: describeFailure(e) }); return; }
+    try {
+      for (const [alias, property] of todo) {
+        try {
+          const rows = rowsOf(await client.call(g.tool, { [g.argProperty]: property, date_ranges: [{ start_date: from, end_date: to }], dimensions: ['date'], metrics: ['sessions', 'keyEvents'] }));
+          const days = ga4Rows(alias, rows, from, to);
+          const ok = Snapshot.shape.ga4Daily.safeParse(days);
+          if (!ok.success) throw new Error('the answer was not in a form the desk can read');
+          snap.ga4Daily.push(...ok.data);
+          snap.sources.push({ source: 'ga4', clientId: alias, ok: true, fetchedAt, note: days.length ? '' : 'GA4 returned no days' });
+        } catch (e) { snap.sources.push({ source: 'ga4', clientId: alias, ok: false, fetchedAt, note: describeFailure(e) }); }
+      }
+    } finally { client.close(); }
+  }
+  private openGa4(): McpClient { const g = this.cfg.ga4!; return connect(g.command, g.args, [g.tool]); }
 
   async fetchSnapshot(asOf: string): Promise<Snapshot> {
     try { return await this.read(asOf); } catch (e) { throw new Error(describeFailure(e)); } // server text never leaves as it is
@@ -129,6 +173,7 @@ export class LiveCollector implements Collector {
         }
       }
     } finally { client.close(); }
+    if (this.cfg.ga4) await this.readGa4(snap, asOf, fetchedAt);
     return Snapshot.parse(snap);
   }
 }

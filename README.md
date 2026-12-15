@@ -56,7 +56,8 @@ Decided at checkpoint C (D26): the desk reads real accounts **only on the owner'
 through the owner's own local Google Ads MCP server. The desk holds no credentials: it starts
 that server, asks it read-only questions through one allowed tool, and turns the answers into the
 same validated snapshot the simulator produces. Only euro accounts with spend in the last 30 days
-are read. GA4 is not wired yet, so the "counting stopped" alarm has one witness instead of two.
+are read. GA4 is optional and read the same way, through its own local MCP server (step 5); without
+it the "counting stopped" alarm has one witness instead of two.
 
 What has been run: the collector against a stand-in MCP server with invented accounts
 (`test/collect.test.ts`). What has not: any real account. Field names follow the Google Ads API
@@ -78,6 +79,15 @@ reference and are confirmed only by the first local run; a refused field shows a
    (alias and name of each account; account numbers are not kept) so that goals can be given in
    `plan.csv` (`client_id,goal,target,monthly_budget[,value_per_result,margin]`). An account
    without a goal gets a provisional one to confirm on its page.
+5. Optional, GA4: add a `ga4` block to `collector.json` that starts your GA4 MCP server and names its
+   report tool, with one GA4 property number per account alias from `accounts.csv`:
+   ```json
+   "ga4": { "command": "<command>", "args": ["<arguments>"], "tool": "run_report",
+            "argProperty": "property_id", "properties": { "acc-abcdefghij": "<property number>" } }
+   ```
+   The desk asks only for daily sessions and key events (`dimensions: ["date"]`,
+   `metrics: ["sessions", "keyEvents"]`). A property that cannot be read shows as a failed GA4 source
+   for that client; its Google Ads checks still run. Property numbers stay in `collector.json` only.
 
 Stored on your computer, in the private data folder: the signed decision log and a copy of the
 last 14 mornings of daily totals (no search terms). Nothing is sent anywhere.

@@ -37,7 +37,7 @@ export function queries(asOf: string, historyDays = 120) {
 }
 
 // ---------- reading rows, whatever their shape ----------
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 /** get(row, 'campaign.target_cpa.target_cpa_micros') from flat keys, nested snake_case or nested camelCase */
 export function get(row: Row, path: string): unknown {

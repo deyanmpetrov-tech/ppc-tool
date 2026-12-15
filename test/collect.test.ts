@@ -135,3 +135,30 @@ describe('round 15: a budget change with a missing old amount', () => {
     expect(known.changes.filter((c) => c.resource === 'campaign_budget').map((c) => [c.oldValue, c.newValue])).toEqual([['20', '50']]);
   });
 });
+
+describe('GA4 through its own local MCP server (optional, read-only)', () => {
+  const ga4 = (properties: Record<string, string>, tool = 'run_report') => ({ command: 'node', args: ['test/fixtures/fake-ga4.mjs'], tool, properties });
+  it('only a reading tool is accepted, and properties are plain numbers keyed by account alias', () => {
+    for (const tool of ['update_property', 'create_report', 'run_report_and_delete', 'set_data_retention']) expect(() => CollectorConfig.parse({ ads: { command: 'node', tool: 'search', mode: 'gaql', customers: ['111-111-1111'] }, ga4: ga4({}, tool) }), tool).toThrow();
+    for (const props of [{ 'acc-abcdefghij': 'G-ABCDE12345' }, { 'acc-abcdefghij': '12' }, { '1111111111': '123456789' }] as Record<string, string>[])
+      expect(() => CollectorConfig.parse({ ads: { command: 'node', tool: 'search', mode: 'gaql', customers: ['111-111-1111'] }, ga4: ga4(props) }), JSON.stringify(props)).toThrow();
+  });
+  it('reads daily sessions and key events for mapped accounts; a failing property is a failed GA4 source, never a failed account', async () => {
+    const salt = aliasSalt(mkdtempSync(join(tmpdir(), 'keys-'))), shop = aliasOf(salt, '1111111111');
+    const log = join(mkdtempSync(join(tmpdir(), 'ga4log-')), 'calls.log'); process.env.MCP_FAKE_GA4_LOG = log;
+    const c = CollectorConfig.parse({ ads: { command: 'node', args: FAKE, tool: 'search', mode: 'gaql', customers: ['111-111-1111'] }, ga4: ga4({ [shop]: '123456789' }) });
+    const snap = await new LiveCollector(c, salt).fetchSnapshot(ASOF);
+    const rows = snap.ga4Daily.filter((g) => g.clientId === shop);
+    expect(rows.length).toBe(100); // the malformed and negative rows are left out
+    expect(rows.every((g) => g.date < ASOF && Number.isFinite(g.sessions) && g.keyEvents >= 0)).toBe(true);
+    expect(snap.sources.some((s) => s.source === 'ga4' && s.clientId === shop && s.ok)).toBe(true);
+    const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(calls.every((x) => x.name === 'run_report')).toBe(true);
+    const bad = CollectorConfig.parse({ ads: { command: 'node', args: FAKE, tool: 'search', mode: 'gaql', customers: ['111-111-1111'] }, ga4: ga4({ [shop]: '999999999' }) });
+    const snap2 = await new LiveCollector(bad, salt).fetchSnapshot(ASOF), text = JSON.stringify(snap2);
+    expect(snap2.sources.some((s) => s.source === 'ga4' && !s.ok)).toBe(true);
+    expect(snap2.sources.some((s) => s.source === 'google_ads' && s.clientId === shop && s.ok)).toBe(true);
+    expect(text).not.toMatch(/999999999|G-ABCDE12345|PERMISSION_DENIED/);
+    expect(text).not.toMatch(/123456789/);
+  }, 60_000);
+});
