@@ -7,7 +7,7 @@ import { cardText } from '../src/ui/cards';
 import type { Item } from '../src/engine/desk';
 import type { Proposal } from '../src/engine/types';
 
-const asItem = (p: Proposal): Item => ({ id: p.id, status: 'open', proposal: p, firstShown: '', decidedOn: null, until: null, reason: null, changeDate: null, outcome: null, history: [] });
+const asItem = (p: Proposal): Item => ({ id: p.id, status: 'open', proposal: p, firstShown: '', decidedOn: null, until: null, reason: null, changeDate: null, outcome: null, history: [], fixedBefore: [] });
 function cardMd(p: Proposal, names: Record<string, string>, vertical: string, lang: Lang, withEvidence = true): string {
   const c = cardText(asItem(p), names, vertical, lang), L = (k: string) => UI[k]![lang];
   const ev = p.evidence.map((e) => evidenceRow(e, lang));

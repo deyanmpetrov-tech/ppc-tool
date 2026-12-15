@@ -72,7 +72,7 @@ if (cmd === 'replay') {
   const server = startServer(desk, port, 'web', token);
   server.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use. Close the other desk or choose another with --port.` : String(e)); store.release(); process.exit(1); });
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { store.release(); process.exit(0); });
-  console.log(`Decision desk (practice data): open http://localhost:${port}/#k=${token}  ·  log: ${store.file}  ·  ${stored.events.length} stored events${desk.storeWarnings ? `  ·  WARNING: ${desk.storeWarnings} unreadable or untrusted lines were set aside` : ''}`);
+  console.log(`Decision desk (practice data): open http://127.0.0.1:${port}/#k=${token}  ·  log: ${store.file}  ·  ${stored.events.length} stored events${desk.storeWarnings ? `  ·  WARNING: ${desk.storeWarnings} unreadable or untrusted lines were set aside` : ''}`);
 } else if (cmd === 'probe') {
   // Run on the owner's computer. Lists the MCP server's tools and their argument shapes. Asks for no account data.
   if (!args[0]) { console.log('usage: npm run probe -- <command that starts your Google Ads MCP server> [its arguments]'); process.exit(1); }
@@ -111,7 +111,7 @@ if (cmd === 'replay') {
   const token = randomBytes(18).toString('hex'), server = startServer(desk, port, 'web', token);
   server.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use.` : String(e)); store.release(); process.exit(1); });
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { store.release(); process.exit(0); });
-  console.log(`Decision desk (REAL accounts, read-only): open http://localhost:${port}/#k=${token}`);
+  console.log(`Decision desk (REAL accounts, read-only): open http://127.0.0.1:${port}/#k=${token}`);
 } else {
   console.log('commands: serve [--port n] [--data dir] |  replay [--seeds n] [--seed first] [--days n] [--quiet] [--detail]');
 }

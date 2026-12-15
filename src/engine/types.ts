@@ -41,6 +41,8 @@ export interface ClientSummary {
   course: 'on' | 'at_risk' | 'off' | 'unknown';
   conversions: number; cost: number; from: string; to: string;
   monthSpend: number; monthProjected: number; monthPlan: number;
+  /** month heading over the plan by more than overPlanFactor: percent over (projected ÷ plan − 1), else null */
+  overPct: number | null;
   dataOk: boolean;
 }
 export interface EngineResult {

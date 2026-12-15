@@ -36,7 +36,9 @@ export interface Outcome {
   method: string; final: boolean; preFrom?: string; preTo?: string; postFrom?: string; postTo?: string; control?: string;
 }
 export type Status = 'open' | 'approved' | 'refused' | 'deferred' | 'change_seen' | 'measured' | 'withdrawn';
-export interface Item { id: string; status: Status; proposal: Proposal; firstShown: string; decidedOn: string | null; until: string | null; reason: string | null; changeDate: string | null; outcome: Outcome | null; history: LogEvent[] }
+export interface Item { id: string; status: Status; proposal: Proposal; firstShown: string; decidedOn: string | null; until: string | null; reason: string | null; changeDate: string | null; outcome: Outcome | null; history: LogEvent[];
+  /** dates on which this same fault was measured as fixed before it came back (only measured restorations count, never an undone approval) */
+  fixedBefore: string[] }
 
 /** Derive the current state of every item from the log. `undo` reverts the last human decision. */
 export function reduce(log: readonly LogEvent[]): Map<string, Item> {
@@ -46,7 +48,8 @@ export function reduce(log: readonly LogEvent[]): Map<string, Item> {
     let it = items.get(e.id);
     if (e.type === 'shown') {
       if (!it || it.status === 'refused' || it.status === 'measured' || it.status === 'withdrawn') {
-        it = { id: e.id, status: 'open', proposal: e.proposal, firstShown: e.date, decidedOn: null, until: null, reason: null, changeDate: null, outcome: null, history: it?.history ?? [] };
+        const fixedBefore = [...(it?.fixedBefore ?? []), ...(it?.status === 'measured' && it.outcome?.kind === 'restored' ? [it.history.filter((h) => h.type === 'measured').at(-1)!.date] : [])];
+        it = { id: e.id, status: 'open', proposal: e.proposal, firstShown: e.date, decidedOn: null, until: null, reason: null, changeDate: null, outcome: null, history: it?.history ?? [], fixedBefore };
         items.set(e.id, it);
       } else if (it.status === 'open' || it.status === 'deferred') { it.proposal = e.proposal; if (it.status === 'deferred') { it.status = 'open'; it.until = null; } }
       it.history.push(e); continue;

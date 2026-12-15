@@ -77,7 +77,7 @@ describe('what the owner may share and what is written locally', () => {
 describe('talking to a local MCP server', () => {
   it('only tools on the allow-list can be called; the probe lists tools without calling any', async () => {
     const log = join(mkdtempSync(join(tmpdir(), 'mcp-')), 'calls.log');
-    process.env.FAKE_MCP_LOG = log;
+    process.env.MCP_FAKE_LOG = log;
     const tools = await probeTools('node', FAKE); expect(tools.map((t) => t.name)).toEqual(['search', 'update_campaign_budget']);
     const c = connect('node', FAKE, ['search']);
     await expect(c.call('update_campaign_budget', { amount: 1 })).rejects.toThrow(/allow-list/);
@@ -86,7 +86,7 @@ describe('talking to a local MCP server', () => {
     expect(JSON.stringify(shapeOf({ content: [{ type: 'text', text: JSON.stringify([{ campaign: { id: '123', name: 'Secret client' } }]) }] }))).not.toMatch(/Secret client|123/);
   });
   it('reads only euro accounts with spend, keeps going when one account fails, and never lets an account number or a secret through', async () => {
-    const log = join(mkdtempSync(join(tmpdir(), 'mcp-')), 'calls.log'); process.env.FAKE_MCP_LOG = log;
+    const log = join(mkdtempSync(join(tmpdir(), 'mcp-')), 'calls.log'); process.env.MCP_FAKE_LOG = log;
     const salt = aliasSalt(mkdtempSync(join(tmpdir(), 'keys-'))), col = new LiveCollector(cfg(), salt);
     const snap = await col.fetchSnapshot(ASOF), text = JSON.stringify(snap);
     const shop = aliasOf(salt, '1111111111'), broken = aliasOf(salt, '4444444444');
@@ -109,5 +109,17 @@ describe('talking to a local MCP server', () => {
   it('a server that cannot be started or does not answer gives a plain error, not a hang', async () => {
     const col = new LiveCollector(cfg({ command: 'definitely-not-a-program' }), 'a'.repeat(32));
     await expect(col.fetchSnapshot(ASOF)).rejects.toThrow(/MCP server/);
+  });
+});
+
+describe('round 13: collector hygiene', () => {
+  it('ids keep only the last part of a resource name; a long account name is cut, never drops the account; the MCP program gets no unrelated secrets', () => {
+    const empty = { campaigns: [], daily: [], terms: [], conversionActions: [], ads: [], changes: [] };
+    const rows = { ...empty, campaigns: [{ campaign: { id: 'customers/1234567890/campaigns/5', name: 'Shop', status: 'ENABLED', advertisingChannelType: 'SEARCH', biddingStrategyType: 'MAXIMIZE_CONVERSIONS' }, campaignBudget: { amountMicros: '10000000' } }] };
+    const m = mapAccount('acct-a', 'x'.repeat(400), 'leadgen', '2026-03-01', rows as never);
+    expect(m.client.name.length).toBeLessThanOrEqual(280);
+    for (const k of m.campaigns) expect(k.id).toBe('acct-a-kf');
+    const src = readFileSync('src/collect/mcp.ts', 'utf8');
+    expect(src).toMatch(/spawn\(command, args, \{[^}]*env \}/);
   });
 });

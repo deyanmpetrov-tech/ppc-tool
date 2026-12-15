@@ -20,7 +20,8 @@ const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-re
  */
 export function startServer(desk: Desk, port: number, webDir: string, token: string | null = null) {
   const files = new Map(Object.entries(STATIC).map(([path, [f, type]]) => [path, { body: readFileSync(join(webDir, f), 'utf8'), type }])); // read once at start
-  const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
+  // only the numeric address: on a Mac "localhost" may resolve to ::1 first, where another program could listen
+  const hosts = new Set([`127.0.0.1:${port}`]);
   const send = (res: ServerResponse, code: number, body: string, type = 'application/json; charset=utf-8') => { res.writeHead(code, { ...HEADERS, 'content-type': type }); res.end(body); };
   const handle = (req: IncomingMessage, res: ServerResponse) => {
     const host = req.headers.host ?? '';

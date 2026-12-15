@@ -107,7 +107,7 @@ function summarise(ctx: ReturnType<typeof buildContext>): ClientSummary[] {
     const first = ctx.snap.asOf.slice(8) === '01';
     const base = { clientId: c.id, conversions: a.conversions, cost: Math.round(a.cost * 100) / 100, from, to,
       monthSpend: first ? 0 : Math.round(mtd.cost), monthProjected: Math.round((first ? 0 : mtd.cost) + run.cost / 7 * remaining), dataOk: ctx.sourceOk(c.id) };
-    if (!g) return { ...base, goalKind: 'cpa' as const, goalTarget: 0, goalStatus: 'provisional' as const, actual: null, actualLow: null, actualHigh: null, course: 'unknown' as const, monthPlan: 0 };
+    if (!g) return { ...base, goalKind: 'cpa' as const, goalTarget: 0, goalStatus: 'provisional' as const, actual: null, actualLow: null, actualHigh: null, course: 'unknown' as const, monthPlan: 0, overPct: null };
     // The range allows for chance AND for the usual week-to-week swing of the rate (quasi-Poisson: variance n·(1 + n_week·cv²)),
     // and for shops also for how much one order's value varies (compound Poisson: Var(sales) = n·E[v²]).
     const z = normalQuantile(0.5 + p.intervalLevel / 2), weeksIn = Math.max(1, a.days / 7), phi = 1 + (a.conversions / weeksIn) * p.minWeeklyCv ** 2;
@@ -127,6 +127,8 @@ function summarise(ctx: ReturnType<typeof buildContext>): ClientSummary[] {
       }
     }
     const r = (x: number | null) => x === null ? null : Math.round(x * 100) / 100;
-    return { ...base, goalKind: g.kind, goalTarget: g.target, goalStatus: g.status, actual: r(actual), actualLow: r(low), actualHigh: r(high), course, monthPlan: g.monthlyBudget };
+    return { ...base, goalKind: g.kind, goalTarget: g.target, goalStatus: g.status, actual: r(actual), actualLow: r(low), actualHigh: r(high), course, monthPlan: g.monthlyBudget,
+      // percent over plan = (spend so far this month + last 7 days' daily spend × days left) ÷ agreed monthly budget − 1
+      overPct: g.monthlyBudget > 0 && base.monthProjected > g.monthlyBudget * p.overPlanFactor ? Math.round((base.monthProjected / g.monthlyBudget - 1) * 100) : null };
   });
 }

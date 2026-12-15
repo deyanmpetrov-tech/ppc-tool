@@ -15,7 +15,11 @@ export interface McpClient { tools(): Promise<ToolInfo[]>; call(tool: string, ar
 export function connect(command: string, args: string[], allowedTools: readonly string[], timeoutMs = 120_000): McpClient {
   if (!/^[A-Za-z0-9_./@:\\ -]+$/.test(command)) throw new Error('the MCP command in the configuration contains unexpected characters');
   // no shell: the command and its arguments are passed as they are, never interpreted
-  const child: ChildProcessWithoutNullStreams = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: false });
+  // only the variables a program needs to start, plus those a Google Ads / GA4 server reads its own credentials from:
+  // other secrets in the owner's shell (cloud keys, the desk's own key) never reach a third-party program
+  const env: NodeJS.ProcessEnv = {};
+  for (const [k, v] of Object.entries(process.env)) if (/^(PATH|HOME|USER|LOGNAME|LANG|LC_[A-Z]+|TMPDIR|TEMP|TMP|SHELL|SYSTEMROOT|APPDATA|LOCALAPPDATA|USERPROFILE)$/.test(k) || /^(GOOGLE_|GA4_|MCP_)/.test(k)) env[k] = v;
+  const child: ChildProcessWithoutNullStreams = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: false, env });
   let nextId = 1, buffer = '', dead: Error | null = null;
   const waiting = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }>();
   const fail = (e: Error) => { dead = e; for (const w of waiting.values()) { clearTimeout(w.timer); w.reject(e); } waiting.clear(); };

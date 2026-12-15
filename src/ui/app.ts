@@ -150,10 +150,14 @@ function handover(c: CardText): HTMLElement | null {
   const btn = h('button', { type: 'button', class: 'btn', onclick: () => { navigator.clipboard?.writeText(msg).then(() => { btn.textContent = t('copied'); announce(t('copied')); }, () => {}); } }, t('copy'));
   return section(t('handoverTitle'), h('p', { class: 'muted small' }, t('handoverTo'), ': ', c.handover.to), h('blockquote', { class: 'msg' }, msg), h('p', { class: 'muted small' }, t('handoverNote')), btn);
 }
+/** A card about stopped counting is on the desk or being followed for this client: then a watch line would only repeat it. */
+function trackingCardFor(clientId: string): boolean {
+  return [...vm.today, ...vm.followed].some((i) => i.proposal.clientId === clientId && i.proposal.kind === 'tracking_stopped' && i.status !== 'measured' && i.status !== 'refused' && i.status !== 'withdrawn');
+}
 /** A broken item that was fixed here before and is back: the earlier fix did not remove the cause. */
 function repeatNote(it: Item): HTMLElement | null {
   if (it.proposal.cls !== 'broken') return null;
-  const before = it.history.filter((e) => e.type === 'approve' && e.date < it.firstShown).map((e) => e.date);
+  const before = it.fixedBefore ?? [];
   if (!before.length) return null;
   return h('p', { class: 'repeat', role: 'note' }, t(it.proposal.kind === 'ads_disapproved' ? 'repeatAds' : 'repeatBroken', { d: before.map((d) => F().date(d)).join(', ') }));
 }
@@ -219,9 +223,9 @@ function clientsTable(): HTMLElement {
     const W = resultWords(c.vertical, state.lang);
     const goal = c.goalTarget <= 0 ? t('noGoalShort') : c.goalKind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(c.goalTarget), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(c.goalTarget) });
     const now = c.actual === null ? '—' : `${c.goalKind === 'cpa' ? t('perOne', { v: Fm.moneyExact(c.actual), x: W.one }) : t('perEuro', { v: Fm.moneyExact(c.actual) })} (${Fm.moneyExact(c.actualLow ?? 0)} – ${c.actualHigh === null ? '∞' : Fm.moneyExact(c.actualHigh)})`;
-    const overPct = c.monthPlan > 0 ? Math.round((c.monthProjected / c.monthPlan - 1) * 100) : 0, over = overPct >= 15;
+    const overPct = c.overPct ?? 0, over = c.overPct !== null;
     return h('tr', { 'data-client': c.clientId },
-      h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name), vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') ? h('span', { class: 'chip warn watch', title: t('watchHereHelp') }, t('watchHere')) : null),
+      h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name), vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId) ? h('span', { class: 'chip warn watch', title: t('watchHereHelp') }, t('watchHere')) : null),
       h('td', {}, goal, c.goalStatus === 'provisional' && c.goalTarget > 0 ? h('span', { class: 'chip warn' }, t('provisional')) : null),
       h('td', { class: vm.today.some((i) => i.proposal.clientId === c.clientId && i.proposal.cls === 'broken' && i.status === 'open') ? 'muted' : '' }, now),
       vm.today.some((i) => i.proposal.clientId === c.clientId && i.proposal.cls === 'broken' && i.status === 'open') ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'))) :
@@ -241,10 +245,10 @@ function clientDetail(clientId: string): HTMLElement {
   const items = vm.today.filter((i) => i.proposal.clientId === clientId), followed = vm.followed.filter((i) => i.proposal.clientId === clientId), refs = vm.refusals.filter((r) => r.clientId === clientId);
   return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
     c.goalTarget > 0 ? h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(`course_${c.course}_help`), ' ', t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '') : h('p', {}, h('strong', {}, rich(t('goalNone')))),
-    (() => { const pct = c.monthPlan > 0 ? Math.round((c.monthProjected / c.monthPlan - 1) * 100) : 0;
+    (() => { const pct = c.overPct;
       const monthStart = vm.asOf.slice(0, 8) + '01', hasStep = items.some((i) => i.proposal.kind === 'budget_overpace') || followed.some((i) => i.proposal.kind === 'budget_overpace' && (i.decidedOn ?? '') >= monthStart) || refs.some((r) => r.check === 'budget_overpace');
-      return pct >= 15 && !hasStep ? h('div', { class: 'watchbox', role: 'note' }, h('p', {}, t('overNoCard', { pct, p: F().money(c.monthProjected), plan: F().money(c.monthPlan) }))) : null; })(),
-    ...refs.filter((r) => r.reasonKey === 'tracking_watch').map((r) => h('div', { class: 'watchbox', role: 'note' }, h('p', {}, rich(refusalText(r, vm.names, state.lang))))),
+      return pct !== null && !hasStep ? h('div', { class: 'watchbox', role: 'note' }, h('p', {}, t('overNoCard', { pct, p: F().money(c.monthProjected), plan: F().money(c.monthPlan) }))) : null; })(),
+    ...refs.filter((r) => r.reasonKey === 'tracking_watch' && !trackingCardFor(clientId)).map((r) => h('div', { class: 'watchbox', role: 'note' }, h('p', {}, rich(refusalText(r, vm.names, state.lang))))),
     ...items.map((i) => fullCard(i)),
     planSection(c),
     reportSection(c),

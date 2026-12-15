@@ -11,10 +11,10 @@ export async function startDesk(extra = []) {
   const token = Array.from({ length: 24 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
   const port = 4200 + Math.floor(Math.random() * 500), dir = mkdtempSync(join(tmpdir(), 'desk-'));
   const child = spawn('npx', ['tsx', 'src/cli.ts', 'serve', '--port', String(port), '--data', dir, ...extra], { stdio: ['ignore', 'pipe', 'inherit'], detached: true, env: { ...process.env, PPC_DESK_KEYS: mkdtempSync(join(tmpdir(), 'desk-keys-')), PPC_DESK_TOKEN: token } });
-  await new Promise((res, rej) => { child.stdout.on('data', (d) => { if (String(d).includes('http://localhost')) res(); }); child.on('exit', () => rej(new Error('server exited'))); });
+  await new Promise((res, rej) => { child.stdout.on('data', (d) => { if (String(d).includes('http://127.0.0.1')) res(); }); child.on('exit', () => rej(new Error('server exited'))); });
   const stop = () => { try { process.kill(-child.pid); } catch { child.kill(); } };
   process.on('exit', stop); process.on('SIGTERM', () => { stop(); process.exit(1); }); process.on('SIGINT', () => { stop(); process.exit(1); });
-  const base = `http://localhost:${port}`;
+  const base = `http://127.0.0.1:${port}`;
   /** gives a browser context the cookie that opening the printed start link would set */
   /** gives a browser context the key that opening the printed start link would store in the tab */
   const admit = (ctx) => ctx.addInitScript((k) => { try { sessionStorage.setItem('desk.key', k); } catch { /* ignore */ } }, token);

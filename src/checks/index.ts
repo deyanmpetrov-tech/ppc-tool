@@ -118,7 +118,8 @@ export function trackingStopped(ctx: Ctx): CheckOut {
     const hasGa4 = ctx.snap.ga4Daily.some((g) => g.clientId === c.id);
     const ga4 = ga(zeroFrom, yesterday), ga4Base = ga(bFrom, bTo);
     const ratio = ga4Base > 0 ? Math.min(1, base.conversions / ga4Base) : 0; // Google Ads results per website result, usually
-    const expectedGa = ga4 * ratio * 0.5;
+    // each site result counts by the share of Ads results that has normally arrived for a day that old (half for yesterday, 85% after three days)
+    const expectedGa = sum(ctx.snap.ga4Daily.filter((g) => g.clientId === c.id && g.date >= zeroFrom && g.date <= yesterday).map((g) => g.keyEvents * ratio * arrived(g.date))); // was a flat half: measured 27 → 17 days to a card on small accounts, false alarms unchanged (D35)
     const pGa = zeroProb(expectedGa, Math.min(base.conversions, ga4Base));
     const strict = ctx.params.maxP / 10;
     // with a second witness: it must agree (results on the site, none in Ads), or both must be silent with very strong evidence

@@ -1,5 +1,5 @@
 // A stand-in for a Google Ads MCP server, for tests only. Invented accounts; speaks MCP over stdin/stdout.
-// It records every call it receives in the file named by FAKE_MCP_LOG, so tests can prove what was (not) asked.
+// It records every call it receives in the file named by MCP_FAKE_LOG, so tests can prove what was (not) asked.
 import { appendFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 const day = (n) => new Date(Date.UTC(2026, 8, 30) - n * 86400000).toISOString().slice(0, 10); // asOf in tests: 2026-10-01
@@ -34,7 +34,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   if (m.method === 'initialize') return out({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'fake', version: '0' } } });
   if (m.method === 'tools/list') return out({ jsonrpc: '2.0', id: m.id, result: { tools: [{ name: 'search', description: 'Run a GAQL query', inputSchema: { type: 'object', properties: { customer_id: { type: 'string' }, query: { type: 'string' } } } }, { name: 'update_campaign_budget', description: 'Changes a budget', inputSchema: { type: 'object' } }] } });
   if (m.method === 'tools/call') {
-    if (process.env.FAKE_MCP_LOG) appendFileSync(process.env.FAKE_MCP_LOG, JSON.stringify(m.params) + '\n');
+    if (process.env.MCP_FAKE_LOG) appendFileSync(process.env.MCP_FAKE_LOG, JSON.stringify(m.params) + '\n');
     try { const rows = answer(String(m.params.arguments.customer_id), String(m.params.arguments.query)); out({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: JSON.stringify(rows) }] } }); }
     catch (e) { out({ jsonrpc: '2.0', id: m.id, result: { isError: true, content: [{ type: 'text', text: String(e.message) }] } }); }
   }

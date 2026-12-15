@@ -94,7 +94,8 @@ export function replay(opt: ReplayOptions): ReplayResult {
     verdicts[o.verdict!]++; if (o.verdict === 'confirmed' && s.trueMonthly > 0) verdicts.confirmedRight++; if (o.verdict === 'contradicted' && s.trueMonthly > 0) verdicts.contradictedWrong++;
   }
   const trackingDelay = inRun.filter((c) => c.kind === 'tracking_stopped').map((c) => {
-    const w = (watchDays.get(c.clientId) ?? []).find((d) => d >= c.startDay), s = shown.find((x) => x.matched === c);
+    // a watch line counts only as an EARLY sign: one that appears after the card (while counting recovers) is not
+    const s = shown.find((x) => x.matched === c), w = (watchDays.get(c.clientId) ?? []).find((d) => d >= c.startDay && (!s || d <= s.day));
     return { size: c.size, watch: w === undefined ? null : w - c.startDay, card: s ? s.day - c.startDay : null };
   });
   let quietWatches = 0; for (const [cl, ds] of watchDays) if (quietClients.has(cl)) ds.forEach((d, i) => { if (i === 0 || ds[i - 1] !== d - 1) quietWatches++; });

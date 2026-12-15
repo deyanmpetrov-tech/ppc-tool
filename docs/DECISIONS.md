@@ -414,3 +414,17 @@ verbs alone (the reviewer found names it missed).
 - J12-8: a client heading ≥15% over the plan with no budget card gets a note on its page: tell the lead
   with the two figures; change nothing yourself.
 - D12-M1: arrow keys move on from the decision buttons where focus lands after a decision.
+
+## D35 — Round 13: site counter weighted by arrival; cleaning never joins parts of an identifier; numeric address only (2026-12-15)
+- Tracking: Google Analytics results in the silent days now count by the share of Ads results that has
+  normally arrived for a day that old (the same curve as the Ads route), not by a flat half. Measured
+  (4 seeds): small accounts get the card after a median 17 days instead of 27; first sign 14 days;
+  false alarms on quiet harsh accounts unchanged (0.69 per 20). Rejected: a looser threshold for the
+  site route alone (no gain measured — the halving, not the threshold, was the cause).
+- Cleaning: a removed character leaves a space instead of nothing, so an identifier can never be
+  assembled by deletion; a GA4 id without any separator is matched; if the text with the removed
+  characters simply deleted holds more identifiers than the cleaned text lost, the whole text becomes
+  "–removed–". Known cost: product names shaped like "Glasses2025" (G + 10 letters/digits) are hidden.
+- The start link and the only accepted Host are 127.0.0.1, never "localhost" (which a Mac may send to ::1).
+- Watch lines are counted only as early signs (before the card) and are hidden while a counting card
+  is open for the client; the round-12 test claimed an order that the replay did not guarantee.

@@ -20,7 +20,7 @@ npm install
 npm start
 ```
 
-Open the link that `npm start` prints (it looks like `http://localhost:4173/#k=…`). The part after
+Open the link that `npm start` prints (it looks like `http://127.0.0.1:4173/#k=…`). The part after
 `#k=` is a one-time key for this start. It stays in that browser tab and is never sent as a cookie:
 without it the desk shows nothing, so other programs and users on the same computer can neither
 read it nor decide in it. The interface is in Bulgarian by

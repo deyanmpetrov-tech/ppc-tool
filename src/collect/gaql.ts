@@ -78,7 +78,8 @@ export function rowsOf(result: unknown): Row[] {
 // ---------- mapping one account ----------
 export interface AccountRows { campaigns: Row[]; daily: Row[]; terms: Row[]; conversionActions: Row[]; ads: Row[]; changes: Row[] }
 /** Google's numeric ids are spelled in letters (0→a … 9→j): stable and unique, but never shaped like an account number or a tracking ID */
-const idOf = (alias: string, kind: string, raw: unknown) => `${alias}-${kind}${(str(raw).replace(/[^0-9]/g, '').slice(-14) || '0').replace(/[0-9]/g, (d) => 'abcdefghij'[Number(d)]!)}`;
+// only the last part of a resource name ("customers/123…/campaigns/5" → "5"), so a customer number never ends up in an id
+const idOf = (alias: string, kind: string, raw: unknown) => `${alias}-${kind}${((str(raw).split(/[/~]/).pop() ?? '').replace(/[^0-9]/g, '').slice(-12) || '0').replace(/[0-9]/g, (d) => 'abcdefghij'[Number(d)]!)}`;
 const lastSegment = (resourceName: unknown) => str(resourceName).split('/').pop() ?? '';
 
 export function mapAccount(alias: string, name: string, vertical: 'leadgen' | 'ecommerce', asOf: string, rows: AccountRows) {
@@ -146,7 +147,7 @@ export function mapAccount(alias: string, name: string, vertical: 'leadgen' | 'e
     return [];
   });
   return {
-    client: { id: alias, name: name || 'account', vertical, currency: 'EUR' as const, brandTerms: [] as string[] },
+    client: { id: alias, name: str(name).slice(0, 280) || 'account', vertical, currency: 'EUR' as const, brandTerms: [] as string[] },
     campaigns, daily: [...dailyKey.values()], searchTerms: [...termKey.values()], conversionActions, ads: uniqueAds, changes, notes,
   };
 }

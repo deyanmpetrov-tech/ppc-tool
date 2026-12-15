@@ -111,7 +111,7 @@ describe('a silence that is unusual but not yet certain (small accounts)', () =>
     expect(r.trackingDelay.filter((d) => d.watch !== null || d.card !== null).length).toBeGreaterThanOrEqual(r.trackingDelay.length * 0.8);
     expect(r.trackingDelay.some((d) => d.watch !== null)).toBe(true);
     const seen = r.trackingDelay.filter((d) => d.watch !== null);
-    // when both appear, the watch line comes first or on the same day
+    // a watch line is counted only before the card; where both exist the first sign is never later than the card
     expect(seen.filter((d) => d.card !== null).every((d) => d.watch! <= d.card!)).toBe(true);
     expect(r.shown.every((s) => s.proposal.kind !== 'tracking_stopped' || s.matched)).toBe(true);
     const q = replay({ world: { seed: SEED, accounts: 20, quietShare: 1, size: 'small' }, days: 150, warmup: 70 });

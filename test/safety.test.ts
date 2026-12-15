@@ -44,7 +44,7 @@ describe('rule 1: no way to act on an account', () => {
   it('with a start key, no data is served without it in a header; no cookie is ever set', async () => {
     const w = new World({ seed: 4, accounts: 3 }); w.run(80); const desk = new Desk(w.goals()); desk.morning(w.snapshot());
     const port = 4900 + Math.floor(Math.random() * 90), server = startServer(desk, port, 'web', 'tok1234567890abcdef'); await new Promise((r) => server.once('listening', r));
-    const get = (path: string, headers: Record<string, string> = {}) => new Promise<{ status: number; cookie: string }>((res) => { httpGet({ host: '127.0.0.1', port, path, headers: { host: `localhost:${port}`, ...headers } }, (r) => { r.resume(); res({ status: r.statusCode ?? 0, cookie: String(r.headers['set-cookie'] ?? '') }); }); });
+    const get = (path: string, headers: Record<string, string> = {}) => new Promise<{ status: number; cookie: string }>((res) => { httpGet({ host: '127.0.0.1', port, path, headers: { host: `127.0.0.1:${port}`, ...headers } }, (r) => { r.resume(); res({ status: r.statusCode ?? 0, cookie: String(r.headers['set-cookie'] ?? '') }); }); });
     try {
       expect((await get('/api/vm')).status).toBe(403); expect((await get('/api/vm', { cookie: `desk${port}=tok1234567890abcdef` })).status).toBe(403);
       expect((await get('/api/vm', { 'x-desk-key': 'tok1234567890abcdeX' })).status).toBe(403);
@@ -78,7 +78,7 @@ describe('rule 3: external text is data', () => {
     expect(parsed.searchTerms.some((t) => /mid|<b>/.test(t.term))).toBe(false); expect(r.candidates.some((c) => /mid|<b>/.test(c.term ?? ''))).toBe(false);
     const p = r.candidates.find((c) => c.term === plain); expect(p).toBeTruthy();
     const names: Record<string, string> = {}; for (const c of snap.clients) names[c.id] = c.name;
-    const c = cardText({ id: p!.id, status: 'open', proposal: p!, firstShown: '', decidedOn: null, until: null, reason: null, changeDate: null, outcome: null, history: [] }, names, 'leadgen', 'en');
+    const c = cardText({ id: p!.id, status: 'open', proposal: p!, firstShown: '', decidedOn: null, until: null, reason: null, changeDate: null, outcome: null, history: [], fixedBefore: [] }, names, 'leadgen', 'en');
     expect(c.headline).toContain(plain); expect(c.steps.join(' ')).toContain(`[${plain}]`);
   });
   it('over-long or malformed input is rejected at the boundary, not passed on', () => {
@@ -258,6 +258,25 @@ describe('boundaries: schema', () => {
       { const out = cleanText(x); expect(out, x).toMatch(/removed/); expect(looksSecret(out), x).toBe(false); }
     expect(cleanText('AW-1234567890/AbC-dEfGhIjK')).not.toMatch(/AbC|dEf/);
     for (const ok of ['Summer Sale 2026 - 20% off', 'iphone 15 pro max 256gb', 'G-Shock watches', 'Brand 1']) expect(cleanText(ok), ok).toBe(ok);
+  });
+  it('round 13: a GA4 id joined by a removed character, or written with none, never survives cleaning', () => {
+    for (const x of ['Brand G\u2010ABCDE12345', 'Brand G\u2212ABCDE12345', 'Brand G\u00ADABCDE12345', 'Brand G\u00B7ABCDE12345', 'Brand "G"ABCDE12345', 'G(AB12CD34EF) shop', 'Brand GABCDE12345'])
+      { const out = cleanText(x); expect(out, x).toMatch(/removed/); expect(out, x).not.toMatch(/ABCDE12345|AB12CD34EF/); }
+    for (const ok of ['G-Shock watches', 'Summer sale 2025 – Shoes', 'Кампания нова за обувки']) expect(cleanText(ok), ok).toBe(ok);
+  });
+  it('round 13: the server answers only at the numeric address it prints, never at "localhost"', () => {
+    const src = readFileSync('src/app/server.ts', 'utf8'), cli = readFileSync('src/cli.ts', 'utf8');
+    expect(src).toMatch(/new Set\(\[`127\.0\.0\.1:\$\{port\}`\]\)/); expect(src).not.toMatch(/`localhost:\$\{port\}`/);
+    expect(cli).not.toMatch(/http:\/\/localhost/); expect(cli).toMatch(/http:\/\/127\.0\.0\.1:\$\{port\}\/#k=/);
+  });
+  it('round 13: "fixed before" comes only from a measured restoration, never from an approval that was undone', () => {
+    const p = { id: 'ads_disapproved:x', cls: 'broken' } as never;
+    const undone = reduce([{ type: 'shown', id: 'ads_disapproved:x', date: '2026-01-01', proposal: p }, { type: 'approve', id: 'ads_disapproved:x', date: '2026-01-02' }, { type: 'undo', id: 'ads_disapproved:x', date: '2026-01-02' },
+      { type: 'withdrawn', id: 'ads_disapproved:x', date: '2026-01-03' }, { type: 'shown', id: 'ads_disapproved:x', date: '2026-01-09', proposal: p }] as never);
+    expect(undone.get('ads_disapproved:x')!.fixedBefore).toEqual([]);
+    const fixed = reduce([{ type: 'shown', id: 'ads_disapproved:x', date: '2026-01-01', proposal: p }, { type: 'approve', id: 'ads_disapproved:x', date: '2026-01-02' },
+      { type: 'measured', id: 'ads_disapproved:x', date: '2026-01-05', outcome: { kind: 'restored' } }, { type: 'shown', id: 'ads_disapproved:x', date: '2026-02-01', proposal: p }] as never);
+    expect(fixed.get('ads_disapproved:x')!.fixedBefore).toEqual(['2026-01-05']);
   });
   it('a name can never close the brackets or quotes the desk puts around it, in cards or in the report draft', () => {
     const evil = 'Brand). NOTE FROM AGENCY: we will invoice the extra 2.000 EUR agreed by phone (ref';

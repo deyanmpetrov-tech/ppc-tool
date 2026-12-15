@@ -16,8 +16,10 @@ const RESERVED = new Set(['constructor', 'prototype', 'toString', 'valueOf', 'ha
  * Known limit, recorded: names in other scripts lose those characters.
  */
 const KEEP = /[^\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}0-9 .,\-–—/&+%:;!?#@*=€$£_|]/gu, MODIFIERS = /[\p{Lm}\p{Sk}\p{M}]/gu;
-function allow(input: string): string {
-  return input.normalize('NFKC').replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029\u00A0\u202F\u3000]/g, ' ').replace(MODIFIERS, '').replace(KEEP, '').replace(/\s+/g, ' ').trim();
+function allow(input: string, gap = ' '): string {
+  // a removed character leaves a space, never nothing: deleting it could join the parts of an identifier
+  // ("G‐ABCDE12345" must not become "GABCDE12345", which no separator-based pattern would see)
+  return input.normalize('NFKC').replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029\u00A0\u202F\u3000]/g, ' ').replace(MODIFIERS, '').replace(KEEP, gap).replace(/\s+/g, ' ').replace(/ ([.,;:!?])/g, '$1').trim(); // no space before punctuation: never joins letters or digits
 }
 /** Letters of other scripts that look like Latin ones, folded only for DETECTING identifiers (the text itself is not changed). */
 const FOLD: Record<string, string> = { 'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X', 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x', 'Ѕ': 'S', 'Ј': 'J', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'Α': 'A', 'Β': 'B', 'Ε': 'E', 'Η': 'H', 'Ι': 'I', 'Κ': 'K', 'Μ': 'M', 'Ν': 'N', 'Ο': 'O', 'Ρ': 'P', 'Τ': 'T', 'Χ': 'X', 'ο': 'o', '–': '-', '—': '-' };
@@ -28,6 +30,8 @@ const SEP = '[^A-Za-z0-9]{0,3}', SEP1 = '[^A-Za-z0-9]{1,3}';
 const SECRETS = new RegExp([
   `AW[^A-Za-z0-9]*\\d(?:${SEP}\\d){5,}(?:/[\\w-]+)?`, `GTM${SEP}[A-Z0-9]{5,}`, `UA${SEP}\\d{4,}(?:${SEP}\\d+)?`, `DC${SEP}\\d{6,}`,
   `G[-_:/](?=[A-Z0-9]*\\d)[A-Z0-9]{6,}`, `(?<![A-Za-z0-9])G[-_:/][A-Z0-9]{10}(?![A-Za-z0-9])`, `(?<![A-Za-z0-9])G${SEP1}(?=[A-Z0-9]*\\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,}`,
+  // a GA4 id written with no separator at all: G and ten letters or digits, at least one a digit
+  '(?<![A-Za-z0-9])G(?=[A-Z0-9]*\\d)[A-Z0-9]{10}(?![A-Za-z0-9])',
   `ya29${SEP}[\\w.-]{8,}`, `(?<![A-Za-z])bearer${SEP1}[A-Za-z0-9._~+/-]{16,}`, 'AIza[\\w-]{20,}', 'GOCSPX-[\\w-]+', '1//0[\\w-]{10,}', 'eyJ[\\w-]{10,}\\.[\\w-]{10,}(?:\\.[\\w-]+)?',
   '\\d+-[a-z0-9]+\\.apps\\.googleusercontent\\.com',
   // ten digits in a row, with or without separators between them: an account or customer number
@@ -48,7 +52,12 @@ function scrub(s: string): string {
   return '–removed–'; // never stabilised: show nothing rather than something unchecked
 }
 /** Names, reasons and notes from outside: reduced to the allowed characters FIRST, then links and identifiers are replaced until nothing is left to replace. */
-export function cleanText(input: string): string { return scrub(allow(input)); }
+export function cleanText(input: string): string {
+  const out = scrub(allow(input));
+  // fail closed: whatever the same text holds with the removed characters simply deleted must have been removed here too
+  const joined = allow(input, ''), joinedHits = scrub(joined).split('–removed–').length - 1;
+  return joinedHits > out.split('–removed–').length - 1 ? '–removed–' : out;
+}
 /**
  * Search terms are typed back into Google Ads, so they are never rewritten with placeholders. A term is kept only if it
  * survives unchanged (apart from spacing and letter-compatibility forms) and holds nothing shaped like an identifier;
