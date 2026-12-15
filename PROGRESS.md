@@ -1,5 +1,31 @@
 # Progress
 
+## Round 16 — junior completes every task unaided; GA4 for real accounts (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: the junior must be 0 / 0 / 0 in two consecutive
+rounds (now 0 / 1 / 0 — one unexplained term, fixed); campaign drafts are not built. Real data
+postponed by the owner; the owner will connect it through local MCP servers later.
+
+| Reviewer (round 16) | Result | After the fixes of this round |
+|---|---|---|
+| Junior | **0 unsure / 1 unexplained / 0 of 5 not unaided** (round 15: 0 / 1 / 1) | 11 of 12 fixed (D41); open: name of the lead per client (needs the owner's list) |
+| Designer | 0 high, 5 medium, 6 low; contrast and focus AA | all fixed (D41) |
+
+**Also this round**
+- GA4 for real accounts through its own local MCP server, optional and read-only (D40); `npm run live`
+  run end to end against the stand-in Ads server.
+- A practice day that shows the "Counting? Check" box, with a screenshot.
+
+**Scores** unchanged from round 15 (no engine change): value €2,071 / €1,525 a month; recall broken
+95% / 88%; false alarms 0 / 0.46 per 20 quiet account-months; value range covers truth 90% / 93%;
+harmful 0 / 0; PPC precision 100% twice. Safety: 113 tests, 20 browser checks green. 10 seeds pending.
+
+**Next**
+1. 10 seeds on this commit; a fresh junior and designer round (the second clean junior round).
+2. Campaign drafts for manual upload (asked the owner; no answer yet).
+
+---
+
 ## Round 15 — four fresh reviewers: PPC 100% twice, junior 0 / 1 / 1, no high finding anywhere (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: the junior must be 0 / 0 / 0 in two consecutive
