@@ -1,5 +1,24 @@
 # Progress
 
+## Round 20 — the senior PPC catches two risks in the new counting steps (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: precision this round 89.2% (< 90%; fixes not
+re-judged); junior 0 / 1 / 1. Campaign drafts not built (asked the owner).
+
+| Reviewer (round 20) | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | 33 of 37 (89.2%); all 4 refusals on the counting cards changed in rounds 17–19 | both high and both medium fixed (D45) |
+| Junior | 0 unsure / 1 unexplained / 1 of 5 not unaided (Tag Assistant without clicks) | 7 of 12 fixed |
+| Designer | 0 high, 5 medium, 8 low | 4 medium fixed, 1 partly |
+
+Lesson: every wording change on the counting cards in the last rounds created a new risk for the next
+reviewer to find. The counting card is now checked by the senior PPC in every round it changes.
+
+Scores unchanged. Safety: 116 tests, 20 browser checks green. 10 seeds green on d92dcb0; run on
+ad0bb61 pending.
+
+---
+
 ## Round 19 — no unexplained term at last; a test that could never pass found and fixed (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: junior 0 / 0 / 1 (the stuck task exposed a real
@@ -14,8 +33,7 @@ error); it must be 0 / 0 / 0 in two consecutive rounds. Campaign drafts not buil
 - The counting test now checks in Tag Assistant that the conversion tag fires; a test sent without
   an ad click never appears as a Google Ads conversion (D44).
 
-Scores unchanged. Safety: 116 tests, 20 browser checks green. 10 seeds green on da0e6e9; run on
-this commit pending.
+Scores unchanged. Safety: 116 tests, 20 browser checks green. 10 seeds green on da0e6e9 and d92dcb0.
 
 ---
 
