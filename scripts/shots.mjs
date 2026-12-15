@@ -25,6 +25,10 @@ for (const theme of ['light', 'dark']) for (const lang of ['bg', 'en']) {
     const n = await page.locator('.mini').count();
     for (let i = 0; i < n; i++) { await page.locator('.mini').nth(i).click(); await page.waitForTimeout(100); await page.locator('details.more summary').click(); await page.locator('[data-act="evidence"]').click(); await flat(page);
       await page.screenshot({ path: `${out}/card${i + 1}-${lang}.png`, fullPage: true }); await page.reload(); await page.waitForSelector('.mini'); }
+    // a decided card: what the junior sees after "I will do this", with the Undo button (then undone, so the next language starts clean)
+    await page.locator('.mini').first().click(); await page.locator('.card [data-act="approve"]').first().click(); await page.waitForSelector('.card [data-act="undo"]');
+    await flat(page); await page.screenshot({ path: `${out}/decided-${lang}.png`, fullPage: true });
+    await page.locator('.card [data-act="undo"]').first().click(); await page.waitForSelector('.card [data-act="approve"]');
   }
   await ctx.close();
 }
