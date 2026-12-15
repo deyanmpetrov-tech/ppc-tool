@@ -57,7 +57,7 @@ change anything. Later the desk sees your change in the account and tells you wh
   unusual for that client, but not yet certain to be a fault. Open the client: a box at the top says
   how many results would normally have been counted and offers a short test (one enquiry through the
   website form that you send yourself, or for a shop a test order only after the account lead agrees), checked the next day in Google Ads →
-  Goals → Summary. If the test is not counted, tell the lead. If you do nothing, the desk decides on
+  Goals → Conversions → Summary. If the test is not counted, tell the lead. If you do nothing, the desk decides on
   its own within days and then shows a "Broken" card.
 - **Spend over the plan with no card**: the client page has a note with the figures. Tell the
   account lead the same day; change nothing yourself.

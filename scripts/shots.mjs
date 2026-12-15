@@ -27,6 +27,7 @@ for (const theme of ['light', 'dark']) for (const lang of ['bg', 'en']) {
       await page.screenshot({ path: `${out}/card${i + 1}-${lang}.png`, fullPage: true }); await page.reload(); await page.waitForSelector('.mini'); }
     // the "Counting? Check" mark on Clients, and the box with the short test on that client's page
     await page.goto(`${watch.base}/?lang=${lang}&theme=light#/clients`); await page.waitForSelector('table.clients');
+    await flat(page); await page.screenshot({ path: `${out}/clients-counting-check-${lang}.png`, fullPage: true }); // the mark itself, in the Clients list
     { const row = page.locator('table.clients tbody tr', { has: page.locator('.chip.watch') }).first();
       if (await row.count()) { await row.locator('a').first().click(); await page.waitForSelector('.clientdetail .watchbox'); await flat(page); await page.screenshot({ path: `${out}/client-counting-check-${lang}.png`, fullPage: true }); }
       else errors.push('no client with the counting check on the watch practice day'); }

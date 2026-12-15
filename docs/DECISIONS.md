@@ -482,3 +482,10 @@ and error text never reach the snapshot), and `npm run live` end to end against 
 - A budget step approved in a month that has ended is not to be made later; the desk says so.
 - One rule for the counting test: a form enquiry the junior sends; a test order only with the lead.
 - Steps of a decided card are folded; how to undo and when it is read stay visible.
+
+## D42 — Hand-overs are structured fields, never parsed out of prose (2026-12-15)
+The round-16 change split the "Send to" sentence at its first parenthesis; on counting cards the condition
+came first and the recipient was lost (round-17 designer, HIGH). A hand-over now has separate fields: who,
+on which condition, how to reach them, what to do after sending (shown only while the item is open), and
+the message. A test checks on replayed cards that the recipient stands alone. Rejected: a smarter split
+(any prose rule breaks on the next wording change).
