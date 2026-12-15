@@ -1,5 +1,22 @@
 # Progress
 
+## Round 25 — designer without high findings; precision above 90% a third time (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: the junior had 1 unsure screen (order of the extra
+lines on Today). Precision 94.6% three rounds running; designer 0 high.
+
+| Reviewer (round 25) | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | **35 of 37 (94.6%)**, 0 high, 2 medium | both fixed (D51) |
+| Junior | 1 unsure / 0 unexplained / 5 of 5 unaided | 8 of 9 fixed |
+| Designer | **0 high**, 7 medium, 6 low | 5 medium fixed |
+
+Safety: 117 tests, 23 browser checks green. 10 seeds green on 02981a0.
+
+**Next:** 10 seeds on this commit; round 26 with junior, designer and senior PPC.
+
+---
+
 ## Round 24 — precision above 90% for the second round in a row (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: the junior had 1 unsure screen again (the same stuck

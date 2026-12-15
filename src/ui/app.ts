@@ -59,7 +59,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   // one decision at a time: a double click or double Enter while saving is ignored, never sent twice
   if (deciding) return;
   deciding = it.id;
-  document.querySelectorAll(`[data-id="${CSS.escape(it.id)}"] .actions button`).forEach((b) => { (b as HTMLButtonElement).disabled = true; });
+  document.querySelectorAll(`[data-id="${CSS.escape(it.id)}"] .actions button, [data-id="${CSS.escape(it.id)}"] [data-act]`).forEach((b) => { (b as HTMLButtonElement).disabled = true; });
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
   try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
   catch { state.error = t('notSaved'); state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
@@ -74,7 +74,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   const failed = state.error ? document.querySelector(`${scope} [data-act="${type}"]`) : null;
   const target = failed ?? (type === 'undo' ? document.querySelector(`${scope} .headline`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`)));
   (target as HTMLElement | null)?.focus();
-  if (!state.error) announce((type === 'undo' ? t('undo') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
+  if (!state.error) announce((type === 'undo' ? t('undoneAnnounce') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
 const live = h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }); document.body.append(live);
 function announce(msg: string) { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 30); }
@@ -156,14 +156,14 @@ function nextOpen(it: Item): Item | null {
 }
 function actionBar(it: Item, c: CardText): HTMLElement | null {
   if (it.status !== 'open') return null;
-  const reasons = h('div', { class: 'reasons', hidden: true }, h('p', { class: 'label' }, t('refuseTitle')),
+  const reasons = h('div', { class: 'reasons', hidden: true, role: 'group', 'aria-labelledby': `rt-${cssId(it.id)}` }, h('p', { class: 'label', id: `rt-${cssId(it.id)}`, tabindex: '-1' }, t('refuseTitle')),
     ...c.refuseReasons.map((r) => h('button', { type: 'button', class: 'btn reason', 'data-reason': r, onclick: () => decide(it, 'refuse', r) }, REFUSE_REASONS[r]![state.lang])));
   if (state.reasonsFor === it.id) reasons.hidden = false;
   return h('div', { class: 'actions' }, state.error && state.errorFor === it.id ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null, reasons,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn primary', 'data-act': 'approve', onclick: () => decide(it, 'approve') }, t('approve')),
       h('button', { type: 'button', class: 'btn', 'data-act': 'defer', onclick: () => decide(it, 'defer') }, t('defer')),
-      h('button', { type: 'button', class: 'btn', 'data-act': 'refuse', 'aria-expanded': String(!reasons.hidden), onclick: (e) => { reasons.hidden = !reasons.hidden; state.reasonsFor = reasons.hidden ? '' : it.id; (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!reasons.hidden)); if (!reasons.hidden) (reasons.querySelector('button') as HTMLElement).focus(); } }, t('refuse')),
+      h('button', { type: 'button', class: 'btn', 'data-act': 'refuse', 'aria-expanded': String(!reasons.hidden), onclick: (e) => { reasons.hidden = !reasons.hidden; state.reasonsFor = reasons.hidden ? '' : it.id; (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!reasons.hidden)); if (!reasons.hidden) (reasons.querySelector('.label') as HTMLElement).focus(); } }, t('refuse')),
     ));
 }
 function evidence(it: Item): HTMLElement {
@@ -196,6 +196,11 @@ function handover(c: CardText, it: Item): HTMLElement | null {
 function brokenFor(clientId: string): 'broken' | 'over' | null {
   const its = [...vm.today, ...vm.followed].filter((i) => i.proposal.clientId === clientId && i.proposal.cls === 'broken' && (i.status === 'open' || i.status === 'approved'));
   return !its.length ? null : its.every((i) => i.proposal.kind === 'budget_overpace') ? 'over' : 'broken'; // spending over the budget is named as such, not as "something broken"
+}
+/** a budget card for this client was already shown or decided this month: no extra message is asked for */
+function budgetCardThisMonth(clientId: string): boolean {
+  const monthStart = vm.asOf.slice(0, 8) + '01';
+  return [...vm.today, ...vm.followed].some((i) => i.proposal.clientId === clientId && i.proposal.kind === 'budget_overpace' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart));
 }
 /** a direct link to the broken item, so the status line itself says where to act */
 function brokenItemLink(clientId: string): HTMLElement | null {
@@ -230,6 +235,7 @@ function whyList(refs: ViewModel['refusals']): HTMLElement {
 /** What to do about a change approved more than a week ago that is still not seen. A budget step from a month that has ended no longer applies. */
 function staleText(i: Item, waited: number): string {
   if (i.proposal.kind === 'budget_overpace' && (i.decidedOn ?? '').slice(0, 7) < vm.asOf.slice(0, 7)) return t('staleBudgetPast', { n: waited });
+  if (waited > 14) return t('staleLong', { n: waited });
   return t(['tracking_stopped', 'ads_disapproved'].includes(i.proposal.kind) ? 'staleHandover' : 'staleApproval', { n: waited });
 }
 /** A broken item that was fixed here before and is back: the earlier fix did not remove the cause. */
@@ -288,12 +294,13 @@ function summary(): HTMLElement {
     vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
     waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionOne', { a: waiting, b: measuring })),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
-    ...veryStaleItems.map((i) => h('p', { class: 'lead stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, t('veryStaleOne', { c: vm.names[i.proposal.clientId] ?? i.proposal.clientId, n: Math.floor(ageOf(i)) })))),
     // work without a card is counted next to the headline, and only the notes actually present are named
-    need.watch + need.over ? h('p', { class: 'lead alsotoday' }, t('alsoToday'), ' ',
-      need.watch ? h('a', { href: need.watchId ? `#/clients/${encodeURIComponent(need.watchId)}` : '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', need.watchId ? t('alsoWatchNamed', { c: vm.names[need.watchId] ?? need.watchId }) : t('alsoWatch', { n: need.watch })) : null,
+    need.watch + need.over + veryStaleItems.length ? h('div', { class: 'alsotoday' }, h('p', { class: 'lead' }, t(open.length ? 'alsoTodayAfter' : 'alsoToday')), h('ul', {},
+      ...veryStaleItems.map((i) => h('li', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, t('veryStaleOne', { c: vm.names[i.proposal.clientId] ?? i.proposal.clientId, n: Math.floor(ageOf(i)) })))),
+      need.watch + need.over ? h('li', {},
+      need.watch ? h('a', { href: need.watchId ? `#/clients/${encodeURIComponent(need.watchId)}` : '#/clients' }, need.watchId ? t('alsoWatchNamed', { c: vm.names[need.watchId] ?? need.watchId }) : t('alsoWatch', { n: need.watch })) : null,
       need.watch && need.over ? ' · ' : null,
-      need.over ? h('a', { href: need.overId ? `#/clients/${encodeURIComponent(need.overId)}` : '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', need.overId ? t('alsoOverNamed', { c: vm.names[need.overId] ?? need.overId }) : t('alsoOver', { n: need.over })) : null) : null,
+      need.over ? h('a', { href: need.overId ? `#/clients/${encodeURIComponent(need.overId)}` : '#/clients' }, need.overId ? t('alsoOverNamed', { c: vm.names[need.overId] ?? need.overId }) : t('alsoOver', { n: need.over })) : null) : null)) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'status' }, t('storeWarn', { n: vm.storeWarnings })) : null,
@@ -332,7 +339,7 @@ function clientsTable(): HTMLElement {
       brokenFor(c.clientId) === 'broken' ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'), h('span', { class: 'sr-only' }, ' — ', t('brokenHereHelp')))) :
       c.goalTarget <= 0 ? h('td', { class: 'course c-unknown' }, h('span', { class: 'chip', title: t('noGoalCourseHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '?'), t('noGoalCourse'), h('span', { class: 'sr-only' }, ' — ', t('noGoalCourseHelp')))) :
       h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'likely_on' ? '~' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '!' : '?'), t('course_' + c.course), h('span', { class: 'sr-only' }, ' — ', t(`course_${c.course}_help`)))),
-      h('td', { class: over ? 'mark' : '' }, (c.monthPlan > 0 ? t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }) : t('projectedNoPlan', { p: Fm.money(c.monthProjected) })), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
+      h('td', { class: over ? 'mark' : '' }, (c.monthPlan > 0 ? t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }) : t('projectedNoPlan', { p: Fm.money(c.monthProjected) })), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null, over && budgetCardThisMonth(c.clientId) ? h('span', { class: 'small muted' }, ' (', t('overHasCard'), ')') : null),
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
   const legendList = h('ul', { class: 'legend small' }, ...(['on', 'likely_on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
@@ -532,7 +539,7 @@ document.addEventListener('keydown', (e) => {
   const r = route(); if (r.view !== 'today') return;
   const list = vm.today, cur = list.find((i) => i.id === currentId(r.id)), idx = cur ? list.indexOf(cur) : -1;
   switch (e.code) {
-    case 'ArrowDown': if (!el.closest?.('.list, [data-act="undo"], [data-act="next"]')) break; state.focusList = true; // outside the list (and the decision buttons, where focus lands after a decision) the arrows scroll the page
+    case 'ArrowDown': if (!el.closest?.('.list, [data-act="next"]')) break; state.focusList = true; // outside the list (and the decision buttons, where focus lands after a decision) the arrows scroll the page
     // falls through
     case 'KeyJ': if (idx < list.length - 1) { go('today', list[idx + 1]!.id); e.preventDefault(); } break;
     case 'ArrowUp': if (!el.closest?.('.list, [data-act="undo"], [data-act="next"]')) break; state.focusList = true;

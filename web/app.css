@@ -158,6 +158,9 @@ table.followed td:nth-child(2) { min-width: 28ch; } table.followed td:last-child
 .more summary::before { content: '▸'; display: inline-block; transition: transform .15s; } .more[open] > summary::before { transform: rotate(90deg); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
 h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+/* a headline that receives focus shows it with a bar, so keyboard users see where they are */
+.headline:focus-visible, .headline:focus { box-shadow: -10px 0 0 0 var(--accent); }
+.alsotoday ul { margin: 4px 0 0; padding-left: 20px; } .alsotoday li { margin: 2px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .chip .glyph { margin-right: 6px; }
 .handto { margin: 0 0 8px; }

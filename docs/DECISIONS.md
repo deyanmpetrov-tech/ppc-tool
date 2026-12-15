@@ -556,3 +556,15 @@ cautious expectation makes the client message name both possible causes. Rejecte
 client message (it would blur the cases where the cause is clear).
 Designer: a failed Undo is shown beside Undo and keeps focus there; after any Undo focus goes to the
 headline, never to a decision button. Spending over budget has its own label instead of "Broken".
+
+## D51 — An all-visitor count below the ads-only expectation names no cause (2026-12-15)
+Round 24's senior PPC objected that a site count within noise was read as a website problem; round 25's
+objected that the same count, which includes every visitor, being below what the ads alone should bring
+cannot point to Google Ads counting either. Both are right: the all-visitor count should be above the
+ads-only expectation, so when it is below, the cause is unknown. The card now names no cause, makes the
+checkout/form test and the client's own count come first, and the client message says "counting or
+checkout/form, not yet known". Only when the site count is at or above the expectation does the card say
+Google Ads counting broke. Rejected: a statistical test on the difference alone (it answers the wrong
+question: the comparison is between an all-channel count and an ads-only floor).
+Designer: refusing with the keyboard now needs Tab to a reason (a double Enter recorded a refusal).
+The expert's keyboard morning grows from 6 to 7 key presses; accepted for safety.

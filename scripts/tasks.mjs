@@ -33,7 +33,7 @@ await run('T2 finish the morning', 'mouse', async (a) => { const v = await a.vm(
   if (!(await a.page.locator('h1').first().innerText()).includes('morning is done')) throw new Error('no completion message'); return r; });
 await run('T2 finish the morning', 'keyboard', async (a) => { const v = await a.vm(); let r = 0;
   for (let i = 0; i < v.today.length; i++) { const id = v.today[i].id; if (i > 0) await a.key('KeyJ'); await a.page.waitForSelector(card(id)); r += await a.read(id);
-    if (i === 2) { await a.key('KeyN'); await a.key('Enter'); } else if (i === 3) await a.key('KeyL'); else await a.key('KeyA'); await a.page.waitForSelector(`${card(id)} .banner`); }
+    if (i === 2) { await a.key('KeyN'); await a.key('Tab'); await a.key('Enter'); } else if (i === 3) await a.key('KeyL'); else await a.key('KeyA'); await a.page.waitForSelector(`${card(id)} .banner`); }
   if ((await a.vm()).today.some((i) => i.status === 'open')) throw new Error('not all decided'); return r; });
 await run('Q1 is client X on course', 'mouse', async (a) => { const v = await a.vm(), c = v.clients.find((x) => x.open === 0);
   await a.click('a.tab[href="#/clients"]'); const row = a.page.locator(`tr[data-client="${c.clientId}"]`); await row.waitFor();
@@ -62,6 +62,10 @@ await run('a double click records one decision; after the last decision focus is
   const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act === 'undo') throw new Error('focus on Undo after the last decision');
   await a.page.keyboard.press('Enter'); await a.page.keyboard.press('Enter'); await a.page.waitForTimeout(300);
   if ((await a.vm()).today.find((x) => x.id === last.id).status !== 'approved') throw new Error('Enter after the last decision undid it'); });
+await run('a double Enter on "No — with a reason" opens the reasons and records nothing', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
+  await a.page.locator(`${card(id)} [data-act="refuse"]`).focus(); await a.page.keyboard.press('Enter'); await a.page.keyboard.press('Enter'); await a.page.waitForTimeout(300);
+  if ((await a.vm()).today.find((x) => x.id === id).status !== 'open') throw new Error('a double Enter recorded a refusal');
+  if (!(await a.page.locator(`${card(id)} .reasons:not([hidden])`).count())) throw new Error('reasons did not open'); });
 await run('every card shows its numbered steps, open and after "I will do this"', 'mouse', async (a) => { const v = await a.vm();
   for (const it of v.today) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.page.waitForSelector(card(it.id));
     if ((await a.page.locator(`${card(it.id)} ol.steps li`).count()) < 1) throw new Error('no steps on ' + it.id); }
