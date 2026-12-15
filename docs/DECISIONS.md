@@ -576,3 +576,12 @@ Only a budget step still in motion (open, said "I will do this", change seen, po
 covers the month; measured or closed steps do not. Rejected: a second budget card in the same month
 (the engine's attention budget prefers one card per client per month; the message line is enough).
 A save that hangs is given up after 10 seconds and shown as "Not saved", so the desk never stays locked.
+
+## D53 — After a timeout the desk reads back the store instead of guessing (2026-12-15)
+Round 27 designer: the round-26 timeout said "Not saved" for a save that may have reached the store, and
+did not cover a body that hangs or the first load. A request now gives up after 10 seconds over the whole
+answer; for a decision the desk then reads the stored state and reports exactly that (saved / not saved /
+not known). Rejected: an idempotency key per decision (needs a store change and still cannot tell the
+user what happened); a longer timeout (moves the problem).
+Lesson: the timeout was a fix for a round-26 medium that created two highs. Changes to how saving works
+are now covered by a browser check that simulates the failure, before they are shown to a reviewer.

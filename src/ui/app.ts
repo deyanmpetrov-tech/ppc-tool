@@ -48,25 +48,40 @@ const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : i
 
 /** The start key: taken once from the printed link (#k=…), kept in this tab only, sent as a header — never a cookie. */
 const KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
+/** A request the desk gave up on: it may or may not have reached the store. */
+class NoAnswer extends Error {}
 async function api(path: string, body?: unknown): Promise<ViewModel> {
-  // a save that hangs is given up after 10 seconds and shown as not saved, so the desk never stays locked
+  // a request that hangs (headers or body) is given up after 10 seconds, so the desk never stays locked;
+  // for a save, the caller then reads back what is really stored instead of guessing
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 10000);
-  const res = await fetch(path, body ? { signal: ctl.signal, method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1', 'x-desk-key': KEY }, body: JSON.stringify(body) } : { headers: { 'x-desk-key': KEY } });
-  clearTimeout(timer);
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json) throw new Error('not saved');
-  return json as ViewModel;
+  try {
+    const res = await fetch(path, body ? { signal: ctl.signal, method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1', 'x-desk-key': KEY }, body: JSON.stringify(body) } : { signal: ctl.signal, headers: { 'x-desk-key': KEY } });
+    const json = await res.json().catch((e) => { if (ctl.signal.aborted) throw e; return null; });
+    if (!res.ok || !json) throw new Error('not saved');
+    return json as ViewModel;
+  } catch (e) { if (ctl.signal.aborted) throw new NoAnswer('no answer'); throw e; }
+  finally { clearTimeout(timer); }
 }
+const EXPECTED: Record<string, string> = { approve: 'approved', refuse: 'refused', defer: 'deferred', undo: 'open' };
 let deciding = '';
 async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', reason?: string) {
   // one decision at a time: a double click or double Enter while saving is ignored, never sent twice
   if (deciding) return;
   deciding = it.id;
-  document.querySelectorAll(`[data-id="${CSS.escape(it.id)}"] .actions button, [data-id="${CSS.escape(it.id)}"] [data-act]`).forEach((b) => { (b as HTMLButtonElement).disabled = true; });
+  // every decision control on the page is locked while one decision saves, not only this card's
+  document.querySelectorAll('.actions button, [data-act]').forEach((b) => { (b as HTMLButtonElement).disabled = true; });
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
   const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) pressed.textContent = t('saving'); announce(t('saving'));
   try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
-  catch { state.error = t('notSaved'); state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
+  catch (e) {
+    let saved = false;
+    if (e instanceof NoAnswer) {
+      // the desk did not answer in time: read back what is stored, and say exactly that
+      try { const fresh = await api('/api/vm'); vm = fresh; const now = [...fresh.today, ...fresh.followed].find((x) => x.id === it.id); saved = !!now && now.status === EXPECTED[type]; state.error = saved ? '' : t('notSaved'); }
+      catch { state.error = t('unsureSaved'); }
+    } else state.error = t('notSaved');
+    if (!saved) { state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
+  }
   if (!state.error) state.reasonsFor = '';
   deciding = '';
   render();
@@ -77,7 +92,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   // after an Undo, focus goes to the headline (never to a decision button); after a failed save, back to the button that failed
   const failed = state.error ? document.querySelector(`${scope} [data-act="${type}"]`) : null;
   const target = failed ?? (type === 'undo' ? document.querySelector(`${scope} .headline`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`)));
-  (target as HTMLElement | null)?.focus();
+  ((target ?? document.querySelector('main h1')) as HTMLElement | null)?.focus();
   if (!state.error) announce((type === 'undo' ? t('undoneAnnounce') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
 const live = h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }); document.body.append(live);
@@ -226,10 +241,19 @@ function trackingCardFor(clientId: string): boolean {
   return [...vm.today, ...vm.followed].some((i) => i.proposal.clientId === clientId && i.proposal.kind === 'tracking_stopped' && i.status !== 'measured' && i.status !== 'refused' && i.status !== 'withdrawn');
 }
 /** "Why nothing is proposed": one line per campaign and check; a campaign whose near-misses point both ways (more budget AND too expensive) gets one line that says so. */
-function whyList(refs: ViewModel['refusals']): HTMLElement {
+/** A budget step measured as working this month, while the month is over the plan again: say both, never "worked" alone. */
+function withOverAgain(it: Item, o: { verdict: string; lines: string[] }): { verdict: string; lines: string[] } {
+  if (it.proposal.kind !== 'budget_overpace' || it.outcome?.kind !== 'restored' || (it.decidedOn ?? '').slice(0, 7) !== vm.asOf.slice(0, 7)) return o;
+  const cl = vm.clients.find((x) => x.clientId === it.proposal.clientId);
+  if (!cl || cl.overPct === null) return o;
+  return { verdict: t('overAgainVerdict'), lines: [t('overAgain', { d: F().date(it.proposal.readOn) }), ...o.lines] };
+}
+function whyList(refs: ViewModel['refusals'], clientId = ''): HTMLElement {
   const list = refs.filter((r) => r.reasonKey !== 'tracking_watch').filter((r, i, rs) => rs.findIndex((x) => x.campaignId === r.campaignId && x.check === r.check) === i);
   const both = new Set(list.filter((r) => r.check === 'budget_limited_winner' && list.some((x) => x.campaignId === r.campaignId && x.check === 'campaign_over_target')).map((r) => r.campaignId));
   const lines: HTMLElement[] = [];
+  const brokenIt = clientId && brokenFor(clientId) === 'broken' ? [...vm.today, ...vm.followed].find((i) => i.proposal.clientId === clientId && i.proposal.cls === 'broken' && i.proposal.kind !== 'budget_overpace' && (i.status === 'open' || i.status === 'approved')) : null;
+  if (brokenIt) lines.push(h('li', {}, h('strong', {}, t('whyBrokenFirst', { k: text(brokenIt).title }))));
   for (const r of list) {
     if (r.campaignId && both.has(r.campaignId)) { if (r.check === 'budget_limited_winner') lines.push(h('li', {}, t('mixedSignals', { c: clipName(vm.names[r.campaignId] || r.campaignId) }))); continue; }
     lines.push(h('li', {}, rich(refusalText(r, vm.names, state.lang))));
@@ -253,7 +277,7 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
   termsSeen = new Set(); try { return fullCardInner(it, headingLevel); } finally { termsSeen = null; }
 }
 function fullCardInner(it: Item, headingLevel: string): HTMLElement {
-  const c = text(it), o = it.outcome ? outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId), it.proposal.kind) : null;
+  const c = text(it), o = it.outcome ? withOverAgain(it, outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId), it.proposal.kind)) : null;
   const more = h('details', { class: 'more', ...(state.more.has(it.id) ? { open: true } : {}), ontoggle: (e) => { const d = e.currentTarget as HTMLDetailsElement; if (d.open) state.more.add(it.id); else state.more.delete(it.id); } },
     h('summary', {}, t('more')),
     section(t('sayTitle'), h('blockquote', {}, c.say)),
@@ -367,7 +391,7 @@ function clientDetail(clientId: string): HTMLElement {
     ...items.map((i) => fullCard(i)),
     planSection(c),
     reportSection(c),
-    part(t(items.length ? 'whyNothingElse' : 'whyNothing'), whyList(refs)),
+    part(t(items.length ? 'whyNothingElse' : 'whyNothing'), whyList(refs, c.clientId)),
     // postponed items of this client, so one can be brought back before its week is over
     (() => { const post = vm.decided.filter((i) => i.proposal.clientId === clientId && i.status === 'deferred'); return post.length ? part(t('postponedTitle'), h('ul', {}, ...post.map((i) => h('li', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, text(i).title), ' — ', t('postponedUntil', { d: F().date(i.until ?? '') }))))) : null; })(),
     followed.length ? part(t('navFollowed'), followedTable(followed, false)) : null);
@@ -393,7 +417,7 @@ function settingsSection(): HTMLElement {
   const sig = (x: number) => x.toLocaleString(state.lang === 'bg' ? 'bg-BG' : 'en-GB', { maximumSignificantDigits: 4 });
   const label = (name: string) => (UI[`param_${name}`] ? t(`param_${name}`) : name);
   const why = (name: string) => { const last = [...vm.paramHistory].reverse().find((x) => x.name === name)!; return last.by === 'learning' ? t('setByLearning', { d: Fm.date(last.date), why: last.ruleKey && UI[`rule_${last.ruleKey}`] ? t(`rule_${last.ruleKey}`) : '' }) : t('setByHuman', { d: Fm.date(last.date) }); };
-  const reset = async (name: string) => { try { vm = await api('/api/reset', { name }); state.error = ''; } catch { state.error = t('notSaved'); } render(); };
+  const reset = async (name: string) => { if (goalSaving) return; goalSaving = true; try { vm = await api('/api/reset', { name }); state.error = ''; } catch (e) { state.error = t(e instanceof NoAnswer ? 'unsureSaved' : 'notSaved'); } finally { goalSaving = false; } render(); };
   return h('details', { class: 'more', id: 'settings' }, h('summary', {}, t('settingsTitle')), h('p', { class: 'small' }, t('settingsIntro')),
     state.error ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null,
     changed.length ? h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('setCol')), h('th', { class: 'num' }, t('setNow')), h('th', { class: 'num' }, t('setDefault')), h('th', {}, t('setWhy')), h('th', {}, ''))),
@@ -405,13 +429,16 @@ function settingsSection(): HTMLElement {
 }
 
 // ---------- planning: where the month is heading, and the goal ----------
+let goalSaving = false;
 function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const pl = vm.planning[c.clientId]; if (!pl) return h('div', {});
   const Fm = F(), f = pl.forecast, W = resultWords(c.vertical, state.lang), hasGoal = c.goalTarget > 0;
   const goalText = (kind: string, target: number) => (kind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(target), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(target) }));
   const send = async (body: unknown) => {
+    if (goalSaving) return; goalSaving = true; document.querySelectorAll('.goalform button').forEach((b) => { (b as HTMLButtonElement).disabled = true; });
     try { vm = await api('/api/goal', body); state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
-    catch { state.goalError = t('goalNotSaved'); render(); (document.getElementById(state.goalDraft?.field === 'budget' ? 'g-budget' : 'g-target') as HTMLElement | null)?.focus(); }
+    catch (e) { state.goalError = t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved'); render(); (document.getElementById(state.goalDraft?.field === 'budget' ? 'g-budget' : 'g-target') as HTMLElement | null)?.focus(); }
+    finally { goalSaving = false; }
   };
   const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
   const kindNow = draft?.kind ?? (hasGoal ? c.goalKind : c.vertical === 'ecommerce' ? 'roas' : 'cpa');
@@ -457,7 +484,7 @@ function followedTable(items: Item[], withClient = true): HTMLElement {
   const sorted = [...items].sort((a, b) => overdue(b) - overdue(a) || (b.decidedOn ?? '').localeCompare(a.decidedOn ?? ''));
   return h('table', { class: `data followed${withClient ? '' : ' noclient'}` }, h('thead', {}, h('tr', {}, withClient ? h('th', { scope: 'col' }, t('colClient')) : null, h('th', { scope: 'col' }, t('colItem')), h('th', { scope: 'col' }, t('colDecided')), h('th', { scope: 'col' }, t('colStatus')), h('th', { scope: 'col' }, t('colResult')))),
     h('tbody', {}, ...sorted.map((i) => {
-      const o = i.outcome ? outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId), i.proposal.kind) : null, c = text(i);
+      const o = i.outcome ? withOverAgain(i, outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId), i.proposal.kind)) : null, c = text(i);
       return h('tr', { 'data-id': i.id }, withClient ? h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)) : null, h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
         h('td', {}, F().dateShort(i.decidedOn ?? '')), statusCell(i),
         h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',

@@ -66,6 +66,13 @@ await run('a double Enter on "No — with a reason" opens the reasons and record
   await a.page.locator(`${card(id)} [data-act="refuse"]`).focus(); await a.page.keyboard.press('Enter'); await a.page.keyboard.press('Enter'); await a.page.waitForTimeout(300);
   if ((await a.vm()).today.find((x) => x.id === id).status !== 'open') throw new Error('a double Enter recorded a refusal');
   if (!(await a.page.locator(`${card(id)} .reasons:not([hidden])`).count())) throw new Error('reasons did not open'); });
+await run('a save that reached the desk but whose answer hangs is shown as saved, never as "not saved"', 'mouse', async (a) => { const v = await a.vm(), id = v.today[0].id;
+  await a.page.route('**/api/decide', async (r) => { const resp = await r.fetch(); await new Promise((res) => setTimeout(res, 12000)); try { await r.fulfill({ response: resp }); } catch { /* the page gave up first */ } });
+  await a.click(`.list .mini[data-id="${id.replace(/"/g, '\\"')}"]`); await a.click(`${card(id)} [data-act="approve"]`);
+  await a.page.waitForSelector(`${card(id)} [data-act="undo"]`, { timeout: 16000 });
+  if (await a.page.locator(`${card(id)} [role="alert"]`).count()) throw new Error('a saved decision was reported as not saved');
+  if ((await a.vm()).today.find((x) => x.id === id).status !== 'approved') throw new Error('decision not recorded');
+  await a.page.unroute('**/api/decide'); });
 await run('every card shows its numbered steps, open and after "I will do this"', 'mouse', async (a) => { const v = await a.vm();
   for (const it of v.today) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.page.waitForSelector(card(it.id));
     if ((await a.page.locator(`${card(it.id)} ol.steps li`).count()) < 1) throw new Error('no steps on ' + it.id); }

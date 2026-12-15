@@ -1,5 +1,21 @@
 # Progress
 
+## Round 27 — two highs from my own timeout, fixed with read-back (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: junior 2 unsure screens; designer 2 high (fixed,
+not re-judged). Senior PPC not run this round (37 of 37 in round 26; cards barely changed).
+
+| Reviewer (round 27) | Result | After the fixes of this round |
+|---|---|---|
+| Junior | 2 unsure / 0 unexplained / 5 of 5 unaided | all 6 fixed |
+| Designer | 2 high, 7 medium, 5 low | both high and 4 medium fixed (D53) |
+
+Safety: 117 tests, 24 browser checks green.
+
+**Next:** 10 seeds; round 28 with junior, designer and senior PPC (cards now say "account lead" in full).
+
+---
+
 ## Round 26 — senior PPC signs 37 of 37 (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: the junior had 1 unsure screen (a rule of mine about
