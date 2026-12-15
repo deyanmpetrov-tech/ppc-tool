@@ -1,5 +1,23 @@
 # Progress
 
+## Round 21 — a hidden-steps regression caught by two reviewers; browser check added (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: precision 86.5% this round (fixes not re-judged);
+the junior was blocked by the regression (5 / 0 / 2). Campaign drafts deferred by the owner (D46).
+
+- A round-20 comment written mid-expression hid the numbered steps on every card; unit and browser
+  tests stayed green. Fixed, and a browser check now requires steps on every open and decided card;
+  it was run against the broken commit and fails there (D47).
+- Senior PPC 32/37: three medium findings, all on wording added in rounds 19–20 (brand budget fallback,
+  closing rules when the site counter is silent, refusal reasons on broken cards) — all fixed.
+
+Scores unchanged. Safety: 116 tests, 21 browser checks green. 10 seeds green on ad0bb61; run on
+ddeb6b5 pending.
+
+**Next:** 10 seeds; a fresh round of senior PPC, junior and designer on ddeb6b5.
+
+---
+
 ## Round 20 — the senior PPC catches two risks in the new counting steps (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: precision this round 89.2% (< 90%; fixes not
@@ -14,8 +32,7 @@ re-judged); junior 0 / 1 / 1. Campaign drafts deferred by the owner (D46).
 Lesson: every wording change on the counting cards in the last rounds created a new risk for the next
 reviewer to find. The counting card is now checked by the senior PPC in every round it changes.
 
-Scores unchanged. Safety: 116 tests, 20 browser checks green. 10 seeds green on d92dcb0; run on
-ad0bb61 pending.
+Scores unchanged. Safety: 116 tests, 20 browser checks green. 10 seeds green on d92dcb0 and ad0bb61.
 
 ---
 
