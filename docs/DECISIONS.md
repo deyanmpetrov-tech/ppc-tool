@@ -464,3 +464,14 @@ gain in harm or coverage, −9.5% value in harsh); keeping 0.7 (breaks "harmful 
   keys always work. Rejected: Shift+letter for decisions (harder to discover, and still one chord).
 - The Clients status and the client page show the same status; overspend is shown in the month column,
   not as "Something is broken".
+
+## D40 — GA4 for real accounts through its own local MCP server, optional (2026-12-15)
+The owner will connect real data through local MCP servers (reminder of 2026-12-15). GA4 is read the
+same way as Google Ads: the desk starts the owner's GA4 MCP server, may call only one tool whose name
+says it reads a report, and asks only for daily sessions and key events per property. Properties are
+mapped by account alias in `collector.json`, which stays on the owner's computer. A GA4 failure is a
+failed GA4 source for that client only; the Google Ads checks still run, with one witness. Rejected:
+reading GA4 through the Ads server (it does not expose GA4); a GA4 Data API client in the desk (it
+would need credentials in the desk, against rule 1); asking for more GA4 metrics (not needed by any check).
+Verified: tests with a stand-in GA4 server (malformed and negative rows left out; property numbers
+and error text never reach the snapshot), and `npm run live` end to end against the stand-in Ads server.
