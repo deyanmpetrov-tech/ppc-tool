@@ -75,9 +75,11 @@ await run('a save that reached the desk but whose answer hangs is shown as saved
   if ((await a.vm()).today.find((x) => x.id === id).status !== 'approved') throw new Error('decision not recorded');
   if (calls < 2) throw new Error('the page did not send the press again');
   await a.page.unroute('**/api/decide'); });
-await run('"Skip to the decision" puts focus on "I will do this" of the open card', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
+await run('"Skip to the decision" lands on the decision group: Enter records nothing, one Tab reaches "I will do this"', 'keyboard', async (a) => { const v = await a.vm(), id = v.today[0].id;
   await a.page.locator(`${card(id)} .todecision`).focus(); await a.page.keyboard.press('Enter'); await a.page.waitForTimeout(150);
-  if ((await a.page.evaluate(() => document.activeElement?.getAttribute('data-act'))) !== 'approve') throw new Error('skip link did not reach the decision'); });
+  if (!(await a.page.evaluate(() => !!document.activeElement?.closest('.actions')))) throw new Error('skip link did not reach the decision');
+  await a.page.keyboard.press('Enter'); await a.page.waitForTimeout(200); if ((await a.vm()).today.find((x) => x.id === id).status !== 'open') throw new Error('Enter after the skip link recorded a decision');
+  await a.page.keyboard.press('Tab'); if ((await a.page.evaluate(() => document.activeElement?.getAttribute('data-act'))) !== 'approve') throw new Error('one Tab after the skip link is not "I will do this"'); });
 await run('every card shows its numbered steps, open and after "I will do this"', 'mouse', async (a) => { const v = await a.vm();
   for (const it of v.today) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.page.waitForSelector(card(it.id));
     if ((await a.page.locator(`${card(it.id)} ol.steps li`).count()) < 1) throw new Error('no steps on ' + it.id); }

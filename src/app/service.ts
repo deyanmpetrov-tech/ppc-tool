@@ -67,11 +67,13 @@ const Band = z.tuple([Num, Num, Num]);
 const StoredOutcome = z.object({ kind: z.enum(['restored', 'not_restored', 'effect']), low: Num.nullable(), mid: Num.nullable(), high: Num.nullable(), cost: Band.optional(), conversions: Band.optional(),
   verdict: z.enum(['confirmed', 'inconclusive', 'contradicted']).optional(), needWeeks: z.number().int().min(1).max(104).optional(), method: Txt, final: z.boolean(), preFrom: IsoDate.optional(), preTo: IsoDate.optional(), postFrom: IsoDate.optional(), postTo: IsoDate.optional(), control: Txt.optional() }).strict();
 const base = { id: Ref, date: IsoDate };
+const ReqId = z.string().regex(/^[a-z0-9]{8,40}$/);
 /** One strict shape per event. A stored line that does not match exactly is not trusted. */
 export const StoredEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('shown'), ...base, proposal: StoredProposal }).strict(),
-  z.object({ type: z.literal('approve'), ...base }).strict(), z.object({ type: z.literal('undo'), ...base }).strict(), z.object({ type: z.literal('withdrawn'), ...base }).strict(),
-  z.object({ type: z.literal('refuse'), ...base, reason: z.enum(REFUSE_REASON_KEYS) }).strict(), z.object({ type: z.literal('defer'), ...base, until: IsoDate }).strict(),
+  // req: the page's id for one press (D55); stored with the decision, so it must be accepted when the log is read back
+  z.object({ type: z.literal('approve'), ...base, req: ReqId.optional() }).strict(), z.object({ type: z.literal('undo'), ...base, req: ReqId.optional() }).strict(), z.object({ type: z.literal('withdrawn'), ...base }).strict(),
+  z.object({ type: z.literal('refuse'), ...base, reason: z.enum(REFUSE_REASON_KEYS), req: ReqId.optional() }).strict(), z.object({ type: z.literal('defer'), ...base, until: IsoDate, req: ReqId.optional() }).strict(),
   z.object({ type: z.literal('change_seen'), ...base, changeDate: IsoDate }).strict(), z.object({ type: z.literal('measured'), ...base, outcome: StoredOutcome }).strict(),
   z.object({ type: z.literal('param_changed'), ...base, from: Num, to: Num, by: z.enum(['human', 'learning']), rule: z.enum(['refused_as_unconvincing_terms', 'refused_as_unconvincing', 'budget_was_approved', 'effects_contradicted', 'ranges_missed']).optional() }).strict(),
   z.object({ type: z.literal('goal_set'), ...base, goal: z.object(GoalFields).strict() }).strict(),

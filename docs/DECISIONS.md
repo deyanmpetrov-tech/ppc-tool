@@ -619,3 +619,8 @@ part of the stopping rule is closed by the owner's decision rather than by two c
 The open junior findings (long step 1 on counting cards, ready text for no-card messages) stay listed in
 docs/review/ROUND30-FINDINGS.md. Rejected: continuing until two clean rounds (cost per round with no
 trend left to improve).
+
+## D58 — Final round and stop (2026-12-15)
+The owner chose a final round with the designer and the senior PPC, then the final documents. The round
+found and fixed a restart bug in stored decisions (D31-1). Work stops here with the stopping rule not
+formally met; what is open is listed in SCORECARD.md and docs/SUMMARY.bg.md.

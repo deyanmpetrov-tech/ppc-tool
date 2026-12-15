@@ -1,5 +1,26 @@
 # Progress
 
+## Round 31 — final round; final documents (2026-12-15)
+
+**State:** work stopped at the owner's request after a final round with the designer and the senior PPC.
+The stopping rule is not formally met (see SCORECARD.md, "Current numbers"). Junior reviews closed by the
+owner (D57); campaign drafts and the real-data test deferred by the owner.
+
+| Reviewer (round 31) | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | **37 of 37 (100%)**, LOW only | — |
+| Designer | 2 high, 7 medium, 4 low | both high and 3 medium fixed; not re-judged |
+
+The designer found that decisions made from the page were set aside after a restart (my round-29 change);
+fixed with a restart test that fails on the previous code.
+
+Replay unchanged since round 14: €2,071 a month (harsh €1,525), recall 95% (harsh 88%), quiet alarms 0
+(harsh 0.46), range coverage 90% (harsh 93%), harmful 0. Safety: 120 tests, 25 browser checks green.
+
+Final documents: `docs/SUMMARY.bg.md`, user guides BG + EN updated, SCORECARD final numbers.
+
+---
+
 ## Round 30 — skip link repaired; GA4 source step names no cause (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: junior 1 unsure / 1 unexplained (round 29 was clean);

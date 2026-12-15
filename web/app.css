@@ -62,7 +62,7 @@ blockquote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--line-st
 table.data { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 15px; margin: 8px 0 16px; }
 table.data caption { text-align: left; font-weight: 600; padding: 6px 0; }
 table.data th, table.data td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.data thead th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); position: sticky; top: 68px; }
+table.data thead th { font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); position: sticky; top: var(--toph, 68px); }
 table.data td.num, table.data th.num, td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.mark { background: var(--mark); font-weight: 400; box-shadow: inset 3px 0 0 var(--warn); }
 tr.sel > th, tr.sel > td { background: var(--bg); } tr.expand > td { padding: 16px; background: var(--bg); }
@@ -134,7 +134,7 @@ table.followed td:nth-child(3) { white-space: nowrap; }
 /* round 10 */
 .mini { flex-shrink: 0; }
 .mini.sel:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-html { scroll-padding-top: 96px; scroll-padding-bottom: calc(var(--barh, 94px) + 16px); }
+html { scroll-padding-top: calc(var(--toph, 80px) + 16px); scroll-padding-bottom: calc(var(--barh, 94px) + 16px); }
 .todecision { display: inline-block; margin: 0 0 6px; }
 .cardbody :focus-visible { scroll-margin-top: 96px; scroll-margin-bottom: 110px; }
 .goalform { grid-template-columns: minmax(0, max-content) minmax(0, 320px); }
@@ -182,3 +182,6 @@ table.clients td.num, table.clients th.num { min-width: 9ch; }
 
 /* the pressed button shows its progress at full contrast while the others are locked */
 [aria-busy="true"] [data-act]:disabled, .banner [data-act]:disabled { opacity: 1; }
+
+/* the decision label is read by screen readers and shown when the skip link puts focus on it */
+.decide-label:focus { position: static; width: auto; height: auto; margin: 0 0 6px; clip: auto; white-space: normal; display: block; font-weight: 600; outline: 3px solid var(--accent); outline-offset: 2px; }

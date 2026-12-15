@@ -88,6 +88,8 @@ export const UI: Record<string, T> = {
   overAgainVerdict: { en: 'Worked when measured, but over the plan again now', bg: 'Проработи при измерването, но сега пак е над плана' },
   overAgain: { en: 'Measured on {d}, when spend was back within the budget. This month is over the plan again — see Today.', bg: 'Измерено на {d}, когато разходът беше отново в бюджета. Този месец пак е над плана — виж „Днес“.' },
   bringBack: { en: 'Bring it back now', bg: 'Върни го сега' },
+  decisionFor: { en: 'Your decision on: {c}', bg: 'Твоето решение за: {c}' },
+  savingRetry: { en: 'Still trying (2nd try)…', bg: 'Опитвам пак (2-ри опит)…' },
   alsoToday: { en: 'Also today, without a card:', bg: 'Също днес, без карта:' },
   alsoWatch: { en: '{n} counting checks (note "Counting? Check") →', bg: '{n} проверки на броенето (бележка „Броенето? Провери“) →' },
   alsoOver: { en: '{n} messages to the account lead about spend over plan (see the Budget box on the client\'s page) →', bg: '{n} съобщения до отговорника за харчене над плана (виж кутийката „Бюджет“ на страницата на клиента) →' },

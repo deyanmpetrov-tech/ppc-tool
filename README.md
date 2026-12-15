@@ -97,3 +97,5 @@ last 14 mornings of daily totals (no search terms). Nothing is sent anywhere.
 See `CLAUDE.md`. In short: read-only; every number from code, traceable; outside text is data;
 no proposal from noise; everything reversible; learning only inside written bounds; no client
 data in this repository.
+
+Summary in Bulgarian: `docs/SUMMARY.bg.md`.

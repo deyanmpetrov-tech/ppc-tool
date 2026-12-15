@@ -13,10 +13,13 @@ change anything. Later the desk sees your change in the account and tells you wh
 ## Your morning
 
 1. Open the desk. The first line tells you how many decisions wait. On a quiet day it says
-   "Nothing needs you today". If a line below it says some clients need a message to the account
-   lead, open Clients and read their yellow notes; otherwise you are done.
-2. Items marked **Broken — fix first** lose money or data right now. Do them first. Items marked
-   **Opportunity** make a good account better.
+   "Nothing needs you today". Under it, "Also today, after the cards below" lists work without a
+   card, one line per client: a message to the account lead about spend over plan, a counting check,
+   or a step not seen in the account for over two weeks (tell the account lead and your team lead).
+   There is nothing to press for these; each is done once you have sent the message.
+2. Items marked **Broken — fix first** lose money or data right now. Do them first. **Over budget —
+   today** means the month is heading over the agreed budget. Items marked **Opportunity** make a good
+   account better.
 3. Click an item on the left. On the right you see, in this order: what is happening, what to
    check first, the steps, and then why we think so.
 4. Choose one of three buttons at the bottom:
@@ -24,7 +27,9 @@ change anything. Later the desk sees your change in the account and tells you wh
      message the card gives you. Press it once your part is done or you are about to do it.
    - **Ask me again in a week** — only if you cannot act yet (for example the account lead is away).
    - **No — with a reason** — pick the reason. Your reason teaches the desk.
-5. Changed your mind? **Undo my decision** is on the card. Nothing is ever lost.
+5. Changed your mind? **Undo my decision** is on the card (for a postponed item: **Bring it back
+   now**). Nothing is ever lost. If saving is slow the button says "Saving…"; the desk records one
+   decision per item, so pressing again is always safe, and a message says exactly what is stored.
 
 ## While doing the steps
 
@@ -70,13 +75,14 @@ change anything. Later the desk sees your change in the account and tells you wh
   corrects it under "Enter or correct the goal". Every change of a goal is recorded with its date.
 - **Followed actions** — everything you said yes to: waiting for your change, being measured,
   or measured. A fix of something broken is checked within days. Other changes are read about two to four weeks after the change, sometimes in two steps ("First measurement done", then the final reading). The "Result" column
-  says one of: "Fixed" (something broken works again), "Worked" (the gain is clear), "Back within the budget then" (a budget fix: spend came down after the
-  change; later months are judged on their own), "Did not
+  says one of: "Fixed" (something broken works again), "Worked" (the gain is clear), "Worked for that month" (a budget fix: spend came back within the budget;
+  if the same month is over the plan again it says so), "Did not
   work", "Change made — effect not measurable yet" (a later reading follows) or "Change made —
   cannot tell if it helped". The last one is normal for small accounts,
   is not a failure and needs nothing from you. To undo a decision you made by mistake, open the item
   on Today (or from Followed actions) and press "Undo my decision"; the button stays until the desk
-  sees your change in the account. A line on Today tells you when a change you approved more than a week
+  sees your change in the account. A budget step for a month that has ended closes on its own
+  ("No longer needed"). A line on Today tells you when a change you approved more than a week
   ago still cannot be seen in the account.
 
 ## Keyboard

@@ -159,6 +159,21 @@ describe('rule 5: decisions are never lost and can be undone', () => {
     store.release(); store = open(); const third = new Desk(w.goals(), () => {}, store.load().events);
     expect(reduce(third.log).get(a)!.status).toBe('open'); expect(reduce(third.log).get(b)!.status).toBe('approved'); store.release();
   });
+  it('round 31: decisions made from the page (with a press id) are trusted again after a restart', () => {
+    const dir = tmp('desk-test-'), keys = tmp('desk-keys-'), open = () => openStore(dir, 'log', 'accounts-A', keys);
+    let store = open(); store.load();
+    const w = setup(), desk = new Desk(w.goals(), store.append); const vm = desk.morning(w.snapshot());
+    const [a, b, c] = [vm.today[0]!.id, vm.today[1]!.id, vm.today[2]!.id];
+    desk.decide({ type: 'approve', id: a, req: 'aaaa1111bbbb2222' }); desk.decide({ type: 'refuse', id: b, reason: 'already_done', req: 'cccc3333dddd4444' });
+    desk.decide({ type: 'defer', id: c, req: 'eeee5555ffff6666' }); desk.decide({ type: 'undo', id: c, req: 'aaaa7777bbbb8888' });
+    store.release(); store = open(); const loaded = store.load(); expect(loaded.skipped).toBe(0);
+    const again = new Desk(w.goals(), () => {}, loaded.events); again.morning(w.snapshot());
+    expect(again.storeWarnings ?? 0).toBe(0);
+    expect(reduce(again.log).get(a)!.status).toBe('approved'); expect(reduce(again.log).get(b)!.status).toBe('refused'); expect(reduce(again.log).get(c)!.status).toBe('open');
+    // the same press sent again after the restart is still recognised and applied once
+    const len = again.log.length; again.decide({ type: 'approve', id: a, req: 'aaaa1111bbbb2222' }); expect(again.log.length).toBe(len);
+    store.release();
+  });
   it('a log line that was edited, inserted or copied from elsewhere is detected, and nothing after it is trusted', () => {
     const dir = tmp('desk-test-'), keys = tmp('desk-keys-'); let store = openStore(dir, 'log', 'accounts-A', keys); store.load();
     const w = setup(), desk = new Desk(w.goals(), store.append); const vm = desk.morning(w.snapshot()); desk.decide({ type: 'approve', id: vm.today[0]!.id }); store.release();

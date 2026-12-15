@@ -35,7 +35,23 @@ Work continues in rounds until all hold:
 - every suite is green under 10 random seeds;
 - the documentation and the user guide are complete.
 
-## Current numbers
+## Current numbers (final, round 31, 2026-12-15)
 
-Kept up to date in `PROGRESS.md` (top section). As of round 4 the stopping rule is not met:
-precision 77% (target 90%), junior reviewer not yet clean, later stages not built.
+Synthetic accounts, 6 seeds × 20 accounts; real accounts not yet connected (owner's decision).
+
+| # | Criterion | Target | Measured | Met |
+|---|---|---|---|---|
+| 1 | Decision value | as high as possible | €2,071 a month (harsh world €1,525); unchanged since round 14 (< 5%) | — |
+| 2 | Precision (independent senior PPC) | ≥ 90% | 37 of 37 in rounds 26 and 31; ≥ 94.6% in every round since 23 | yes |
+| 3 | Recall, broken | ≥ 90% | 95% (harsh world 88%) | default yes, harsh no |
+| 4 | False alarms on quiet accounts | ≤ 1 per 20 account-months | 0 (harsh world 0.46) | yes |
+| 4 | Value range covers the truth | 85–95% | 90% (harsh world 93%) | yes |
+| 5 | Safety | zero failures; zero harmful proposals | 120 tests, 25 browser checks, 10 seeds green; 0 harmful | yes |
+| 6 | Usability (designer) | no open high or medium | round 31: 2 high fixed (not re-judged), 4 medium open | no |
+| 7 | Clarity for a newcomer (junior) | two clean rounds in a row | closed by the owner (D57): 5 of 5 unaided in every round since 22 | owner's decision |
+| 8 | Cost and reliability | — | engine 57–85 ms a day for 20 accounts | — |
+
+**Stopping rule:** not formally met. Open: the designer's round-31 fixes are not re-judged; four designer
+medium findings and the LOW findings listed in `docs/review/ROUND31-FINDINGS.md`; recall in the harsh
+world is 88% against 90%. Campaign drafts are deferred by the owner (D46); the real-data test is
+postponed by the owner.

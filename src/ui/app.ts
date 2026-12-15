@@ -50,10 +50,10 @@ const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : i
 const KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
 /** A request the desk gave up on: it may or may not have reached the store. */
 class NoAnswer extends Error {}
-async function api(path: string, body?: unknown): Promise<ViewModel> {
+async function api(path: string, body?: unknown, waitMs = 10000): Promise<ViewModel> {
   // a request that hangs (headers or body) is given up after 10 seconds, so the desk never stays locked;
   // for a save, the caller then reads back what is really stored instead of guessing
-  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 10000);
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), waitMs);
   try {
     const res = await fetch(path, body ? { signal: ctl.signal, method: 'POST', headers: { 'content-type': 'application/json', 'x-desk': '1', 'x-desk-key': KEY }, body: JSON.stringify(body) } : { signal: ctl.signal, headers: { 'x-desk-key': KEY } });
     const json = await res.json().catch((e) => { if (ctl.signal.aborted) throw e; return null; });
@@ -77,14 +77,14 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   const req = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
   const body = reason ? { type, id: it.id, reason, req } : { type, id: it.id, req };
   try {
-    try { vm = await api('/api/decide', body); } catch (e) { if (!(e instanceof NoAnswer)) throw e; vm = await api('/api/decide', body); }
+    try { vm = await api('/api/decide', body); } catch (e) { if (!(e instanceof NoAnswer)) throw e; if (pressed) pressed.textContent = t('savingRetry'); vm = await api('/api/decide', body, 5000); }
     state.error = '';
   }
   catch (e) {
     let saved = false;
     if (e instanceof NoAnswer) { // two slow answers: show what is stored if the desk answers now, and say only what is known
       state.error = t('unsureSaved');
-      try { vm = await api('/api/vm'); const now = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === it.id); if (now && now.status === EXPECTED[type]) { saved = true; state.error = ''; } } catch { /* keep the message */ }
+      try { vm = await api('/api/vm', undefined, 5000); const now = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === it.id); if (now && now.status === EXPECTED[type]) { saved = true; state.error = ''; } } catch { /* keep the message */ }
     }
     else {
       // the desk refused or failed: read back what is stored and say exactly that
@@ -191,7 +191,7 @@ function actionBar(it: Item, c: CardText): HTMLElement | null {
   const reasons = h('div', { class: 'reasons', hidden: true, role: 'group', 'aria-labelledby': `rt-${cssId(it.id)}` }, h('p', { class: 'label', id: `rt-${cssId(it.id)}`, tabindex: '-1' }, t('refuseTitle')),
     ...c.refuseReasons.map((r) => h('button', { type: 'button', class: 'btn reason', 'data-reason': r, onclick: () => decide(it, 'refuse', r) }, REFUSE_REASONS[r]![state.lang])));
   if (state.reasonsFor === it.id) reasons.hidden = false;
-  return h('div', { class: 'actions' }, state.error && state.errorFor === it.id ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null, reasons,
+  return h('div', { class: 'actions', role: 'group', 'aria-labelledby': `dl-${cssId(it.id)}` }, h('span', { class: 'decide-label sr-only', id: `dl-${cssId(it.id)}`, tabindex: '-1' }, t('decisionFor', { c: text(it).title })), state.error && state.errorFor === it.id ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null, reasons,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn primary', 'data-act': 'approve', onclick: () => decide(it, 'approve') }, t('approve')),
       h('button', { type: 'button', class: 'btn', 'data-act': 'defer', onclick: () => decide(it, 'defer') }, t('defer')),
@@ -299,7 +299,7 @@ function fullCardInner(it: Item, headingLevel: string): HTMLElement {
     h('div', { class: 'cardbody' },
       h('header', {}, badge(it), h('span', { class: 'where' }, c.client, c.where ? ' · ' + c.where : '')),
       h(headingLevel, { id: `h-${cssId(it.id)}`, class: 'headline', tabindex: '-1' }, c.headline),
-      it.status === 'open' ? h('a', { href: '#', class: 'todecision small', onclick: (e: Event) => { e.preventDefault(); (document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions [data-act="approve"]`) as HTMLElement | null)?.focus(); } }, t('toDecision')) : null,
+      it.status === 'open' ? h('a', { href: '#', class: 'todecision small', onclick: (e: Event) => { e.preventDefault(); (document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions .decide-label`) as HTMLElement | null)?.focus(); } }, t('toDecision')) : null,
       worthLine(it, c), repeatNote(it), statusBanner(it),
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, rich(b))))) : null,
@@ -450,7 +450,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const send = async (body: unknown) => {
     if (goalSaving) return; goalSaving = true; document.querySelectorAll('.goalform button').forEach((b) => { (b as HTMLButtonElement).disabled = true; });
     try { vm = await api('/api/goal', body); state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
-    catch (e) { state.goalError = t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved'); render(); (document.getElementById(state.goalDraft?.field === 'budget' ? 'g-budget' : 'g-target') as HTMLElement | null)?.focus(); }
+    catch (e) { state.goalError = t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved'); render(); (document.getElementById(state.goalDraft ? (state.goalDraft.field === 'budget' ? 'g-budget' : 'g-target') : 'g-error') as HTMLElement | null)?.focus(); }
     finally { goalSaving = false; }
   };
   const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
@@ -466,7 +466,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
     if (!(a > 0) || !(b > 0)) { state.goalDraft!.field = !(a > 0) ? 'target' : 'budget'; state.goalError = t(!(a > 0) ? 'goalBadTarget' : 'goalBadBudget'); render(); (document.getElementById(state.goalDraft!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
     state.goalDraft!.field = ''; void send({ clientId: c.clientId, kind: kind.value, target: a, monthlyBudget: b, status: 'confirmed' }); } },
     h('label', { for: 'g-kind' }, t('goalKindLabel')), kind, h('label', { for: 'g-target' }, t(kindNow === 'cpa' ? 'goalTargetCpa' : 'goalTargetRoas')), target, h('label', { for: 'g-budget' }, t('goalBudgetLabel')), budget,
-    state.goalError ? h('p', { class: 'banner st-refused', role: 'alert', id: 'g-error' }, state.goalError) : null,
+    state.goalError ? h('p', { class: 'banner st-refused', role: 'alert', id: 'g-error', tabindex: '-1' }, state.goalError) : null,
     h('button', { type: 'submit', class: 'btn', id: 'g-save' }, t('saveGoal')));
   const sug = pl.suggestion, last = pl.history[pl.history.length - 1];
   const ev = [...f.evidence, ...(sug ? sug.evidence : [])].map((e) => evidenceRow(e, state.lang));
@@ -485,7 +485,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
       !hasGoal && sug ? (sug.goal ? h('div', {}, h('p', {}, t('goalSuggest', { g: goalText(sug.goal.kind, sug.goal.target), b: Fm.money(sug.goal.monthlyBudget) })),
         h('button', { type: 'button', class: 'btn', id: 'g-provisional', onclick: () => void send({ clientId: c.clientId, kind: sug.goal!.kind, target: sug.goal!.target, monthlyBudget: sug.goal!.monthlyBudget, status: 'provisional' }) }, t('useProvisional')))
         : h('p', {}, t('goalSuggestNone', { have: Fm.int(sug.have ?? 0), need: Fm.int(sug.need ?? 0) }))) : null,
-      h('details', { class: 'more', id: 'g-details', open: !!draft }, h('summary', {}, t('correctGoal')), h('p', { class: 'small muted' }, t('goalCorrectNote')), form)));
+      h('details', { class: 'more', id: 'g-details', open: !!draft || !!state.goalError }, h('summary', {}, t('correctGoal')), h('p', { class: 'small muted' }, t('goalCorrectNote')), form)));
 }
 
 // ---------- followed actions ----------
@@ -545,8 +545,8 @@ function shell(content: HTMLElement): HTMLElement {
 
 let lastRoute: string | null = null;
 // the scroll margin follows the decision bar's real height, so focus never hides under it when reasons or an error open
-const barObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((es) => { for (const e of es) document.documentElement.style.setProperty('--barh', `${Math.ceil(e.target.getBoundingClientRect().height)}px`); });
-function watchBar(): void { if (!barObserver) return; barObserver.disconnect(); const bar = document.querySelector('.card .actions'); if (bar) barObserver.observe(bar); }
+const barObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((es) => { for (const e of es) document.documentElement.style.setProperty(e.target.classList.contains('bar') ? '--toph' : '--barh', `${Math.ceil(e.target.getBoundingClientRect().height)}px`); });
+function watchBar(): void { if (!barObserver) return; barObserver.disconnect(); const bar = document.querySelector('.card .actions'); if (bar) barObserver.observe(bar); const top = document.querySelector('.bar'); if (top) barObserver.observe(top); }
 function render() {
   const r = route();
   document.documentElement.lang = state.lang;
