@@ -1,5 +1,24 @@
 # Progress
 
+## Round 19 — no unexplained term at last; a test that could never pass found and fixed (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: junior 0 / 0 / 1 (the stuck task exposed a real
+error); it must be 0 / 0 / 0 in two consecutive rounds. Campaign drafts not built (asked).
+
+| Reviewer (round 19) | Result | After the fixes of this round |
+|---|---|---|
+| Junior | **0 unsure / 0 unexplained** / 1 of 5 not unaided | all 13 fixed (D44) |
+| Designer | 1 high (approved steps folded as "already decided"), 5 medium, 5 low | high, 3 medium, 2 low fixed |
+
+- Glossary terms are found in inflected forms (D43), which ended the "one term per round" pattern.
+- The counting test now checks in Tag Assistant that the conversion tag fires; a test sent without
+  an ad click never appears as a Google Ads conversion (D44).
+
+Scores unchanged. Safety: 116 tests, 20 browser checks green. 10 seeds green on da0e6e9; run on
+this commit pending.
+
+---
+
 ## Round 18 — junior unaided for the third round; one inflected term left (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: junior 0 / 1 / 0 three rounds in a row (an
@@ -11,7 +30,7 @@ inflected or English term each time); it must be 0 / 0 / 0 twice. Campaign draft
 | Designer | 0 high, 5 medium, 7 low; contrast and focus AA | all medium, 5 of 7 low fixed |
 
 Scores unchanged (no engine change apart from carrying the search into a reason). Safety: 114 tests,
-20 browser checks green. 10 seeds green on 6a9a621; run on this commit pending.
+20 browser checks green. 10 seeds green on 6a9a621 and da0e6e9.
 
 ---
 
