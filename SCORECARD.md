@@ -29,6 +29,9 @@ Work continues in rounds until all hold:
 - no reviewer has an open high or medium finding;
 - the junior reviewer completes 5 of 5 tasks unaided, with zero unexplained terms and zero
   screens explained wrongly, in two consecutive rounds with a fresh reviewer each time;
+  *Closed by the owner on 2026-12-15 (D57): junior reviews stop. Last 9 rounds: 5 of 5 tasks unaided every
+  round, 0 unexplained terms in 8 of 9, unsure screens 0–2 per round (clean in rounds 22 and 29).*
+
 - two consecutive rounds improve total decision value by less than 5%;
 - every suite is green under 10 random seeds;
 - the documentation and the user guide are complete.

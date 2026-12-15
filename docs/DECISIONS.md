@@ -610,3 +610,12 @@ The junior reviewer is a fresh instance each round. In rounds 29 and 30 the same
 unsure screens; round 30's findings were mostly in text unchanged since rounds 22–26 that earlier juniors
 passed. The criterion stays as written (two clean rounds in a row); this note records that a clean pair
 depends partly on reviewer variance, so fixes keep to what a reviewer showed could mislead.
+
+## D57 — The owner stops the junior reviews (2026-12-15)
+The owner asked to stop the junior reviews. Evidence at that point, rounds 22–30: 5 of 5 tasks unaided in
+every round; 0 unexplained terms in 8 of 9 rounds (1 in round 30); unsure screens per round 0, 1, 1, 1, 1,
+1, 2, 1, 0, 1 — varying between fresh reviewer instances on nearly unchanged screens (D56). The junior
+part of the stopping rule is closed by the owner's decision rather than by two clean rounds in a row.
+The open junior findings (long step 1 on counting cards, ready text for no-card messages) stay listed in
+docs/review/ROUND30-FINDINGS.md. Rejected: continuing until two clean rounds (cost per round with no
+trend left to improve).
