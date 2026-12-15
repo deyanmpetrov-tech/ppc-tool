@@ -53,6 +53,11 @@ await run('state survives reload and restart of the page; back button works', 'm
 await run('after a decision, "Next decision" opens the next open item', 'mouse', async (a) => { const v = await a.vm(), id = v.today[0].id, next = v.today.find((x, i) => i > 0 && x.status === 'open');
   await a.click(`.list .mini[data-id="${id.replace(/"/g, '\\"')}"]`); await a.click(`${card(id)} [data-act="approve"]`); await a.page.waitForSelector(`${card(id)} [data-act="next"]`);
   await a.click(`${card(id)} [data-act="next"]`); await a.page.waitForSelector(card(next.id)); });
+await run('every card shows its numbered steps, open and after "I will do this"', 'mouse', async (a) => { const v = await a.vm();
+  for (const it of v.today) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.page.waitForSelector(card(it.id));
+    if ((await a.page.locator(`${card(it.id)} ol.steps li`).count()) < 1) throw new Error('no steps on ' + it.id); }
+  const id = v.today[0].id; await a.click(`.list .mini[data-id="${id.replace(/"/g, '\\"')}"]`); await a.click(`${card(id)} [data-act="approve"]`); await a.page.waitForSelector(`${card(id)} [data-act="undo"]`);
+  if ((await a.page.locator(`${card(id)} ol.steps li`).count()) < 1) throw new Error('no steps after deciding'); });
 await run('shortcuts work on a Cyrillic keyboard layout', 'keyboard', async (a) => { const v = await a.vm();
   await a.page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ф', code: 'KeyA', bubbles: true }))); a.st.key++;
   await a.page.waitForSelector('.banner'); if ((await a.vm()).today[0].status !== 'approved') throw new Error('Cyrillic key ignored'); void v; });

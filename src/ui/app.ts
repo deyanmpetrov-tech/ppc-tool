@@ -215,7 +215,8 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
       worthLine(it, c), repeatNote(it), statusBanner(it),
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, b)))) : null,
-      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' && (it.decidedOn ?? '') < vm.asOf ? h('p', { class: 'todonote' }, t('stepsStillToDo')) : null, // from the next morning on, not right after the decision h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
+      // the "still to do" note shows from the next morning on, not right after the decision
+      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' && (it.decidedOn ?? '') < vm.asOf ? h('p', { class: 'todonote' }, t('stepsStillToDo')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w))))) :
         section(t('doTitle'), h('p', { class: 'decidednote' }, t('stepsForReference')), h('details', { class: 'more steps-done' }, h('summary', {}, t('showSteps')), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w)))))),
@@ -306,6 +307,8 @@ function clientDetail(clientId: string): HTMLElement {
     planSection(c),
     reportSection(c),
     part(t(items.length ? 'whyNothingElse' : 'whyNothing'), whyList(refs)),
+    // postponed items of this client, so one can be brought back before its week is over
+    (() => { const post = vm.decided.filter((i) => i.proposal.clientId === clientId && i.status === 'deferred'); return post.length ? part(t('postponedTitle'), h('ul', {}, ...post.map((i) => h('li', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, text(i).title), ' — ', t('postponedUntil', { d: F().date(i.until ?? '') }))))) : null; })(),
     followed.length ? part(t('navFollowed'), followedTable(followed, false)) : null);
 }
 

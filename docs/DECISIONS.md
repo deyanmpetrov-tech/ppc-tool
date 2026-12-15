@@ -517,3 +517,10 @@ Rejected: keeping the shop test order "with the lead's consent" (still real mone
 ## D46 — Campaign drafts deferred by the owner (2026-12-15)
 The owner chose "without the drafts for now". Campaign drafts for manual upload are out of this phase;
 the stopping rule is judged without them and the final summary lists them as not built.
+
+## D47 — A browser check for what a junior must see on every card (2026-12-15)
+A comment written mid-expression in round 20 hid the steps on every card; 116 unit tests and 20 browser
+checks stayed green. Every open and every decided card must now show at least one numbered step in a
+browser check, which was run against the broken commit and fails there. Lesson recorded: interface code
+changes are verified in the browser, not only by the type checker and unit tests.
+Also: broken cards can be refused only as "Already handled another way" (budget: also "client approved").
