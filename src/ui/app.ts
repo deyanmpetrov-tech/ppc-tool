@@ -70,9 +70,11 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   // after a decision focus goes to "Next decision", or to the card's headline when nothing is left: never to Undo,
   // so a second Enter cannot undo what was just recorded
   const scope = `[data-id="${CSS.escape(it.id)}"]`;
-  const target = type === 'undo' ? document.querySelector(`${scope} [data-act="approve"]`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`));
+  // after an Undo, focus goes to the headline (never to a decision button); after a failed save, back to the button that failed
+  const failed = state.error ? document.querySelector(`${scope} [data-act="${type}"]`) : null;
+  const target = failed ?? (type === 'undo' ? document.querySelector(`${scope} .headline`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`)));
   (target as HTMLElement | null)?.focus();
-  announce(state.error || (type === 'undo' ? t('undo') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
+  if (!state.error) announce((type === 'undo' ? t('undo') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
 const live = h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }); document.body.append(live);
 function announce(msg: string) { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 30); }
@@ -128,7 +130,7 @@ function part(title: string, ...body: Child[]): HTMLElement { return h('section'
 function badge(it: Item): HTMLElement {
   const broken = it.proposal.cls === 'broken', open = it.status === 'open';
   // once decided, the badge no longer says "fix first": the decision state leads
-  return h('span', { class: `badge ${open ? (broken ? 'broken' : 'opp') : 'decided'}` }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, broken ? '!' : '+'), t(open ? it.proposal.cls : it.proposal.cls + '_done'));
+  return h('span', { class: `badge ${open ? (broken ? 'broken' : 'opp') : 'decided'}` }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, broken ? '!' : '+'), t(it.proposal.kind === 'budget_overpace' ? (open ? 'overBudget' : 'overBudget_done') : open ? it.proposal.cls : it.proposal.cls + '_done'));
 }
 function worthLine(it: Item, c: CardText): HTMLElement {
   if (!it.proposal.value) return h('p', { class: 'worth plain' }, c.worth);
@@ -141,7 +143,9 @@ function statusBanner(it: Item): HTMLElement | null {
   const reason = it.reason && REFUSE_REASONS[it.reason] ? ` — ${REFUSE_REASONS[it.reason]![state.lang]}` : '';
   const waited = it.status === 'approved' && it.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(it.decidedOn)) / 86400000) : 0;
   const extra = it.status === 'approved' ? (waited > 7 ? staleText(it, waited) : t('waitingChange', { d: F().date(it.decidedOn ?? '') })) : it.status === 'change_seen' ? t('measuring', { d: F().date(it.changeDate ?? ''), r: F().date(it.proposal.readOn) }) : it.status === 'deferred' ? F().date(it.until ?? '') : '';
-  return h('div', { class: `banner st-${it.status}` }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null),
+  return h('div', { class: `banner st-${it.status}` }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null,
+      // a failed Undo is shown here, beside the button that failed
+      state.error && state.errorFor === it.id ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null),
     h('div', { class: 'row' }, canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t('undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null,
       nextOpen(it) ? h('button', { type: 'button', class: 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null));
 }
@@ -271,10 +275,12 @@ function summary(): HTMLElement {
   const open = openItems(), broken = open.filter((i) => i.proposal.cls === 'broken').length, done = vm.today.length - open.length;
   const waiting = vm.followed.filter((i) => i.status === 'approved').length, measuring = vm.followed.filter((i) => i.status === 'change_seen').length;
   const failed = vm.sources.filter((x) => !x.ok);
-  const stale = vm.followed.filter((i) => i.status === 'approved' && i.decidedOn && (Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000 > 7).length;
+  const ageOf = (i: Item) => (Date.parse(vm.asOf) - Date.parse(i.decidedOn ?? vm.asOf)) / 86400000;
+  const stale = vm.followed.filter((i) => i.status === 'approved' && i.decidedOn && ageOf(i) > 7 && ageOf(i) <= 14).length;
   const need = clientsNeedingMessage();
   // past two weeks without the change in the account, a step goes to the team lead the same day
-  const veryStale = vm.followed.filter((i) => i.status === 'approved' && i.decidedOn && !(i.proposal.kind === 'budget_overpace' && i.decidedOn.slice(0, 7) < vm.asOf.slice(0, 7)) && (Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000 > 14).length;
+  // one line per step past two weeks, naming the client and the days, so it is never counted twice
+  const veryStaleItems = vm.followed.filter((i) => i.status === 'approved' && i.decidedOn && !(i.proposal.kind === 'budget_overpace' && i.decidedOn.slice(0, 7) < vm.asOf.slice(0, 7)) && ageOf(i) > 14);
   const head = open.length === 0 ? (vm.today.length ? t('allDone') : t('quiet', { n: vm.clients.length })) : open.length === 1 ? t('needsYou1') : t('needsYou', { n: open.length });
   return h('div', { class: 'summary' },
     h('h1', { tabindex: '-1', id: 'top' }, head),
@@ -282,16 +288,16 @@ function summary(): HTMLElement {
     vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
     waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionOne', { a: waiting, b: measuring })),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
-    veryStale ? h('p', { class: 'lead stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', h('a', { href: '#/followed' }, t(veryStale === 1 ? 'veryStale1' : 'veryStale', { n: veryStale }))) : null,
+    ...veryStaleItems.map((i) => h('p', { class: 'lead stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, t('veryStaleOne', { c: vm.names[i.proposal.clientId] ?? i.proposal.clientId, n: Math.floor(ageOf(i)) })))),
     // work without a card is counted next to the headline, and only the notes actually present are named
     need.watch + need.over ? h('p', { class: 'lead alsotoday' }, t('alsoToday'), ' ',
-      need.watch ? h('a', { href: need.watchId ? `#/clients/${encodeURIComponent(need.watchId)}` : '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t(need.watch === 1 ? 'alsoWatch1' : 'alsoWatch', { n: need.watch })) : null,
+      need.watch ? h('a', { href: need.watchId ? `#/clients/${encodeURIComponent(need.watchId)}` : '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', need.watchId ? t('alsoWatchNamed', { c: vm.names[need.watchId] ?? need.watchId }) : t('alsoWatch', { n: need.watch })) : null,
       need.watch && need.over ? ' · ' : null,
-      need.over ? h('a', { href: need.overId ? `#/clients/${encodeURIComponent(need.overId)}` : '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t(need.over === 1 ? 'alsoOver1' : 'alsoOver', { n: need.over })) : null) : null,
+      need.over ? h('a', { href: need.overId ? `#/clients/${encodeURIComponent(need.overId)}` : '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', need.overId ? t('alsoOverNamed', { c: vm.names[need.overId] ?? need.overId }) : t('alsoOver', { n: need.over })) : null) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
-    vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'alert' }, t('storeWarn', { n: vm.storeWarnings })) : null,
-    ...failed.map((x) => h('p', { class: 'banner st-refused', role: 'alert' }, t('sourceFail', { c: vm.names[x.clientId] ?? x.clientId, s: x.source }))));
+    vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'status' }, t('storeWarn', { n: vm.storeWarnings })) : null,
+    ...failed.map((x) => h('p', { class: 'banner st-refused', role: 'status' }, t('sourceFail', { c: vm.names[x.clientId] ?? x.clientId, s: x.source }))));
 }
 function listItem(it: Item, n: number, selected: boolean): HTMLElement {
   const c = text(it);
@@ -330,7 +336,7 @@ function clientsTable(): HTMLElement {
       h('td', { class: `num ${c.open ? 'need' : ''}` }, c.open ? h('strong', {}, String(c.open)) : '–'), h('td', { class: 'num' }, c.inProgress ? String(c.inProgress) : '–'));
   });
   const legendList = h('ul', { class: 'legend small' }, ...(['on', 'likely_on', 'at_risk', 'off', 'unknown'] as const).map((k) => h('li', {}, h('strong', {}, t('course_' + k)), ': ', t(`course_${k}_help`))),
-    h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, h('strong', {}, t('watchHere')), ': ', t('watchHereHelp')), h('li', {}, h('strong', {}, t('noGoalCourse')), ': ', t('noGoalCourseHelp')), h('li', {}, t('legendMark')), h('li', {}, t('progressHelp')));
+    h('li', {}, h('strong', {}, t('brokenHere')), ': ', t('brokenHereHelp')), h('li', {}, h('strong', {}, t('watchHere')), ': ', t('watchHereHelp')), h('li', {}, h('strong', {}, t('noGoalCourse')), ': ', t('noGoalCourseHelp')), h('li', {}, t('legendMark')), h('li', {}, t('legendGrey')), h('li', {}, t('progressHelp')));
   const legend = h('details', { class: 'legendbox', open: state.legendOpen, toggle: (e) => { state.legendOpen = (e.currentTarget as HTMLDetailsElement).open; persist(); } }, h('summary', {}, t('legendTitle')), legendList);
   return h('div', {}, legend, h('table', { class: 'data clients' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('colClient')), h('th', { scope: 'col', title: t('goalHelp') }, t('colGoal')), h('th', { scope: 'col' }, t('colNow'), ' · ', termChip('range')), h('th', { scope: 'col' }, t('colCourse')), h('th', { scope: 'col' }, t('colMonth')), h('th', { scope: 'col', class: 'num' }, t('colOpen')), h('th', { scope: 'col', class: 'num' }, t('colProgress')))),

@@ -97,7 +97,7 @@ await run('shortcuts can be switched off, never fire from the top bar, and Escap
   const term = a.page.locator('table.clients .termbtn').first(); await term.focus(); if (!(await a.page.locator('.tip:visible').count())) throw new Error('explanation not shown on focus'); await a.key('Escape');
   if (await a.page.locator('.tip:visible').count()) throw new Error('Escape did not close the explanation');
   void id; });
-await run('focus follows navigation; a failed save is shown beside the buttons in plain words', 'keyboard', async (a) => {
+await run('focus follows navigation; a failed save or Undo is shown beside its button in plain words and keeps focus there', 'keyboard', async (a) => {
   await a.page.locator('a.tab').nth(1).focus(); await a.key('Enter'); await a.page.waitForSelector('table.clients');
   if (await a.page.evaluate(() => document.activeElement?.tagName) !== 'H1') throw new Error('focus was lost after opening Clients');
   await a.page.goto(a.desk.base + '/?lang=en'); await a.page.waitForSelector('.actions');
@@ -105,6 +105,14 @@ await run('focus follows navigation; a failed save is shown beside the buttons i
   await a.page.locator('[data-act="approve"]').first().click(); await a.page.waitForSelector('.actions [role="alert"]');
   const msg = await a.page.locator('.actions [role="alert"]').innerText();
   if (!/Not saved/.test(msg) || /token|fetch|html/i.test(msg)) throw new Error('raw error shown: ' + msg);
+  if ((await a.page.evaluate(() => document.activeElement?.getAttribute('data-act'))) !== 'approve') throw new Error('focus did not return to the button that failed');
+  await a.page.unroute('**/api/decide');
+  // a failed Undo is shown on the decided card too, and focus stays on Undo
+  await a.page.locator('[data-act="approve"]').first().click(); await a.page.waitForSelector('[data-act="undo"]');
+  await a.page.route('**/api/decide', (r) => r.fulfill({ status: 500, body: 'x' }));
+  await a.page.locator('[data-act="undo"]').first().click(); await a.page.waitForSelector('.banner [role="alert"]');
+  if (!/Not saved/.test(await a.page.locator('.banner [role="alert"]').first().innerText())) throw new Error('failed Undo not shown on screen');
+  if ((await a.page.evaluate(() => document.activeElement?.getAttribute('data-act'))) !== 'undo') throw new Error('focus not on Undo after it failed');
   await a.page.unroute('**/api/decide'); });
 await run('a goal can be suggested, accepted as provisional, corrected, and survives a reload; text typed as a goal is refused', 'mouse', async (a) => { const v = await a.vm();
   const none = v.clients.find((c) => c.goalTarget === 0); if (!none) throw new Error('practice data has no client without a goal');

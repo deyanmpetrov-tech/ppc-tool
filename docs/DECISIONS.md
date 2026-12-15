@@ -546,3 +546,13 @@ close this way: a broken fix never closes without being seen or measured. Reject
 Designer: one decision at a time (buttons locked while saving), and focus never lands on Undo after a
 decision, also after the last one. Both proven by a browser check that fails on the previous commit.
 Budget cards say "near the budget" only when the upper figure is within 5% of the plan (senior PPC).
+
+## D50 — A website count within noise says nothing about the website (2026-12-15)
+Round 24 senior PPC: when Google Analytics showed slightly fewer orders than the ads alone would bring,
+the card suggested the website "may also be working worse" while the client was told the counting had
+stopped. The site counter is now judged with the same test as everything else: within noise it is said
+to be within noise, and the client message names the counting; only a count clearly below even the
+cautious expectation makes the client message name both possible causes. Rejected: always hedging the
+client message (it would blur the cases where the cause is clear).
+Designer: a failed Undo is shown beside Undo and keeps focus there; after any Undo focus goes to the
+headline, never to a decision button. Spending over budget has its own label instead of "Broken".
