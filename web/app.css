@@ -169,3 +169,5 @@ table.followed.noclient td:nth-child(1) { min-width: 28ch; } table.followed.nocl
 .watchbox h2 { margin: 0 0 4px; font-size: 16px; }
 .bar .btn.ghost { border: 1px solid var(--line-strong); }
 table.clients td.num, table.clients th.num { min-width: 9ch; }
+.todonote { background: var(--warn-bg); color: var(--ink); border-left: 4px solid var(--warn); padding: 8px 12px; border-radius: 4px; }
+.card.decided { border-left-color: var(--line-strong); }

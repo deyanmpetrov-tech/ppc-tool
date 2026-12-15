@@ -169,6 +169,12 @@ function brokenFor(clientId: string): 'broken' | 'over' | null {
   const its = [...vm.today, ...vm.followed].filter((i) => i.proposal.clientId === clientId && i.proposal.cls === 'broken' && (i.status === 'open' || i.status === 'approved'));
   return !its.length ? null : its.every((i) => i.proposal.kind === 'budget_overpace') ? 'over' : 'broken'; // spending over the budget is named as such, not as "something broken"
 }
+/** Clients that need a message to the lead today without a card: counting to check, or spend over the plan with no budget step. */
+function clientsNeedingMessage(): number {
+  const monthStart = vm.asOf.slice(0, 8) + '01';
+  return vm.clients.filter((c) => (vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId))
+    || (c.overPct !== null && ![...vm.today, ...vm.followed].some((i) => i.proposal.clientId === c.clientId && i.proposal.kind === 'budget_overpace' && (i.status === 'open' || (i.decidedOn ?? '') >= monthStart)))).length;
+}
 /** A card about stopped counting is on the desk or being followed for this client: then a watch line would only repeat it. */
 function trackingCardFor(clientId: string): boolean {
   return [...vm.today, ...vm.followed].some((i) => i.proposal.clientId === clientId && i.proposal.kind === 'tracking_stopped' && i.status !== 'measured' && i.status !== 'refused' && i.status !== 'withdrawn');
@@ -202,14 +208,14 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
     h('summary', {}, t('more')),
     section(t('sayTitle'), h('blockquote', {}, c.say)),
     h('div', { class: 'three' }, section(t('changesTitle'), p(c.changes)), section(t('staysTitle'), p(c.stays)), section(t('nothingTitle'), p(c.ifNothing))));
-  return h('article', { class: `card ${it.proposal.cls}`, 'data-id': it.id, 'aria-labelledby': `h-${cssId(it.id)}` },
+  return h('article', { class: `card ${it.proposal.cls}${it.status === 'open' ? '' : ' decided'}`, 'data-id': it.id, 'aria-labelledby': `h-${cssId(it.id)}` },
     h('div', { class: 'cardbody' },
       h('header', {}, badge(it), h('span', { class: 'where' }, c.client, c.where ? ' · ' + c.where : '')),
       h(headingLevel, { id: `h-${cssId(it.id)}`, class: 'headline', tabindex: '-1' }, c.headline),
       worthLine(it, c), repeatNote(it), statusBanner(it),
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, b)))) : null,
-      it.status === 'open' ? section(t('doTitle'), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
+      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' ? h('p', { class: 'todonote' }, t('stepsStillToDo')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w))))) :
         section(t('doTitle'), h('p', { class: 'decidednote' }, t('stepsForReference')), h('details', { class: 'more steps-done' }, h('summary', {}, t('showSteps')), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w)))))),
@@ -233,8 +239,9 @@ function summary(): HTMLElement {
     h('h1', { tabindex: '-1', id: 'top' }, head),
     broken ? h('p', { class: 'lead' }, t('ofWhichBroken', { n: broken })) : null,
     vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
-    stale || waiting + measuring ? h('p', { class: 'muted inmotion' }, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleToday', { n: stale })) : null,
-      stale && waiting + measuring ? ' · ' : null, waiting + measuring ? h('span', {}, t('inMotion', { a: waiting, b: measuring })) : null) : null,
+    waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionOne', { a: waiting, b: measuring })),
+      stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
+    clientsNeedingMessage() ? h('p', { class: 'lead' }, h('a', { href: '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('needMessage', { n: clientsNeedingMessage() }))) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'alert' }, t('storeWarn', { n: vm.storeWarnings })) : null,
@@ -289,7 +296,7 @@ function clientDetail(clientId: string): HTMLElement {
   return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
     brokenFor(c.clientId) === 'broken' ? h('p', {}, h('strong', {}, t('brokenHere')), ' — ', t('brokenHerePage')) :
     c.goalTarget > 0 ? h('div', { class: 'statusblock' }, h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(c.course === 'at_risk' || c.course === 'off' ? `course_${c.course}_page` : `course_${c.course}_help`), refs.some((r) => r.reasonKey === 'tracking_watch') ? ' ' + t('courseInDoubt') : null), h('p', {}, t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '')) : h('p', {}, h('strong', {}, rich(t('goalNone')))),
-    ...refs.filter((r) => r.reasonKey === 'tracking_watch' && !trackingCardFor(clientId)).map((r) => (() => { const w = watchParts(r, state.lang); return h('div', { class: 'watchbox', role: 'note' }, h('h2', {}, t('boxCounting'), ' — ', t('watchHere')), h('p', {}, w.lead), h('ol', {}, ...w.steps.map((x) => h('li', {}, rich(x)))), h('p', { class: 'small' }, w.after)); })()),
+    ...refs.filter((r) => r.reasonKey === 'tracking_watch' && !trackingCardFor(clientId)).map((r) => (() => { const w = watchParts(r, state.lang); return h('div', { class: 'watchbox', role: 'note' }, h('h2', {}, t('boxCountingCheck')), h('p', {}, w.lead), h('ol', {}, ...w.steps.map((x) => h('li', {}, rich(x)))), h('p', { class: 'small' }, w.after)); })()),
     (() => { const pct = c.overPct;
       const monthStart = vm.asOf.slice(0, 8) + '01', hasStep = items.some((i) => i.proposal.kind === 'budget_overpace') || followed.some((i) => i.proposal.kind === 'budget_overpace' && (i.decidedOn ?? '') >= monthStart);
       // already over: say so plainly (a per-day pace of €0 would hide it)
@@ -459,7 +466,7 @@ document.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
   const el = e.target as HTMLElement;
   if (!vm || e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.code === 'Escape') { document.querySelectorAll('.term').forEach((x) => { x.classList.remove('open'); x.classList.add('dismissed'); }); const open = document.querySelector('.reasons:not([hidden])') as HTMLElement | null; if (open) { open.hidden = true; const b = open.parentElement?.querySelector('[data-act="refuse"]') as HTMLElement | null; b?.setAttribute('aria-expanded', 'false'); b?.focus(); return; } if (state.keysOpen) { state.keysOpen = false; render(); } return; }
+  if (e.code === 'Escape') { document.querySelectorAll('.term').forEach((x) => { x.classList.remove('open'); x.classList.add('dismissed'); }); const open = document.querySelector('.reasons:not([hidden])') as HTMLElement | null; if (open) { open.hidden = true; const b = open.parentElement?.querySelector('[data-act="refuse"]') as HTMLElement | null; b?.setAttribute('aria-expanded', 'false'); b?.focus(); return; } if (state.keysOpen) { state.keysOpen = false; render(); (document.getElementById('keysbtn') as HTMLElement | null)?.focus(); } return; }
   if ((!state.keys && !e.code.startsWith('Arrow')) || e.shiftKey || el.closest?.('.bar, .keys, form')) return; // single keys can be switched off, and never fire from the top bar or a form
   if (e.code === 'Digit1') return go('today'); if (e.code === 'Digit2') return go('clients'); if (e.code === 'Digit3') return go('followed');
   const r = route(); if (r.view !== 'today') return;

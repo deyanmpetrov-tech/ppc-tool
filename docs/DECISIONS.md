@@ -495,3 +495,13 @@ Three junior rounds in a row each found one "unexplained" term that was in the g
 form (BG definite article, plural). Matching now allows Bulgarian definite and plural endings and English
 plurals, whole words only, and a test checks every glossary term finds itself in both languages.
 Rejected: adding each inflected form as its own glossary entry (it would never end).
+
+## D44 — The counting test checks the tag, not the conversion count; approved steps stay open (2026-12-15)
+- A test enquiry sent by the junior comes without an ad click, so Google Ads never reports it under
+  Conversions even when tracking works. The test now uses Tag Assistant (read-only) to see whether the
+  Google Ads conversion tag fires on the thank-you page, and the result is reported to the lead.
+  Rejected: "check Conversions the next day" (always negative: a false alarm by design).
+- While the change is not yet seen in the account, the steps stay open with a "still to do" note;
+  they fold only once the change is seen, measured, refused or postponed. The round-16 folding could
+  make a junior believe the work was done (round-19 designer, HIGH).
+- Today shows how many clients need a message to the lead without a card.

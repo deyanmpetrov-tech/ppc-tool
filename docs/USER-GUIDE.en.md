@@ -13,11 +13,12 @@ change anything. Later the desk sees your change in the account and tells you wh
 ## Your morning
 
 1. Open the desk. The first line tells you how many decisions wait. On a quiet day it says
-   "Nothing needs you today" and you are done.
+   "Nothing needs you today". If a line below it says some clients need a message to the account
+   lead, open Clients and read their yellow notes; otherwise you are done.
 2. Items marked **Broken — fix first** lose money or data right now. Do them first. Items marked
    **Opportunity** make a good account better.
-3. Click an item on the left. On the right you see, in this order: what is happening, why we
-   think so, what to check first, and the steps.
+3. Click an item on the left. On the right you see, in this order: what is happening, what to
+   check first, the steps, and then why we think so.
 4. Choose one of three buttons at the bottom:
    - **I will do this** — then follow the steps: make the change in Google Ads, or send the
      message the card gives you. Press it once your part is done or you are about to do it.
@@ -57,8 +58,9 @@ change anything. Later the desk sees your change in the account and tells you wh
   account, a few weeks for a small one) —
   unusual for that client, but not yet certain to be a fault. Open the client: a box at the top says
   how many results would normally have been counted and offers a short test (one enquiry through the
-  website form that you send yourself, or for a shop a test order only after the account lead agrees), checked the next day in Google Ads →
-  Goals → Conversions → Summary. If the test is not counted, tell the lead. If you do nothing, the desk decides on
+  website form that you send yourself, or for a shop a test order only after the account lead agrees): you watch in Tag Assistant whether the Google Ads
+  conversion tag fires on the thank-you page. A test sent without an ad click never shows under
+  Conversions in Google Ads, so do not look for it there. Tell the lead what you saw. If you do nothing, the desk decides on
   its own within days and then shows a "Broken" card.
 - **Spend over the plan with no card**: the client page has a note with the figures. Tell the
   account lead the same day; change nothing yourself.
