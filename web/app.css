@@ -100,7 +100,7 @@ table.data thead th { overflow-wrap: normal; word-break: keep-all; hyphens: none
 .clientdetail > p > a, .single > p > a { display: inline-block; padding: 12px 0; }
 /* small windows and 200% zoom: one column, decision bar in the flow, top bar wraps */
 @media (max-width: 900px), (max-height: 600px) {
-  .split { grid-template-columns: 1fr; } .list { position: static; } .actions { position: static; box-shadow: none; }
+  .split { grid-template-columns: 1fr; } .list { position: static; }
   .bar { flex-wrap: wrap; position: static; } .bar nav { flex-wrap: wrap; } .three { grid-template-columns: 1fr; } .app { padding: 0 12px 32px; }
   table.data thead th { position: static; }
 }
@@ -188,3 +188,5 @@ table.clients td.num, table.clients th.num { min-width: 9ch; }
 
 /* a wide table scrolls inside its own wrapper; the table itself stays a table for screen readers */
 @media (max-width: 900px), (max-height: 600px) { .tablewrap { overflow-x: auto; max-width: 100%; } }
+
+@media (max-height: 600px) { .actions { position: static; box-shadow: none; } }

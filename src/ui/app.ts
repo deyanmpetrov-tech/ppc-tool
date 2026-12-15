@@ -30,7 +30,7 @@ const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
   keys: saved.keys === true, goalJustSaved: '', // single-key shortcuts are off until someone switches them on: a stray key must not decide
-  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', goalProvError: '', setError: '', settingsOpen: false, pageNotice: '', reasonsFor: '', focusList: false, alsoOpen: false,
+  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', goalProvError: '', setError: '', settingsOpen: false, pageNotice: '', pageNoticeKind: 'error', reasonsFor: '', focusList: false, alsoOpen: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
   goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
   legendOpen: saved.legend === true,
@@ -50,6 +50,8 @@ const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : i
 const KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
 /** An error is announced (role=alert) the first time it is drawn only; redraws show it without repeating it. */
 const shownAlerts = new Set<string>();
+/** page-wide notices are announced the first time they are drawn only, also across pages */
+const noticeShown = new Set<string>();
 function errP(msg: string, extra: Record<string, string> = {}, alert = true): HTMLElement {
   const first = alert && !shownAlerts.has(msg); shownAlerts.add(msg);
   return h('p', { class: 'banner st-refused', ...(first ? { role: 'alert' } : {}), ...extra }, msg);
@@ -75,7 +77,7 @@ const EXPECTED: Record<string, string> = { approve: 'approved', refuse: 'refused
 let deciding = '', decidingType = '', decidingReason = '';
 async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', reason?: string) {
   // one decision at a time: a double click or double Enter while saving is ignored, never sent twice
-  if (deciding) return;
+  if (deciding || goalSaving) return;
   deciding = it.id; decidingType = type; decidingReason = reason ?? ''; shownAlerts.clear();
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
   const pressed = document.querySelector(type === 'refuse' && reason ? `[data-id="${CSS.escape(it.id)}"] [data-reason="${CSS.escape(reason)}"]` : `[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) { pressed.textContent = t('saving'); pressed.setAttribute('data-pressed', ''); pressed.setAttribute('aria-disabled', 'true'); } announce(t('saving'));
@@ -91,7 +93,8 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   }
   catch (e) {
     let saved = false;
-    if (e instanceof NoAnswer) { // two slow answers: show what is stored if the desk answers now, and say only what is known
+    if (e instanceof KeyMissing) state.error = t('keyMissing');
+    else if (e instanceof NoAnswer) { // two slow answers: show what is stored if the desk answers now, and say only what is known
       state.error = t('unsureSaved');
       try { vm = await api('/api/vm', undefined, 5000); const now = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === it.id); if (now && now.status === EXPECTED[type]) { saved = true; state.error = ''; } } catch { /* keep the message */ }
     }
@@ -99,14 +102,15 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
       // the desk refused or failed: read back what is stored and say exactly that
       try { const fresh = await api('/api/vm'); vm = fresh; const now = [...fresh.today, ...fresh.followed, ...fresh.decided].find((x) => x.id === it.id); saved = !!now && now.status === EXPECTED[type];
         state.error = saved ? '' : now && now.status !== 'open' && type !== 'undo' ? t('alreadyRecorded', { s: t('status_' + now.status) }) : t(type === 'undo' ? 'undoNotSaved' : 'notSaved'); }
-      catch { state.error = t('saveError'); }
+      catch (e2) { state.error = t(e2 instanceof KeyMissing ? 'keyMissing' : 'saveError'); }
     }
     if (!saved) { state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
   }
   clearTimeout(slow);
   if (!state.error) state.reasonsFor = '';
   deciding = '';
-  if (state.error && !document.querySelector(`[data-id="${CSS.escape(it.id)}"] .card, article[data-id="${CSS.escape(it.id)}"]`)) state.pageNotice = `${text(it).title}: ${state.error}`;
+  const onScreen = !!document.querySelector(`article[data-id="${CSS.escape(it.id)}"]`);
+  if (!onScreen) { state.pageNotice = `${text(it).title}: ${state.error || t('status_' + EXPECTED[type])}`; state.pageNoticeKind = state.error ? 'error' : 'info'; }
   render();
   if (state.error && type === 'refuse' && reason) { const rb = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-reason="${CSS.escape(reason)}"]`) as HTMLElement | null; rb?.setAttribute('aria-describedby', `err-${cssId(it.id)}`); rb?.focus(); if (!rb) announce(state.error); return; }
   // after a decision focus goes to "Next decision", or to the card's headline when nothing is left: never to Undo,
@@ -117,8 +121,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   const target = failed ?? (type === 'undo' ? document.querySelector(`${scope} .headline`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`)));
   if (state.error && target) (target as HTMLElement).setAttribute('aria-describedby', `err-${cssId(it.id)}`);
   ((target ?? document.querySelector('main h1')) as HTMLElement | null)?.focus();
-  if (state.error && !target) announce(state.error);
-  if (!state.error) announce((type === 'undo' ? t('undoneAnnounce') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
+  if (!state.error && onScreen) announce((type === 'undo' ? t('undoneAnnounce') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
 const live = h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }); document.body.append(live);
 function announce(msg: string) { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 30); }
@@ -130,8 +133,8 @@ function route(): { view: string; id: string } {
   return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
 }
 function go(view: string, id = '') { if (deciding || goalSaving) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
-document.addEventListener('click', (e) => { if ((deciding || goalSaving) && (e.target as HTMLElement).closest?.('a[href^="#"]')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
-window.addEventListener('hashchange', () => { if (deciding || goalSaving) { render(); return; } shownAlerts.clear(); state.goalJustSaved = ''; state.error = ''; state.errorFor = ''; state.goalError = ''; state.goalProvError = ''; state.setError = ''; state.reasonsFor = ''; render(); });
+document.addEventListener('click', (e) => { if ((deciding || goalSaving) && (e.target as HTMLElement).closest?.('a[href^="#"]:not(.skip):not(.todecision)')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
+window.addEventListener('hashchange', () => { if (deciding || goalSaving) { render(); return; } shownAlerts.clear(); state.goalJustSaved = ''; state.error = ''; state.errorFor = ''; state.goalError = state.goalDraft ? state.goalError : ''; state.goalProvError = ''; state.setError = ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
@@ -444,13 +447,14 @@ function settingsSection(): HTMLElement {
   const label = (name: string) => (UI[`param_${name}`] ? t(`param_${name}`) : name);
   const why = (name: string) => { const last = [...vm.paramHistory].reverse().find((x) => x.name === name)!; return last.by === 'learning' ? t('setByLearning', { d: Fm.date(last.date), why: last.ruleKey && UI[`rule_${last.ruleKey}`] ? t(`rule_${last.ruleKey}`) : '' }) : t('setByHuman', { d: Fm.date(last.date) }); };
   const reset = async (name: string) => {
-    if (goalSaving) return; goalSaving = true; shownAlerts.clear();
+    if (goalSaving || deciding) return; goalSaving = true; shownAlerts.clear();
     const btn = document.querySelector(`[data-reset="${CSS.escape(name)}"]`) as HTMLButtonElement | null; if (btn) { btn.disabled = true; btn.textContent = t('saving'); } announce(t('saving'));
     const slow = setTimeout(() => announce(t('savingSlow')), 4000);
     try { vm = await api('/api/reset', { name }); state.setError = ''; } catch (e) { // read back: if the setting now has its default value, the reset was stored
       try { vm = await api('/api/vm', undefined, 5000); const p = vm.params.find((x) => x.name === name); state.setError = p && p.value === p.default ? '' : t(e instanceof NoAnswer ? 'unsureSaved' : 'resetNotSaved'); }
-      catch { state.setError = t(e instanceof NoAnswer ? 'unsureSaved' : 'saveError'); } }
+      catch (e2) { state.setError = t(e2 instanceof KeyMissing || e instanceof KeyMissing ? 'keyMissing' : e instanceof NoAnswer ? 'unsureSaved' : 'saveError'); } }
     finally { clearTimeout(slow); goalSaving = false; }
+    if (!document.getElementById('settings')) { state.pageNotice = `${label(name)}: ${state.setError || t('resetDone', { s: label(name) })}`; state.pageNoticeKind = state.setError ? 'error' : 'info'; }
     render(); if (!state.setError) announce(t('resetDone', { s: label(name) }));
     ((document.querySelector('#settings summary') ?? document.querySelector('main h1')) as HTMLElement | null)?.focus(); };
   return h('details', { class: 'more', id: 'settings', ...(state.settingsOpen || state.setError ? { open: true } : {}), ontoggle: (e: Event) => { state.settingsOpen = (e.currentTarget as HTMLDetailsElement).open; } }, h('summary', {}, t('settingsTitle')), h('p', { class: 'small' }, t('settingsIntro')),
@@ -476,9 +480,9 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const Fm = F(), f = pl.forecast, W = resultWords(c.vertical, state.lang), hasGoal = c.goalTarget > 0;
   const goalText = (kind: string, target: number) => (kind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(target), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(target) }));
   const send = async (body: unknown, fromSuggestion = false) => {
-    if (goalSaving) return; goalSaving = true; shownAlerts.clear(); lockGoal(fromSuggestion ? 'g-provisional' : 'g-save'); announce(t('saving'));
+    if (goalSaving || deciding) return; goalSaving = true; shownAlerts.clear(); lockGoal(fromSuggestion ? 'g-provisional' : 'g-save'); announce(t('saving'));
     const slowG = setTimeout(() => announce(t('savingSlow')), 4000);
-    const fail = (msg: string) => { if (fromSuggestion) { state.goalProvError = msg; state.goalError = ''; } else state.goalError = msg; };
+    const fail = (msg: string) => { if (fromSuggestion) { state.goalProvError = msg; state.goalError = ''; } else state.goalError = msg; if (!document.getElementById('g-details')) { state.pageNotice = `${c.name}: ${msg}`; state.pageNoticeKind = 'error'; } };
     try { vm = await api('/api/goal', body); state.goalError = ''; state.goalProvError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
     catch (e) {
       // like a decision: read back what is stored and say exactly that
@@ -486,8 +490,8 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
       try { vm = await api('/api/vm', undefined, 5000); const cl = vm.clients.find((x) => x.clientId === b.clientId);
         if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
         fail(t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved')); }
-      catch { fail(t(e instanceof NoAnswer ? 'unsureSaved' : 'saveError')); }
-      goalSaving = false; render(); (document.getElementById(fromSuggestion ? 'g-provisional' : state.goalDraft ? (state.goalDraft.field === 'budget' ? 'g-budget' : 'g-target') : 'g-error') as HTMLElement | null)?.focus(); }
+      catch (e2) { fail(t(e2 instanceof KeyMissing || e instanceof KeyMissing ? 'keyMissing' : e instanceof NoAnswer ? 'unsureSaved' : 'saveError')); }
+      goalSaving = false; render(); (document.getElementById(fromSuggestion ? 'g-provisional' : state.goalDraft?.field === 'budget' ? 'g-budget' : state.goalDraft?.field === 'target' ? 'g-target' : 'g-error') as HTMLElement | null)?.focus(); }
     finally { clearTimeout(slowG); goalSaving = false; goalPressed = ''; }
   };
   const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
@@ -570,8 +574,8 @@ function shell(content: HTMLElement): HTMLElement {
   const tab = (view: string, label: string) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (view === 'followed' && r.view === 'item') ? 'page' : 'false' }, label);
   const n = openItems().length;
   return h('div', { class: 'app' },
-    state.pageNotice ? h('div', { class: 'banner st-refused pagenotice', role: 'alert' }, h('p', {}, state.pageNotice), h('button', { type: 'button', class: 'btn', onclick: () => { state.pageNotice = ''; render(); } }, t('dismiss'))) : null,
     h('a', { href: '#main', class: 'skip', onclick: (e) => { e.preventDefault(); (document.querySelector('main h1') as HTMLElement | null)?.focus(); } }, t('skipToContent')),
+    state.pageNotice ? h('div', { class: `banner pagenotice ${state.pageNoticeKind === 'error' ? 'st-refused' : 'st-approved'}`, ...(noticeShown.has(state.pageNotice) ? {} : (noticeShown.add(state.pageNotice), { role: state.pageNoticeKind === 'error' ? 'alert' : 'status' })) }, h('p', {}, state.pageNotice), h('button', { type: 'button', class: 'btn', onclick: () => { state.pageNotice = ''; render(); } }, t('dismiss'))) : null,
     h('header', { class: 'bar' }, h('strong', { class: 'brand' }, t('appName')),
       h('nav', { 'aria-label': t('sections') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
       h('span', { class: 'spacer' }),
