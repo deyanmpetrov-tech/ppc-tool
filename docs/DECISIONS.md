@@ -505,3 +505,11 @@ Rejected: adding each inflected form as its own glossary entry (it would never e
   they fold only once the change is seen, measured, refused or postponed. The round-16 folding could
   make a junior believe the work was done (round-19 designer, HIGH).
 - Today shows how many clients need a message to the lead without a card.
+
+## D45 — Counting cards never close on a word alone, and never ask for a purchase (2026-12-15)
+- "The removal was planned" closes the card only when Summary shows the newer action as Primary with
+  conversions after the removal date; never while the website's own counter is silent too.
+- No real purchase for a shop: checkout up to the payment step; any test purchase is the lead's, with the client.
+- A test enquiry is sent by typing the address (no paid click) and passes when the client confirms receipt.
+- The conversion action's Source is read first: a GA4 import goes to the lead, not to the website person.
+Rejected: keeping the shop test order "with the lead's consent" (still real money and fake revenue).

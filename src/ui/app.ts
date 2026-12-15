@@ -215,7 +215,7 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
       worthLine(it, c), repeatNote(it), statusBanner(it),
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, b)))) : null,
-      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' ? h('p', { class: 'todonote' }, t('stepsStillToDo')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
+      it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' && (it.decidedOn ?? '') < vm.asOf ? h('p', { class: 'todonote' }, t('stepsStillToDo')) : null, // from the next morning on, not right after the decision h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w))))) :
         section(t('doTitle'), h('p', { class: 'decidednote' }, t('stepsForReference')), h('details', { class: 'more steps-done' }, h('summary', {}, t('showSteps')), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w)))))),
@@ -241,7 +241,7 @@ function summary(): HTMLElement {
     vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
     waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionOne', { a: waiting, b: measuring })),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
-    clientsNeedingMessage() ? h('p', { class: 'lead' }, h('a', { href: '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('needMessage', { n: clientsNeedingMessage() }))) : null,
+    clientsNeedingMessage() ? h('p', { class: 'muted' }, h('a', { href: '#/clients' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('needMessage', { n: clientsNeedingMessage() }))) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'alert' }, t('storeWarn', { n: vm.storeWarnings })) : null,
@@ -472,10 +472,10 @@ document.addEventListener('keydown', (e) => {
   const r = route(); if (r.view !== 'today') return;
   const list = vm.today, cur = list.find((i) => i.id === currentId(r.id)), idx = cur ? list.indexOf(cur) : -1;
   switch (e.code) {
-    case 'ArrowDown': if (!el.closest?.('.list, [data-act]')) break; state.focusList = true; // outside the list (and the decision buttons, where focus lands after a decision) the arrows scroll the page
+    case 'ArrowDown': if (!el.closest?.('.list, [data-act="undo"], [data-act="next"]')) break; state.focusList = true; // outside the list (and the decision buttons, where focus lands after a decision) the arrows scroll the page
     // falls through
     case 'KeyJ': if (idx < list.length - 1) { go('today', list[idx + 1]!.id); e.preventDefault(); } break;
-    case 'ArrowUp': if (!el.closest?.('.list, [data-act]')) break; state.focusList = true;
+    case 'ArrowUp': if (!el.closest?.('.list, [data-act="undo"], [data-act="next"]')) break; state.focusList = true;
     // falls through
     case 'KeyK': if (idx > 0) { go('today', list[idx - 1]!.id); e.preventDefault(); } break;
     case 'KeyA': if (cur?.status === 'open') void decide(cur, 'approve'); break;

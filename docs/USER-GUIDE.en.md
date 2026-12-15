@@ -58,7 +58,8 @@ change anything. Later the desk sees your change in the account and tells you wh
   account, a few weeks for a small one) —
   unusual for that client, but not yet certain to be a fault. Open the client: a box at the top says
   how many results would normally have been counted and offers a short test (one enquiry through the
-  website form that you send yourself, or for a shop a test order only after the account lead agrees): you watch in Tag Assistant whether the Google Ads
+  website form that you send yourself; for a shop, checkout only up to the payment step, never a real
+  purchase): you watch in Tag Assistant whether the Google Ads
   conversion tag fires on the thank-you page. A test sent without an ad click never shows under
   Conversions in Google Ads, so do not look for it there. Tell the lead what you saw. If you do nothing, the desk decides on
   its own within days and then shows a "Broken" card.
