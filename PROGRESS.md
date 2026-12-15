@@ -1,5 +1,20 @@
 # Progress
 
+## Round 18 — junior unaided for the third round; one inflected term left (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: junior 0 / 1 / 0 three rounds in a row (an
+inflected or English term each time); it must be 0 / 0 / 0 twice. Campaign drafts not built (asked).
+
+| Reviewer (round 18) | Result | After the fixes of this round |
+|---|---|---|
+| Junior | 0 unsure / 1 unexplained (BG definite form "закъснелите") / 0 of 5 not unaided | 13 of 14 fixed |
+| Designer | 0 high, 5 medium, 7 low; contrast and focus AA | all medium, 5 of 7 low fixed |
+
+Scores unchanged (no engine change apart from carrying the search into a reason). Safety: 114 tests,
+20 browser checks green. 10 seeds green on 6a9a621; run on this commit pending.
+
+---
+
 ## Round 17 — junior unaided again; a lost hand-over recipient found and fixed (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: junior 0 / 1 / 0 twice; it must be 0 / 0 / 0 twice.
@@ -11,7 +26,7 @@ Campaign drafts are not built (asked the owner, no answer yet).
 | Designer | 1 high (my round-16 split lost the "Send to" recipient), 5 medium, 7 low | high and 4 medium fixed with a test (D42); 2 low open |
 
 Scores unchanged (no engine change). Safety: 114 tests, 20 browser checks green. 10 seeds green on
-the round-16 commit; run on 6a9a621 pending.
+the round-16 and round-17 commits.
 
 **Next:** 10 seeds; round 18 junior and designer; campaign drafts once the owner decides.
 
