@@ -78,9 +78,9 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   if (deciding) return;
   deciding = it.id; decidingType = type; shownAlerts.clear();
   // every decision control on the page is locked while one decision saves, not only this card's
-  document.querySelectorAll('.actions button, [data-act]').forEach((b) => { (b as HTMLButtonElement).disabled = true; });
+  document.querySelectorAll('.actions button, [data-act]').forEach((b) => { if (!(b.getAttribute('data-act') === type && b.closest(`[data-id="${CSS.escape(it.id)}"]`))) (b as HTMLButtonElement).disabled = true; });
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
-  const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) { pressed.textContent = t('saving'); pressed.setAttribute('data-pressed', ''); } announce(t('saving'));
+  const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) { pressed.textContent = t('saving'); pressed.setAttribute('data-pressed', ''); pressed.setAttribute('aria-disabled', 'true'); } announce(t('saving'));
   const slow = setTimeout(() => { announce(t('savingSlow')); if (pressed) pressed.textContent = t('savingSlowShort'); }, 4000);
   // one id per press: if the answer is slow the same request is sent once more, and the desk applies it only once
   const req = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -341,7 +341,7 @@ function summary(): HTMLElement {
   return h('div', { class: 'summary' },
     h('h1', { tabindex: '-1', id: 'top' }, head),
     broken ? h('p', { class: 'lead' }, t('ofWhichBroken', { n: broken })) : null,
-    vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + (need.watch + need.over + veryStaleItems.length ? t('progressExtra', { n: need.watch + need.over + veryStaleItems.length }) : '') + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
+    vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '' + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
     waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionLead') + [waiting ? t('inMotionA', { a: waiting }) : '', measuring ? t('inMotionB', { b: measuring }) : ''].filter(Boolean).join(' · ') + '.'),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
     // work without a card is counted next to the headline, and only the notes actually present are named
@@ -444,7 +444,7 @@ function settingsSection(): HTMLElement {
     const btn = document.querySelector(`[data-reset="${CSS.escape(name)}"]`) as HTMLButtonElement | null; if (btn) { btn.disabled = true; btn.textContent = t('saving'); } announce(t('saving'));
     const slow = setTimeout(() => announce(t('savingSlow')), 4000);
     try { vm = await api('/api/reset', { name }); state.setError = ''; } catch (e) { // read back: if the setting now has its default value, the reset was stored
-      try { vm = await api('/api/vm', undefined, 5000); const p = vm.params.find((x) => x.name === name); state.setError = p && p.value === p.default ? '' : t('resetNotSaved'); }
+      try { vm = await api('/api/vm', undefined, 5000); const p = vm.params.find((x) => x.name === name); state.setError = p && p.value === p.default ? '' : t(e instanceof NoAnswer ? 'unsureSaved' : 'resetNotSaved'); }
       catch { state.setError = t(e instanceof NoAnswer ? 'unsureSaved' : 'saveError'); } }
     finally { clearTimeout(slow); goalSaving = false; }
     render(); if (!state.setError) announce(t('resetDone', { s: label(name) }));
@@ -474,7 +474,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
       const b = body as { clientId: string; kind: string; target: number; monthlyBudget: number; status: string };
       try { vm = await api('/api/vm', undefined, 5000); const cl = vm.clients.find((x) => x.clientId === b.clientId);
         if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
-        fail(t('goalNotSaved')); }
+        fail(t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved')); }
       catch { fail(t(e instanceof NoAnswer ? 'unsureSaved' : 'saveError')); }
       render(); (document.getElementById(fromSuggestion ? 'g-provisional' : state.goalDraft ? (state.goalDraft.field === 'budget' ? 'g-budget' : 'g-target') : 'g-error') as HTMLElement | null)?.focus(); }
     finally { goalSaving = false; }
@@ -586,7 +586,8 @@ function render() {
   const pane = document.querySelector('.cardbody'), paneY = pane?.scrollTop ?? 0, paneFor = pane?.parentElement?.getAttribute('data-id'), y = window.scrollY;
   document.getElementById('root')!.replaceChildren(shell(content));
   watchBar();
-  if (deciding) { document.querySelectorAll('.actions button, [data-act]').forEach((b) => { (b as HTMLButtonElement).disabled = true; }); const pr = document.querySelector(`[data-id="${CSS.escape(deciding)}"] [data-act="${decidingType}"]`); if (pr) { pr.textContent = t('saving'); pr.setAttribute('data-pressed', ''); } }
+  document.querySelectorAll('table.data').forEach((tb) => { const el = tb as HTMLElement; if (el.scrollWidth > el.clientWidth + 2) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', t('tableScroll')); } });
+  if (deciding) { const pr = document.querySelector(`[data-id="${CSS.escape(deciding)}"] [data-act="${decidingType}"]`); document.querySelectorAll('.actions button, [data-act]').forEach((b) => { if (b !== pr) (b as HTMLButtonElement).disabled = true; }); if (pr) { pr.textContent = t('saving'); pr.setAttribute('data-pressed', ''); pr.setAttribute('aria-disabled', 'true'); } }
   const key = `${r.view}/${r.id}`, moved = lastRoute !== null && key !== lastRoute, viewChanged = lastRoute !== null && key.split('/')[0] !== lastRoute.split('/')[0]; lastRoute = key;
   if (moved) {
     const card = r.view === 'today' && !viewChanged ? document.querySelector('.pane .card') as HTMLElement | null : null;
