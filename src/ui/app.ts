@@ -5,7 +5,7 @@
  */
 import type { ViewModel } from '../app/service';
 import type { Item, Status } from '../engine/desk';
-import { clipName, watchParts, evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, UI, type Lang } from './text';
+import { clipName, findTerm, watchParts, evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, UI, type Lang } from './text';
 import { reportText } from './report';
 import { cardText, type CardText } from './cards';
 
@@ -86,14 +86,12 @@ function termChip(key: string, label?: string): HTMLElement {
 /** Wrap glossary words found in a sentence. */
 function rich(textIn: string): DocumentFragment {
   const frag = document.createDocumentFragment();
-  const terms = Object.keys(GLOSSARY).map((k) => ({ k, w: GLOSSARY[k]!.term[state.lang] })).sort((a, b) => b.w.length - a.w.length);
   let rest = textIn;
   while (rest.length) {
-    let best: { i: number; k: string; w: string } | null = null; const low = rest.toLowerCase();
-    for (const { k, w } of terms) { const i = low.indexOf(w.toLowerCase()); if (i >= 0 && (!best || i < best.i)) best = { i, k, w }; }
+    const best = findTerm(rest, state.lang); // forms a sentence needs (definite, plural) are found too
     if (!best) break;
-    frag.append(rest.slice(0, best.i)); frag.append(termChip(best.k, rest.slice(best.i, best.i + best.w.length)));
-    rest = rest.slice(best.i + best.w.length);
+    frag.append(rest.slice(0, best.i)); frag.append(termChip(best.k, rest.slice(best.i, best.i + best.len)));
+    rest = rest.slice(best.i + best.len);
   }
   frag.append(rest); return frag;
 }

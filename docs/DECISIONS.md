@@ -489,3 +489,9 @@ came first and the recipient was lost (round-17 designer, HIGH). A hand-over now
 on which condition, how to reach them, what to do after sending (shown only while the item is open), and
 the message. A test checks on replayed cards that the recipient stands alone. Rejected: a smarter split
 (any prose rule breaks on the next wording change).
+
+## D43 — Explained terms are found in the forms a sentence needs (2026-12-15)
+Three junior rounds in a row each found one "unexplained" term that was in the glossary, but in another
+form (BG definite article, plural). Matching now allows Bulgarian definite and plural endings and English
+plurals, whole words only, and a test checks every glossary term finds itself in both languages.
+Rejected: adding each inflected form as its own glossary entry (it would never end).

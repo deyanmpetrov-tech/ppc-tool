@@ -111,7 +111,7 @@ export const UI: Record<string, T> = {
   planTitle: { en: 'This month', bg: 'Този месец' },
   planSpend: { en: 'Spent so far: {a}. At the current pace the month ends at about {mid} (most likely between {low} and {high}).', bg: 'Похарчено досега: {a}. С текущото темпо месецът приключва с около {mid} (най-вероятно между {low} и {high}).' },
   planAgreed: { en: 'Agreed budget for the month: {p}.', bg: 'Договорен бюджет за месеца: {p}.' },
-  planResults: { en: '{n} counted so far (late ones are still arriving). The month will most likely end with between {l} and {h}.', bg: '{n} преброени досега (закъснелите още пристигат). Месецът най-вероятно ще приключи с между {l} и {h}.' },
+  planResults: { en: '{n} counted so far (late conversions are still arriving). The month will most likely end with between {l} and {h}.', bg: '{n} преброени досега (закъснелите конверсии още пристигат). Месецът най-вероятно ще приключи с между {l} и {h}.' },
   planPace: { en: 'For information, not a step: to end the month on the agreed budget, spend can average {x} a day for the remaining {d} days. It is {y} a day now. Never raise a budget to reach this figure.', bg: 'За сведение, не стъпка: За да приключи месецът в договорения бюджет, разходът може да е средно {x} на ден през оставащите {d} дни. Сега е {y} на ден. Никога не вдигай бюджет, за да стигнеш тази сума.' },
   planHow: { en: 'Numbers behind this forecast', bg: 'Числата зад тази прогноза' },
   goalTitle: { en: 'Goal', bg: 'Цел' }, goalNow: { en: 'Goal now: {g}. Monthly budget: {b}.', bg: 'Цел сега: {g}. Месечен бюджет: {b}.' },
@@ -200,7 +200,6 @@ export const REFUSE_REASONS: Record<string, T> = {
 
 /** Glossary: a professional term never appears without its meaning one hover or click away. */
 export const GLOSSARY: Record<string, { term: T; meaning: T; good?: T }> = {
-  late_conversions_def: { term: { en: 'late conversions', bg: 'закъснелите' }, meaning: { en: 'People often click today and enquire or buy days later. Google adds that result to the day of the click, so the most recent days always look worse than they will end up.', bg: 'Хората често кликат днес, а запитват или купуват дни по-късно. Google добавя резултата към деня на клика, затова последните дни винаги изглеждат по-зле, отколкото ще се окажат.' } }, // the Bulgarian definite form, same meaning
   campaign_goals: { term: { en: 'campaign\'s goals', bg: 'целите на кампанията' }, meaning: { en: 'The conversion actions a campaign is set to count and bid for. You see them in the campaign: Settings → Goals. Only the account lead changes them.', bg: 'Действията за конверсия, които кампанията брои и по които наддава. Виждат се в кампанията: Settings → Goals. Само отговорникът за акаунта ги променя.' } },
   match_type: { term: { en: '"Match type"', bg: '„Match type“' }, meaning: { en: 'How closely a search must match a blocked search for the block to apply. "Exact match" blocks only that exact search; "Phrase match" and "Broad match" block more searches than intended.', bg: 'Колко точно търсенето трябва да съвпада с блокираното, за да важи блокирането. „Exact match“ блокира само точно това търсене; „Phrase match“ и „Broad match“ блокират повече търсения, отколкото искаме.' } },
   learning_status: { term: { en: '"Learning"', bg: '„Learning“' }, meaning: { en: 'A status Google shows for about a week after a bidding change, while automatic bidding settles. Results in that week swing and are not judged.', bg: 'Статус, който Google показва около седмица след промяна в наддаването, докато автоматичното наддаване се нагласи. Резултатите в тази седмица се колебаят и не се оценяват.' } },
@@ -358,4 +357,31 @@ export function outcomeText(o: Outcome, lang: Lang, vertical: string, kind = '')
     en ? `Compared ${F.dateShort(o.postFrom!)} – ${F.dateShort(o.postTo!)} with ${F.dateShort(o.preFrom!)} – ${F.dateShort(o.preTo!)}.` : `Сравнени са ${F.dateShort(o.postFrom!)} – ${F.dateShort(o.postTo!)} с ${F.dateShort(o.preFrom!)} – ${F.dateShort(o.preTo!)}.`,
   ].filter(Boolean);
   return { verdict, lines };
+}
+
+/**
+ * Where the first glossary term starts in a text, allowing the forms a sentence needs: Bulgarian definite
+ * and plural endings ("конверсия" → "конверсията", "конверсии", "конверсиите"; "закъснели" → "закъснелите")
+ * and English plurals. Whole words only, so "set" never matches inside "settings". Longest term wins at a place.
+ */
+const termRes = new Map<string, RegExp>();
+function termRe(w: string, lang: Lang): RegExp {
+  const key = lang + '|' + w; const hit = termRes.get(key); if (hit) return hit;
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const word = (x: string) => {
+    if (!/^\p{L}+$/u.test(x)) return esc(x);
+    if (lang === 'en') return esc(x) + '(?:s|es)?';
+    const stem = /[яа]$/u.test(x) ? x.slice(0, -1) : x;
+    return `(?:${esc(x)}|${esc(stem)})(?:та|то|те|ът|ят|а|я|и|ите|ия|ии|иите)?`;
+  };
+  const re = new RegExp(`(?<![\\p{L}\\d])${w.split(/(\s+)/).map((part) => (/^\s+$/.test(part) ? '\\s+' : word(part))).join('')}(?![\\p{L}\\d])`, 'iu');
+  termRes.set(key, re); return re;
+}
+export function findTerm(text: string, lang: Lang): { i: number; k: string; len: number } | null {
+  let best: { i: number; k: string; len: number } | null = null;
+  for (const k of Object.keys(GLOSSARY)) {
+    const m = termRe(GLOSSARY[k]!.term[lang], lang).exec(text);
+    if (m && (!best || m.index < best.i || (m.index === best.i && m[0].length > best.len))) best = { i: m.index, k, len: m[0].length };
+  }
+  return best;
 }
