@@ -98,6 +98,7 @@ export const UI: Record<string, T> = {
   inMotionB: { en: '{b} done and waiting for their effect to be measured (see Followed actions)', bg: '{b} направени и чакат ефектът им да бъде измерен (виж „Проследени действия“)' },
   inMotionLead: { en: 'In motion: ', bg: 'В ход: ' },
   tableScroll: { en: 'Table — scroll sideways with the arrow keys', bg: 'Таблица — превърта се настрани със стрелките' },
+  waitSaving: { en: 'Wait a moment — the last decision is still saving.', bg: 'Изчакай малко — последното решение още се записва.' },
   alsoToday: { en: 'Also today, without a card:', bg: 'Също днес, без карта:' },
   alsoWatch: { en: '{n} counting checks (note "Counting? Check") →', bg: '{n} проверки на броенето (бележка „Броенето? Провери“) →' },
   alsoOver: { en: '{n} messages to the account lead about spend over plan (see the Budget box on the client\'s page) →', bg: '{n} съобщения до отговорника за харчене над плана (виж кутийката „Бюджет“ на страницата на клиента) →' },

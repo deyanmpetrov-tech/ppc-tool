@@ -30,7 +30,7 @@ const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
   keys: saved.keys === true, goalJustSaved: '', // single-key shortcuts are off until someone switches them on: a stray key must not decide
-  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', goalProvError: '', setError: '', reasonsFor: '', focusList: false, alsoOpen: false,
+  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', goalProvError: '', setError: '', settingsOpen: false, reasonsFor: '', focusList: false, alsoOpen: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
   goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
   legendOpen: saved.legend === true,
@@ -72,15 +72,15 @@ async function api(path: string, body?: unknown, waitMs = 10000): Promise<ViewMo
   finally { clearTimeout(timer); }
 }
 const EXPECTED: Record<string, string> = { approve: 'approved', refuse: 'refused', defer: 'deferred', undo: 'open' };
-let deciding = '', decidingType = '';
+let deciding = '', decidingType = '', decidingReason = '';
 async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', reason?: string) {
   // one decision at a time: a double click or double Enter while saving is ignored, never sent twice
   if (deciding) return;
-  deciding = it.id; decidingType = type; shownAlerts.clear();
-  // every decision control on the page is locked while one decision saves, not only this card's
-  document.querySelectorAll('.actions button, [data-act]').forEach((b) => { if (!(b.getAttribute('data-act') === type && b.closest(`[data-id="${CSS.escape(it.id)}"]`))) (b as HTMLButtonElement).disabled = true; });
+  deciding = it.id; decidingType = type; decidingReason = reason ?? ''; shownAlerts.clear();
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
-  const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) { pressed.textContent = t('saving'); pressed.setAttribute('data-pressed', ''); pressed.setAttribute('aria-disabled', 'true'); } announce(t('saving'));
+  const pressed = document.querySelector(type === 'refuse' && reason ? `[data-id="${CSS.escape(it.id)}"] [data-reason="${CSS.escape(reason)}"]` : `[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) { pressed.textContent = t('saving'); pressed.setAttribute('data-pressed', ''); pressed.setAttribute('aria-disabled', 'true'); } announce(t('saving'));
+  // every decision control on the page is locked while one decision saves, not only this card's
+  document.querySelectorAll('.actions button, [data-act]').forEach((b) => { if (b !== pressed) (b as HTMLButtonElement).disabled = true; });
   const slow = setTimeout(() => { announce(t('savingSlow')); if (pressed) pressed.textContent = t('savingSlowShort'); }, 4000);
   // one id per press: if the answer is slow the same request is sent once more, and the desk applies it only once
   const req = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -114,6 +114,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   // after an Undo, focus goes to the headline (never to a decision button); after a failed save, back to the button that failed
   const failed = state.error ? document.querySelector(`${scope} [data-act="${type}"]`) : null;
   const target = failed ?? (type === 'undo' ? document.querySelector(`${scope} .headline`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`)));
+  if (state.error && target) (target as HTMLElement).setAttribute('aria-describedby', `err-${cssId(it.id)}`);
   ((target ?? document.querySelector('main h1')) as HTMLElement | null)?.focus();
   if (!state.error) announce((type === 'undo' ? t('undoneAnnounce') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
@@ -126,7 +127,8 @@ function route(): { view: string; id: string } {
   let id = ''; try { id = decodeURIComponent(rest.join('/')); } catch { id = ''; }
   return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
 }
-function go(view: string, id = '') { location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
+function go(view: string, id = '') { if (deciding) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
+document.addEventListener('click', (e) => { if (deciding && (e.target as HTMLElement).closest?.('a[href^="#"]')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
 window.addEventListener('hashchange', () => { shownAlerts.clear(); state.goalJustSaved = ''; state.error = ''; state.errorFor = ''; state.goalError = ''; state.goalProvError = ''; state.setError = ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
@@ -187,7 +189,7 @@ function statusBanner(it: Item): HTMLElement | null {
   return h('div', { class: `banner st-${it.status}` }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null,
       // a failed Undo is shown here, beside the button that failed
       state.error && state.errorFor === it.id ? errP(state.error) : null),
-    h('div', { class: 'row' }, nextOpen(it) ? h('button', { type: 'button', class: 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null,
+    h('div', { class: 'row' }, nextOpen(it) ? h('button', { type: 'button', class: it.status === 'approved' && it.proposal.cls === 'broken' && (it.decidedOn ?? '') === vm.asOf ? 'btn' : 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null,
       canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t(it.status === 'deferred' ? 'bringBack' : 'undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null));
 }
 /** The next item still waiting for a decision on Today, after this one (wrapping round), if any. */
@@ -200,11 +202,11 @@ function actionBar(it: Item, c: CardText): HTMLElement | null {
   const reasons = h('div', { class: 'reasons', hidden: true, role: 'group', 'aria-labelledby': `rt-${cssId(it.id)}` }, h('p', { class: 'label', id: `rt-${cssId(it.id)}`, tabindex: '-1' }, t('refuseTitle')),
     ...c.refuseReasons.map((r) => h('button', { type: 'button', class: 'btn reason', 'data-reason': r, onclick: () => decide(it, 'refuse', r) }, REFUSE_REASONS[r]![state.lang])));
   if (state.reasonsFor === it.id) reasons.hidden = false;
-  return h('div', { class: 'actions', role: 'group', 'aria-labelledby': `dl-${cssId(it.id)}` }, h('span', { class: 'decide-label sr-only', id: `dl-${cssId(it.id)}`, tabindex: '-1' }, t('decisionFor', { c: text(it).title })), state.error && state.errorFor === it.id ? errP(state.error) : null, reasons,
+  return h('div', { class: 'actions', role: 'group', 'aria-labelledby': `dl-${cssId(it.id)}` }, h('span', { class: 'decide-label sr-only', id: `dl-${cssId(it.id)}`, tabindex: '-1' }, t('decisionFor', { c: text(it).title })), state.error && state.errorFor === it.id ? errP(state.error, { id: `err-${cssId(it.id)}` }) : null, reasons,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn primary', 'data-act': 'approve', onclick: () => decide(it, 'approve') }, t('approve')),
       h('button', { type: 'button', class: 'btn', 'data-act': 'defer', onclick: () => decide(it, 'defer') }, t('defer')),
-      h('button', { type: 'button', class: 'btn', 'data-act': 'refuse', 'aria-expanded': String(!reasons.hidden), onclick: (e) => { reasons.hidden = !reasons.hidden; state.reasonsFor = reasons.hidden ? '' : it.id; (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!reasons.hidden)); if (!reasons.hidden) (reasons.querySelector('.label') as HTMLElement).focus(); } }, t('refuse')),
+      h('button', { type: 'button', class: 'btn', 'data-act': 'refuse', 'aria-expanded': String(!reasons.hidden), onclick: (e) => { if (deciding) return; reasons.hidden = !reasons.hidden; state.reasonsFor = reasons.hidden ? '' : it.id; (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!reasons.hidden)); if (!reasons.hidden) (reasons.querySelector('.label') as HTMLElement).focus(); } }, t('refuse')),
     ));
 }
 function evidence(it: Item): HTMLElement {
@@ -449,7 +451,7 @@ function settingsSection(): HTMLElement {
     finally { clearTimeout(slow); goalSaving = false; }
     render(); if (!state.setError) announce(t('resetDone', { s: label(name) }));
     ((document.querySelector('#settings summary') ?? document.querySelector('main h1')) as HTMLElement | null)?.focus(); };
-  return h('details', { class: 'more', id: 'settings' }, h('summary', {}, t('settingsTitle')), h('p', { class: 'small' }, t('settingsIntro')),
+  return h('details', { class: 'more', id: 'settings', ...(state.settingsOpen || state.setError ? { open: true } : {}), ontoggle: (e: Event) => { state.settingsOpen = (e.currentTarget as HTMLDetailsElement).open; } }, h('summary', {}, t('settingsTitle')), h('p', { class: 'small' }, t('settingsIntro')),
     state.setError ? errP(state.setError) : null,
     changed.length ? h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('setCol')), h('th', { class: 'num' }, t('setNow')), h('th', { class: 'num' }, t('setDefault')), h('th', {}, t('setWhy')), h('th', {}, ''))),
       h('tbody', {}, ...changed.map((p) => h('tr', {}, h('td', {}, label(p.name)), h('td', { class: 'num' }, sig(p.value)), h('td', { class: 'num' }, sig(p.default)), h('td', {}, why(p.name)),
@@ -460,24 +462,31 @@ function settingsSection(): HTMLElement {
 }
 
 // ---------- planning: where the month is heading, and the goal ----------
-let goalSaving = false;
+let goalSaving = false, goalPressed = '';
+/** While a goal saves: the pressed button says "Saving…" and keeps focus (aria-disabled), the other buttons are locked, the fields are read-only. */
+function lockGoal(pressedId = goalPressed): void {
+  goalPressed = pressedId;
+  document.querySelectorAll('.goalform button, #g-provisional').forEach((b) => { if ((b as HTMLElement).id === pressedId) { b.textContent = t('saving'); b.setAttribute('aria-disabled', 'true'); } else (b as HTMLButtonElement).disabled = true; });
+  document.querySelectorAll('.goalform input, .goalform select').forEach((x) => { x.setAttribute('readonly', ''); x.setAttribute('aria-readonly', 'true'); if (x.tagName === 'SELECT') (x as HTMLSelectElement).disabled = true; });
+}
 function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const pl = vm.planning[c.clientId]; if (!pl) return h('div', {});
   const Fm = F(), f = pl.forecast, W = resultWords(c.vertical, state.lang), hasGoal = c.goalTarget > 0;
   const goalText = (kind: string, target: number) => (kind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(target), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(target) }));
   const send = async (body: unknown, fromSuggestion = false) => {
-    if (goalSaving) return; goalSaving = true; shownAlerts.clear(); document.querySelectorAll('.goalform button, #g-provisional').forEach((b) => { (b as HTMLButtonElement).disabled = true; });
+    if (goalSaving) return; goalSaving = true; shownAlerts.clear(); lockGoal(fromSuggestion ? 'g-provisional' : 'g-save'); announce(t('saving'));
+    const slowG = setTimeout(() => announce(t('savingSlow')), 4000);
     const fail = (msg: string) => { if (fromSuggestion) { state.goalProvError = msg; state.goalError = ''; } else state.goalError = msg; };
-    try { vm = await api('/api/goal', body); state.goalError = ''; state.goalProvError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
+    try { vm = await api('/api/goal', body); state.goalError = ''; state.goalProvError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
     catch (e) {
       // like a decision: read back what is stored and say exactly that
       const b = body as { clientId: string; kind: string; target: number; monthlyBudget: number; status: string };
       try { vm = await api('/api/vm', undefined, 5000); const cl = vm.clients.find((x) => x.clientId === b.clientId);
-        if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
+        if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
         fail(t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved')); }
       catch { fail(t(e instanceof NoAnswer ? 'unsureSaved' : 'saveError')); }
-      render(); (document.getElementById(fromSuggestion ? 'g-provisional' : state.goalDraft ? (state.goalDraft.field === 'budget' ? 'g-budget' : 'g-target') : 'g-error') as HTMLElement | null)?.focus(); }
-    finally { goalSaving = false; }
+      goalSaving = false; render(); (document.getElementById(fromSuggestion ? 'g-provisional' : state.goalDraft ? (state.goalDraft.field === 'budget' ? 'g-budget' : 'g-target') : 'g-error') as HTMLElement | null)?.focus(); }
+    finally { clearTimeout(slowG); goalSaving = false; goalPressed = ''; }
   };
   const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
   const kindNow = draft?.kind ?? (hasGoal ? c.goalKind : c.vertical === 'ecommerce' ? 'roas' : 'cpa');
@@ -586,8 +595,10 @@ function render() {
   const pane = document.querySelector('.cardbody'), paneY = pane?.scrollTop ?? 0, paneFor = pane?.parentElement?.getAttribute('data-id'), y = window.scrollY;
   document.getElementById('root')!.replaceChildren(shell(content));
   watchBar();
-  document.querySelectorAll('table.data').forEach((tb) => { const el = tb as HTMLElement; if (el.scrollWidth > el.clientWidth + 2) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', t('tableScroll')); } });
-  if (deciding) { const pr = document.querySelector(`[data-id="${CSS.escape(deciding)}"] [data-act="${decidingType}"]`); document.querySelectorAll('.actions button, [data-act]').forEach((b) => { if (b !== pr) (b as HTMLButtonElement).disabled = true; }); if (pr) { pr.textContent = t('saving'); pr.setAttribute('data-pressed', ''); pr.setAttribute('aria-disabled', 'true'); } }
+  document.querySelectorAll('table.data').forEach((tb) => { if (tb.parentElement?.classList.contains('tablewrap')) return; const w = h('div', { class: 'tablewrap' }); tb.replaceWith(w); w.append(tb);
+    if (w.scrollWidth > w.clientWidth + 2) { w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', t('tableScroll')); } });
+  if (goalSaving) lockGoal();
+  if (deciding) { const pr = document.querySelector(decidingReason ? `[data-id="${CSS.escape(deciding)}"] [data-reason="${CSS.escape(decidingReason)}"]` : `[data-id="${CSS.escape(deciding)}"] [data-act="${decidingType}"]`); document.querySelectorAll('.actions button, [data-act]').forEach((b) => { if (b !== pr) (b as HTMLButtonElement).disabled = true; }); if (pr) { pr.textContent = t('saving'); pr.setAttribute('data-pressed', ''); pr.setAttribute('aria-disabled', 'true'); } }
   const key = `${r.view}/${r.id}`, moved = lastRoute !== null && key !== lastRoute, viewChanged = lastRoute !== null && key.split('/')[0] !== lastRoute.split('/')[0]; lastRoute = key;
   if (moved) {
     const card = r.view === 'today' && !viewChanged ? document.querySelector('.pane .card') as HTMLElement | null : null;

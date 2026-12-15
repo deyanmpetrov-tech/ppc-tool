@@ -80,6 +80,10 @@ await run('"Skip to the decision" lands on the decision group: Enter records not
   if (!(await a.page.evaluate(() => !!document.activeElement?.closest('.actions')))) throw new Error('skip link did not reach the decision');
   await a.page.keyboard.press('Enter'); await a.page.waitForTimeout(200); if ((await a.vm()).today.find((x) => x.id === id).status !== 'open') throw new Error('Enter after the skip link recorded a decision');
   await a.page.keyboard.press('Tab'); if ((await a.page.evaluate(() => document.activeElement?.getAttribute('data-act'))) !== 'approve') throw new Error('one Tab after the skip link is not "I will do this"'); });
+await run('in a small window a wide table scrolls in a labelled region and stays a table', 'mouse', async (a) => { await a.page.setViewportSize({ width: 640, height: 700 });
+  await a.click('a.tab[href="#/clients"]'); await a.page.waitForSelector('table.clients');
+  const r = await a.page.evaluate(() => { const tb = document.querySelector('table.clients'); const w = tb?.parentElement; return { role: tb?.getAttribute('role'), wrap: w?.classList.contains('tablewrap'), sideways: document.documentElement.scrollWidth - innerWidth }; });
+  if (r.role) throw new Error('the table lost its table role: ' + r.role); if (!r.wrap) throw new Error('no scrolling wrapper'); if (r.sideways > 2) throw new Error('page scrolls sideways by ' + r.sideways); });
 await run('every card shows its numbered steps, open and after "I will do this"', 'mouse', async (a) => { const v = await a.vm();
   for (const it of v.today) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.page.waitForSelector(card(it.id));
     if ((await a.page.locator(`${card(it.id)} ol.steps li`).count()) < 1) throw new Error('no steps on ' + it.id); }
