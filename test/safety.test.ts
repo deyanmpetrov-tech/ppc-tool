@@ -216,7 +216,7 @@ describe('boundaries: schema', () => {
   it('strips direction-override and control characters, and never keeps tokens or tracking IDs', () => {
     const { s } = snap(); s.clients[0]!.name = 'Shop \u202Egnp.exe\u202C AW-123456789 G-ABCDEF1234'; s.sources[0]!.note = '401 Bearer ya29.SECRET-token-1234567890';
     const p = Snapshot.parse(s);
-    expect(p.clients[0]!.name).toBe('Shop gnp.exe –removed– –removed–'); expect(p.sources[0]!.note).not.toMatch(/ya29|SECRET/);
+    expect(p.clients[0]!.name).toBe('Shop gnp.exe –removed–'); expect(p.sources[0]!.note).not.toMatch(/ya29|SECRET/);
     for (const sneaky of ['AW-\u200B123456789', 'aw-123456789', 'AW 123456789', 'G\u00AD-ABCDEF1234', 'gtm-ABCD12', 'Bearer abcdefghijklmnop.qrstuv', 'customer 123-456-7890', 'GOCSPX-abcdef123', '1//0gABCDEFGHIJKL', 'eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.SflKxwRJSMeKKF2QT4', 'see https://evil.example/x', 'mailto:a@b.c', 'ftp://x.y/z'])
       expect(cleanText(sneaky), sneaky).toMatch(/removed/);
   });
@@ -263,6 +263,15 @@ describe('boundaries: schema', () => {
     for (const x of ['Brand G\u2010ABCDE12345', 'Brand G\u2212ABCDE12345', 'Brand G\u00ADABCDE12345', 'Brand G\u00B7ABCDE12345', 'Brand "G"ABCDE12345', 'G(AB12CD34EF) shop', 'Brand GABCDE12345'])
       { const out = cleanText(x); expect(out, x).toMatch(/removed/); expect(out, x).not.toMatch(/ABCDE12345|AB12CD34EF/); }
     for (const ok of ['G-Shock watches', 'Summer sale 2025 – Shoes', 'Кампания нова за обувки']) expect(cleanText(ok), ok).toBe(ok);
+  });
+  it('round 15: Google tag and Merchant ids are removed; an identifier split by a removed character never survives next to another removal', () => {
+    const z = '\u200b';
+    for (const x of ['Brand GT-K8XQ2ZP tag', 'MC-123456789 feed', `Bearer${z}abcdefghijklmnopq x G${z}TM${z}AB12CD3`, `Bearer${z}abcdefghijklmnop x abcde12345${z}fghij67890`])
+      { const out = cleanText(x); expect(out, x).toMatch(/removed/); expect(out, x).not.toMatch(/K8XQ2ZP|123456789|AB12CD3|fghij67890/); }
+    expect(cleanTerm('tag gt-wb2q7vk')).toBe('');
+    expect(cleanText('id \u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669\u0660')).toBe('id –removed–');
+    expect(cleanText('gtm GTM\u2010AB12CD3')).toBe('–removed–');
+    for (const ok of ['Summer Sale 2026 - 20% off', 'G-Shock watches']) expect(cleanText(ok), ok).toBe(ok);
   });
   it('round 13: the server answers only at the numeric address it prints, never at "localhost"', () => {
     const src = readFileSync('src/app/server.ts', 'utf8'), cli = readFileSync('src/cli.ts', 'utf8');

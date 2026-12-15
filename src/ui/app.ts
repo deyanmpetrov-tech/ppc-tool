@@ -5,7 +5,7 @@
  */
 import type { ViewModel } from '../app/service';
 import type { Item, Status } from '../engine/desk';
-import { evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, UI, type Lang } from './text';
+import { clipName, evidenceRow, formatters, GLOSSARY, kindName, outcomeText, REFUSE_REASONS, refusalText, resultWords, ui, UI, type Lang } from './text';
 import { reportText } from './report';
 import { cardText, type CardText } from './cards';
 
@@ -29,11 +29,11 @@ const params = new URLSearchParams(location.search);
 const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
-  keys: saved.keys !== false, goalJustSaved: '',
+  keys: saved.keys === true, goalJustSaved: '', // single-key shortcuts are off until someone switches them on: a stray key must not decide
   evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', reasonsFor: '', focusList: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
   goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
-  legendOpen: saved.legend !== false,
+  legendOpen: saved.legend === true,
 };
 function persist() { try { localStorage.setItem(LS, JSON.stringify({ lang: state.lang, theme: state.theme, keys: state.keys, legend: state.legendOpen })); } catch { /* private mode */ } }
 let vm: ViewModel;
@@ -104,8 +104,9 @@ function part(title: string, ...body: Child[]): HTMLElement { return h('section'
 
 // ---------- card ----------
 function badge(it: Item): HTMLElement {
-  const broken = it.proposal.cls === 'broken';
-  return h('span', { class: `badge ${broken ? 'broken' : 'opp'}` }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, broken ? '!' : '+'), t(it.proposal.cls));
+  const broken = it.proposal.cls === 'broken', open = it.status === 'open';
+  // once decided, the badge no longer says "fix first": the decision state leads
+  return h('span', { class: `badge ${open ? (broken ? 'broken' : 'opp') : 'decided'}` }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, broken ? '!' : '+'), t(open ? it.proposal.cls : it.proposal.cls + '_done'));
 }
 function worthLine(it: Item, c: CardText): HTMLElement {
   if (!it.proposal.value) return h('p', { class: 'worth plain' }, c.worth);
@@ -141,7 +142,7 @@ function actionBar(it: Item, c: CardText): HTMLElement | null {
 }
 function evidence(it: Item): HTMLElement {
   const level = state.evidence.get(it.id) ?? 0;
-  const toggle = h('button', { type: 'button', class: 'btn ghost', 'data-act': 'evidence', 'aria-expanded': String(level > 0), onclick: () => { state.evidence.set(it.id, level ? 0 : 1); render(); } }, level ? t('hideEvidence') : t('evidence'));
+  const toggle = h('button', { type: 'button', class: 'btn', 'data-act': 'evidence', 'aria-expanded': String(level > 0), onclick: () => { state.evidence.set(it.id, level ? 0 : 1); render(); } }, level ? t('hideEvidence') : t('evidence'));
   if (!level) return h('div', { class: 'evidence' }, toggle);
   const rows = it.proposal.evidence.map((e) => evidenceRow(e, state.lang)), deep = level > 1;
   const table = h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('evMetric')), h('th', { class: 'num' }, t('evValue')), h('th', {}, t('evPeriod')), deep ? h('th', {}, t('evHow')) : null, deep ? h('th', {}, t('evFrom')) : null)),
@@ -157,8 +158,9 @@ function handover(c: CardText): HTMLElement | null {
   return section(t('handoverTitle'), h('p', { class: 'handto' }, h('strong', {}, t('handoverTo'), ': '), c.handover.to), h('blockquote', { class: 'msg' }, msg), h('p', { class: 'muted small' }, t('handoverNote')), btn);
 }
 /** Something broken for this client is still open, or was decided but the fix has not yet been seen in the account. */
-function brokenFor(clientId: string): boolean {
-  return [...vm.today, ...vm.followed].some((i) => i.proposal.clientId === clientId && i.proposal.cls === 'broken' && (i.status === 'open' || i.status === 'approved'));
+function brokenFor(clientId: string): 'broken' | 'over' | null {
+  const its = [...vm.today, ...vm.followed].filter((i) => i.proposal.clientId === clientId && i.proposal.cls === 'broken' && (i.status === 'open' || i.status === 'approved'));
+  return !its.length ? null : its.every((i) => i.proposal.kind === 'budget_overpace') ? 'over' : 'broken'; // spending over the budget is named as such, not as "something broken"
 }
 /** A card about stopped counting is on the desk or being followed for this client: then a watch line would only repeat it. */
 function trackingCardFor(clientId: string): boolean {
@@ -167,10 +169,10 @@ function trackingCardFor(clientId: string): boolean {
 /** "Why nothing is proposed": one line per campaign and check; a campaign whose near-misses point both ways (more budget AND too expensive) gets one line that says so. */
 function whyList(refs: ViewModel['refusals']): HTMLElement {
   const list = refs.filter((r) => r.reasonKey !== 'tracking_watch').filter((r, i, rs) => rs.findIndex((x) => x.campaignId === r.campaignId && x.check === r.check) === i);
-  const both = new Set(list.filter((r) => r.reasonKey === 'within_noise' && r.check === 'budget_limited_winner' && list.some((x) => x.campaignId === r.campaignId && x.reasonKey === 'within_noise' && x.check === 'campaign_over_target')).map((r) => r.campaignId));
+  const both = new Set(list.filter((r) => r.check === 'budget_limited_winner' && list.some((x) => x.campaignId === r.campaignId && x.check === 'campaign_over_target')).map((r) => r.campaignId));
   const lines: HTMLElement[] = [];
   for (const r of list) {
-    if (r.campaignId && both.has(r.campaignId)) { if (r.check === 'budget_limited_winner') lines.push(h('li', {}, t('mixedSignals', { c: vm.names[r.campaignId] ?? r.campaignId }))); continue; }
+    if (r.campaignId && both.has(r.campaignId)) { if (r.check === 'budget_limited_winner') lines.push(h('li', {}, t('mixedSignals', { c: clipName(vm.names[r.campaignId] || r.campaignId) }))); continue; }
     lines.push(h('li', {}, rich(refusalText(r, vm.names, state.lang))));
   }
   return lines.length ? h('ul', {}, ...lines) : h('p', {}, t('noRefusals'));
@@ -183,7 +185,7 @@ function repeatNote(it: Item): HTMLElement | null {
   return h('p', { class: 'repeat', role: 'note' }, t(it.proposal.kind === 'ads_disapproved' ? 'repeatAds' : 'repeatBroken', { d: before.map((d) => F().date(d)).join(', ') }));
 }
 function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
-  const c = text(it), o = it.outcome ? outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId)) : null;
+  const c = text(it), o = it.outcome ? outcomeText(it.outcome, state.lang, verticalOf(it.proposal.clientId), it.proposal.kind) : null;
   const more = h('details', { class: 'more', ...(state.more.has(it.id) ? { open: true } : {}), ontoggle: (e) => { const d = e.currentTarget as HTMLDetailsElement; if (d.open) state.more.add(it.id); else state.more.delete(it.id); } },
     h('summary', {}, t('more')),
     section(t('sayTitle'), h('blockquote', {}, c.say)),
@@ -196,7 +198,7 @@ function fullCard(it: Item, headingLevel = 'h2'): HTMLElement {
       o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       section(t('whyTitle'), h('p', { class: 'strength' }, h('strong', {}, c.strength, '. '), h('span', { class: 'muted' }, c.strengthHelp)), h('ul', {}, ...c.why.map((w) => h('li', {}, rich(w))))),
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, b)))) : null,
-      section(t('doTitle'), h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
+      section(t('doTitle'), it.status !== 'open' ? h('p', { class: 'decidednote' }, t('stepsForReference')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, s))),
         h('h4', {}, t('afterTitle')), p(c.after), h('h4', {}, t('wrongTitle')), h('ul', {}, ...c.wrong.map((w) => h('li', {}, rich(w))))),
       // how to undo it and when it is read are part of every proposal (rules 5): always visible, never behind "More"
       h('div', { class: 'two' }, section(t('undoTitle'), p(c.undo)), section(t('checkTitle'), p(c.check))),
@@ -216,8 +218,8 @@ function summary(): HTMLElement {
     h('h1', { tabindex: '-1', id: 'top' }, head),
     broken ? h('p', { class: 'lead' }, t('ofWhichBroken', { n: broken })) : null,
     vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
-    stale ? h('p', { class: 'muted inmotion' }, h('a', { href: '#/followed' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleToday', { n: stale }))) : null,
-    waiting + measuring ? h('p', { class: 'muted inmotion' }, h('a', { href: '#/followed' }, t('inMotion', { a: waiting, b: measuring }))) : null,
+    stale || waiting + measuring ? h('p', { class: 'muted inmotion' }, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleToday', { n: stale })) : null,
+      stale && waiting + measuring ? ' · ' : null, waiting + measuring ? h('span', {}, t('inMotion', { a: waiting, b: measuring })) : null) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
     vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'alert' }, t('storeWarn', { n: vm.storeWarnings })) : null,
@@ -251,8 +253,8 @@ function clientsTable(): HTMLElement {
     return h('tr', { 'data-client': c.clientId },
       h('th', { scope: 'row' }, h('a', { href: `#/clients/${encodeURIComponent(c.clientId)}` }, c.name), vm.refusals.some((r) => r.clientId === c.clientId && r.reasonKey === 'tracking_watch') && !trackingCardFor(c.clientId) ? h('span', { class: 'chip warn watch', title: t('watchHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '?'), t('watchHere'), h('span', { class: 'sr-only' }, ' — ', t('watchHereHelp'))) : null),
       h('td', {}, goal, c.goalStatus === 'provisional' && c.goalTarget > 0 ? h('span', { class: 'chip warn' }, t('provisional')) : null),
-      h('td', { class: brokenFor(c.clientId) ? 'muted' : '' }, now),
-      brokenFor(c.clientId) ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'))) :
+      h('td', { class: brokenFor(c.clientId) === 'broken' ? 'muted' : '' }, now),
+      brokenFor(c.clientId) === 'broken' ? h('td', { class: 'course c-off' }, h('span', { class: 'chip', title: t('brokenHereHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), t('brokenHere'))) :
       c.goalTarget <= 0 ? h('td', { class: 'course c-unknown' }, h('span', { class: 'chip', title: t('noGoalCourseHelp') }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '?'), t('noGoalCourse'))) :
       h('td', { class: `course c-${c.course}` }, h('span', { class: 'chip', title: t(`course_${c.course}_help`) }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, c.course === 'on' ? '✓' : c.course === 'off' ? '✕' : c.course === 'at_risk' ? '~' : '?'), t('course_' + c.course))),
       h('td', { class: over ? 'mark' : '' }, (c.monthPlan > 0 ? t('projected', { p: Fm.money(c.monthProjected), plan: Fm.money(c.monthPlan) }) : t('projectedNoPlan', { p: Fm.money(c.monthProjected) })), over ? h('strong', {}, ' · ', t('overPlan', { pct: overPct })) : null),
@@ -269,12 +271,13 @@ function clientDetail(clientId: string): HTMLElement {
   const c = vm.clients.find((x) => x.clientId === clientId); if (!c) return h('p', {}, '—');
   const items = vm.today.filter((i) => i.proposal.clientId === clientId), followed = vm.followed.filter((i) => i.proposal.clientId === clientId), refs = vm.refusals.filter((r) => r.clientId === clientId);
   return h('div', { class: 'clientdetail' }, h('p', {}, h('a', { href: '#/clients' }, '← ', t('navClients'))), h('h1', { tabindex: '-1' }, c.name),
+    brokenFor(c.clientId) === 'broken' ? h('p', {}, h('strong', {}, t('brokenHere')), ' — ', t('brokenHereHelp')) :
     c.goalTarget > 0 ? h('p', {}, h('strong', {}, t(`course_${c.course}`)), ' — ', t(c.course === 'at_risk' || c.course === 'off' ? `course_${c.course}_page` : `course_${c.course}_help`), ' ', t('colGoal'), ': ', c.goalKind === 'cpa' ? t('goalCpaShort', { t: F().moneyExact(c.goalTarget), x: resultWords(c.vertical, state.lang).one }) : t('goalRoasShort', { t: F().moneyExact(c.goalTarget) }), c.actual !== null ? ` · ${t('colNow')}: ${F().moneyExact(c.actual)}` : '') : h('p', {}, h('strong', {}, rich(t('goalNone')))),
     (() => { const pct = c.overPct;
       const monthStart = vm.asOf.slice(0, 8) + '01', hasStep = items.some((i) => i.proposal.kind === 'budget_overpace') || followed.some((i) => i.proposal.kind === 'budget_overpace' && (i.decidedOn ?? '') >= monthStart);
       // already over: say so plainly (a per-day pace of €0 would hide it)
       const already = c.monthPlan > 0 && c.monthSpend > c.monthPlan;
-      return (pct !== null || already) && !hasStep ? h('div', { class: 'watchbox', role: 'note' }, h('p', {}, already ? t('overAlready', { over: F().money(c.monthSpend - c.monthPlan), s: F().money(c.monthSpend), plan: F().money(c.monthPlan) }) : t('overNoCard', { pct: pct ?? 0, p: F().money(c.monthProjected), plan: F().money(c.monthPlan) }))) : null; })(),
+      return (pct !== null || already) && !hasStep ? h('div', { class: 'watchbox', role: 'note' }, h('p', {}, already ? t('overAlready', { over: F().money(c.monthSpend - c.monthPlan), s: F().money(c.monthSpend), plan: F().money(c.monthPlan) }) : t('overNoCard', { pct: pct ?? 0, p: F().money(c.monthProjected), plan: F().money(c.monthPlan) })), h('p', { class: 'small muted' }, t('overSource'))) : null; })(),
     ...refs.filter((r) => r.reasonKey === 'tracking_watch' && !trackingCardFor(clientId)).map((r) => h('div', { class: 'watchbox', role: 'note' }, h('p', {}, rich(refusalText(r, vm.names, state.lang))))),
     ...items.map((i) => fullCard(i)),
     planSection(c),
@@ -364,7 +367,7 @@ function followedTable(items: Item[], withClient = true): HTMLElement {
   const sorted = [...items].sort((a, b) => overdue(b) - overdue(a) || (b.decidedOn ?? '').localeCompare(a.decidedOn ?? ''));
   return h('table', { class: `data followed${withClient ? '' : ' noclient'}` }, h('thead', {}, h('tr', {}, withClient ? h('th', { scope: 'col' }, t('colClient')) : null, h('th', { scope: 'col' }, t('colItem')), h('th', { scope: 'col' }, t('colDecided')), h('th', { scope: 'col' }, t('colStatus')), h('th', { scope: 'col' }, t('colResult')))),
     h('tbody', {}, ...sorted.map((i) => {
-      const o = i.outcome ? outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId)) : null, c = text(i);
+      const o = i.outcome ? outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId), i.proposal.kind) : null, c = text(i);
       return h('tr', { 'data-id': i.id }, withClient ? h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)) : null, h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
         h('td', {}, F().dateShort(i.decidedOn ?? '')), statusCell(i),
         h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',
@@ -373,7 +376,8 @@ function followedTable(items: Item[], withClient = true): HTMLElement {
 }
 function statusCell(i: Item): HTMLElement {
   const waited = i.status === 'approved' && i.decidedOn ? Math.round((Date.parse(vm.asOf) - Date.parse(i.decidedOn)) / 86400000) : 0;
-  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t(['tracking_stopped', 'ads_disapproved'].includes(i.proposal.kind) ? 'staleHandover' : 'staleApproval', { n: waited })), h('span', { class: 'small' }, ' ', t('undoNote')));
+  // only the short status is bold; the instruction is plain text
+  if (waited > 7) return h('td', { class: 'mark' }, h('strong', {}, t('notSeenFor', { n: waited })), ' ', t(['tracking_stopped', 'ads_disapproved'].includes(i.proposal.kind) ? 'staleHandover' : 'staleApproval', { n: waited }), h('span', { class: 'small' }, ' ', t('undoNote')));
   return h('td', {}, t(i.status === 'measured' && i.outcome?.kind === 'effect' && !i.outcome.final ? 'status_measured_first' : 'status_' + i.status), i.status === 'change_seen' ? ` · ${t('colDue')} ${F().dateShort(i.proposal.readOn)}` : i.status === 'approved' ? '' : '');
 }
 function followedView(): HTMLElement {
@@ -398,13 +402,13 @@ function shell(content: HTMLElement): HTMLElement {
   return h('div', { class: 'app' },
     h('a', { href: '#main', class: 'skip', onclick: (e) => { e.preventDefault(); (document.querySelector('main h1') as HTMLElement | null)?.focus(); } }, t('skipToContent')),
     h('header', { class: 'bar' }, h('strong', { class: 'brand' }, t('appName')),
-      h('nav', { 'aria-label': t('appName') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
+      h('nav', { 'aria-label': t('sections') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
       h('span', { class: 'spacer' }),
       vm.practice ? h('span', { class: 'chip warn', title: t('syntheticBanner') }, t('practice')) : null,
       h('button', { type: 'button', class: 'btn ghost', id: 'keysbtn', 'aria-expanded': String(state.keysOpen), 'aria-label': `${t('keysShort')} — ${t('shortcuts')}`, onclick: () => { state.keysOpen = !state.keysOpen; render(); } }, t('keysShort')),
       h('button', { type: 'button', class: 'btn ghost', id: 'langbtn', lang: state.lang === 'bg' ? 'en' : 'bg', onclick: () => { state.lang = state.lang === 'bg' ? 'en' : 'bg'; persist(); render(); } }, t('lang')),
-      h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', 'aria-pressed': String(state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)), onclick: () => { const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); state.theme = dark ? 'light' : 'dark'; persist(); render(); } }, t('theme'))),
-    state.keysOpen ? h('div', { class: 'keys', role: 'note' }, h('strong', {}, t('shortcuts')), ' ', h('button', { type: 'button', class: 'btn', id: 'keystoggle', 'aria-pressed': String(state.keys), onclick: () => { state.keys = !state.keys; persist(); render(); } }, t(state.keys ? 'keysOn' : 'keysOff')), h('p', { class: 'small' }, t('approveHelp')), h('ul', {}, ...KEYS.map(([k, a]) => h('li', {}, h('kbd', {}, k), ' ', a === 'prev' ? `${t('prev')} / ${t('next')} ${t('arrowsInList')}` : a === 'evidence' ? t('evidence') : a === 'navToday' ? `${t('navToday')} · ${t('navClients')} · ${t('navFollowed')}` : t(a))))) : null,
+      h('button', { type: 'button', class: 'btn ghost', id: 'themebtn', onclick: () => { const dark = state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); state.theme = dark ? 'light' : 'dark'; persist(); render(); } }, t(state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'themeToLight' : 'theme'))), // the label names the theme it switches to
+    state.keysOpen ? h('div', { class: 'keys', role: 'note' }, h('strong', {}, t('shortcuts')), ' ', h('button', { type: 'button', class: 'btn', id: 'keystoggle', onclick: () => { state.keys = !state.keys; persist(); render(); } }, t(state.keys ? 'keysOn' : 'keysOff')), h('p', { class: 'small' }, t('approveHelp')), h('ul', {}, ...KEYS.map(([k, a]) => h('li', {}, h('kbd', {}, k), ' ', a === 'prev' ? `${t('prev')} / ${t('next')} ${t('arrowsInList')}` : a === 'evidence' ? t('evidence') : a === 'navToday' ? `${t('navToday')} · ${t('navClients')} · ${t('navFollowed')}` : t(a))))) : null,
     h('main', { id: 'main' }, content));
 }
 
@@ -438,7 +442,7 @@ document.addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement;
   if (!vm || e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (e.code === 'Escape') { document.querySelectorAll('.term').forEach((x) => { x.classList.remove('open'); x.classList.add('dismissed'); }); const open = document.querySelector('.reasons:not([hidden])') as HTMLElement | null; if (open) { open.hidden = true; const b = open.parentElement?.querySelector('[data-act="refuse"]') as HTMLElement | null; b?.setAttribute('aria-expanded', 'false'); b?.focus(); return; } if (state.keysOpen) { state.keysOpen = false; render(); } return; }
-  if (!state.keys || e.shiftKey || el.closest?.('.bar, .keys, form')) return; // single keys can be switched off, and never fire from the top bar or a form
+  if ((!state.keys && !e.code.startsWith('Arrow')) || e.shiftKey || el.closest?.('.bar, .keys, form')) return; // single keys can be switched off, and never fire from the top bar or a form
   if (e.code === 'Digit1') return go('today'); if (e.code === 'Digit2') return go('clients'); if (e.code === 'Digit3') return go('followed');
   const r = route(); if (r.view !== 'today') return;
   const list = vm.today, cur = list.find((i) => i.id === currentId(r.id)), idx = cur ? list.indexOf(cur) : -1;

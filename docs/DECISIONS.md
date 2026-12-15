@@ -452,3 +452,15 @@ gain in harm or coverage, −9.5% value in harsh); keeping 0.7 (breaks "harmful 
   within the new budget), not in money.
 - After a decision the banner offers "Next decision →" next to "Undo my decision".
 - One campaign with near-misses in both directions gets one line saying the numbers point both ways.
+
+## D39 — Round 15: fail closed by content; single-key decisions off by default; one status per client (2026-12-15)
+- The cleaner's fail-closed check compares what was removed: every identifier found in the text with the
+  removed characters deleted must be absent (by its letters and digits) from the output. Rejected:
+  counting markers (one removal could stand in for another — S15-2); stripping all spaces before
+  checking (would remove ordinary names such as "Summer Sale 2026 - 20% off").
+- A budget change is recorded only when both amounts are known and positive; a raise "from €0" is never
+  read from missing data (S15-3).
+- Single-letter shortcuts, including the decision keys, are off until someone switches them on; arrow
+  keys always work. Rejected: Shift+letter for decisions (harder to discover, and still one chord).
+- The Clients status and the client page show the same status; overspend is shown in the month column,
+  not as "Something is broken".

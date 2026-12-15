@@ -10,7 +10,7 @@ const browser = await chromium.launch(); const results = []; let fails = 0;
 const card = (id) => `article[data-id="${id.replace(/"/g, '\\"')}"]`;
 
 async function run(name, mode, fn, extra = []) {
-  const desk = await startDesk(extra); const bctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); await desk.admit(bctx); const page = await bctx.newPage(); page.setDefaultTimeout(8000);
+  const desk = await startDesk(extra); const bctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); await desk.admit(bctx); if (mode === 'keyboard') await bctx.addInitScript(() => { try { if (!localStorage.getItem('desk.prefs.v2')) localStorage.setItem('desk.prefs.v2', JSON.stringify({ keys: true })); } catch { /* ignore */ } }); const page = await bctx.newPage(); page.setDefaultTimeout(8000);
   const st = { click: 0, key: 0 }; let ok = true, read = 0;
   const api = { page, desk, st, click: async (sel) => { await page.locator(sel).first().click(); st.click++; }, key: async (k) => { await page.keyboard.press(k); st.key++; },
     vm: async () => (await page.request.get(desk.base + '/api/vm', { headers: { 'x-desk-key': desk.token } })).json(),

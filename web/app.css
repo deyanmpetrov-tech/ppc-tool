@@ -145,7 +145,7 @@ table.followed td:first-child, table.clients th[scope="row"] { min-width: 12ch; 
 /* round 12 */
 .goalform [aria-invalid="true"] { border: 2px solid var(--broken); }
 .tab, .bar .btn, .brand { white-space: nowrap; }
-table.followed td:nth-child(2) { min-width: 28ch; } table.followed td:last-child { min-width: 36ch; max-width: 56ch; } table.followed td:nth-child(4) { max-width: 24ch; }
+table.followed td:nth-child(2) { min-width: 28ch; } table.followed td:last-child { min-width: 36ch; max-width: 56ch; } table.followed td:nth-child(4) { max-width: 36ch; }
 .summary .inmotion a { padding: 0; }
 @media (forced-colors: active) { .mini.sel { border: 3px solid Highlight; } }
 
@@ -159,3 +159,6 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 .chip .glyph { margin-right: 6px; }
 .handto { margin: 0 0 8px; }
 table.followed.noclient td:nth-child(1) { min-width: 28ch; } table.followed.noclient td:nth-child(2) { white-space: nowrap; min-width: 0; } table.followed.noclient td:nth-child(3) { white-space: normal; max-width: 24ch; } table.followed.noclient td:nth-child(4) { max-width: none; }
+.badge.decided { background: var(--surface); color: var(--muted); border: 1px solid var(--line-strong); }
+.inmotion a.stale { font-weight: 600; }
+.decidednote { background: var(--opp-bg); color: var(--ink); padding: 8px 12px; border-radius: 6px; }

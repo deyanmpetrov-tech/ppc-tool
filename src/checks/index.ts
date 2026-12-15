@@ -212,7 +212,8 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
     if (!best || best.jump <= 0) continue;
     const camp = camps.find((k) => k.id === best!.id)!;
     const change = ctx.snap.changes.filter((ch) => ch.campaignId === camp.id && ch.resource === 'campaign_budget').sort((a, b) => a.date.localeCompare(b.date)).pop();
-    const raisedOnRecord = !!change && Number(change.newValue) > Number(change.oldValue) && change.date >= addDays(y, -29);
+    const oldAmt = Number(change?.oldValue), newAmt = Number(change?.newValue);
+    const raisedOnRecord = !!change && Number.isFinite(oldAmt) && Number.isFinite(newAmt) && oldAmt > 0 && newAmt > oldAmt && change.date >= addDays(y, -29); // never "back to €0" from a missing old amount
     // in the first days of a month there is too little of it to project from, unless someone raised a budget (that is a fact)
     if (dayOfMonth <= 3 && !raisedOnRecord) continue;
     // spend since the change if one is on record (the 7-day mean would mix days before and after it)

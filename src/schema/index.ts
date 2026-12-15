@@ -32,7 +32,7 @@ const SECRETS = new RegExp([
   `G[-_:/](?=[A-Z0-9]*\\d)[A-Z0-9]{6,}`, `(?<![A-Za-z0-9])G[-_:/][A-Z0-9]{10}(?![A-Za-z0-9])`, `(?<![A-Za-z0-9])G${SEP1}(?=[A-Z0-9]*\\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,}`,
   // a GA4 id written with no separator at all: G and ten letters or digits, at least one a digit
   '(?<![A-Za-z0-9])G(?=[A-Z0-9]*\\d)[A-Z0-9]{10}(?![A-Za-z0-9])',
-  `ya29${SEP}[\\w.-]{8,}`, `(?<![A-Za-z])bearer${SEP1}[A-Za-z0-9._~+/-]{16,}`, 'AIza[\\w-]{20,}', 'GOCSPX-[\\w-]+', '1//0[\\w-]{10,}', 'eyJ[\\w-]{10,}\\.[\\w-]{10,}(?:\\.[\\w-]+)?',
+  `GT${SEP}[A-Z0-9]{6,}`, `MC${SEP}\\d{6,}`, `ya29${SEP}[\\w.-]{8,}`, `(?<![A-Za-z])bearer${SEP1}[A-Za-z0-9._~+/-]{16,}`, 'AIza[\\w-]{20,}', 'GOCSPX-[\\w-]+', '1//0[\\w-]{10,}', 'eyJ[\\w-]{10,}\\.[\\w-]{10,}(?:\\.[\\w-]+)?',
   '\\d+-[a-z0-9]+\\.apps\\.googleusercontent\\.com',
   // ten digits in a row, with or without separators between them: an account or customer number
   `(?<!\\d)\\d(?:[^A-Za-z0-9]*\\d){9}`,
@@ -53,10 +53,19 @@ function scrub(s: string): string {
 }
 /** Names, reasons and notes from outside: reduced to the allowed characters FIRST, then links and identifiers are replaced until nothing is left to replace. */
 export function cleanText(input: string): string {
-  const out = scrub(allow(input));
-  // fail closed: whatever the same text holds with the removed characters simply deleted must have been removed here too
-  const joined = allow(input, ''), joinedHits = scrub(joined).split('–removed–').length - 1;
-  return joinedHits > out.split('–removed–').length - 1 ? '–removed–' : out;
+  // digits of other scripts are not dropped silently: the reader is told something was taken out
+  const marked = input.normalize('NFKC').replace(/(?:(?![0-9])\p{Nd})+/gu, ' –removed– ');
+  let out = scrub(allow(marked));
+  // fail closed: every identifier the same text holds with the removed characters simply deleted must be gone
+  // from the output too — compared by its letters and digits, never by counting markers
+  const core = (x: string) => fold(x).replace(/–(?:link )?removed–/g, '|').replace(/[^A-Za-z0-9|]/g, '').toLowerCase();
+  const outCore = core(out), joined = fold(allow(marked, ''));
+  for (const m of joined.matchAll(new RegExp(`${LINKS.source}|${SECRETS.source}`, 'gi'))) {
+    const c = core(m[0]); if (c.length >= 4 && outCore.includes(c)) return '–removed–';
+  }
+  // one marker for a run of removed parts
+  out = out.replace(/–removed–(?:[\s–-]*–removed–)+/g, '–removed–').replace(/–removed–[–-]+/g, '–removed–');
+  return out;
 }
 /**
  * Search terms are typed back into Google Ads, so they are never rewritten with placeholders. A term is kept only if it

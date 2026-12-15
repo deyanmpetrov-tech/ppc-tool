@@ -123,3 +123,15 @@ describe('round 13: collector hygiene', () => {
     expect(src).toMatch(/spawn\(command, args, \{[^}]*env \}/);
   });
 });
+
+describe('round 15: a budget change with a missing old amount', () => {
+  it('is not recorded, so no card can ever say "back to €0" or "€1 a day" from missing data', () => {
+    const empty = { campaigns: [], daily: [], terms: [], conversionActions: [], ads: [], changes: [] };
+    const camp = { campaign: { id: '5', name: 'Shop', status: 'ENABLED', advertisingChannelType: 'SEARCH', biddingStrategyType: 'MAXIMIZE_CONVERSIONS' }, campaignBudget: { amountMicros: '50000000' } };
+    const change = (oldR: unknown) => ({ changeEvent: { changeDateTime: '2026-02-20 10:00:00', changeResourceType: 'CAMPAIGN_BUDGET', campaign: 'customers/1/campaigns/5', oldResource: oldR, newResource: { campaignBudget: { amountMicros: '50000000' } } } });
+    const missing = mapAccount('acct-a', 'Shop', 'leadgen', '2026-03-01', { ...empty, campaigns: [camp], changes: [change({})] } as never);
+    expect(missing.changes.filter((c) => c.resource === 'campaign_budget')).toEqual([]);
+    const known = mapAccount('acct-a', 'Shop', 'leadgen', '2026-03-01', { ...empty, campaigns: [camp], changes: [change({ campaignBudget: { amountMicros: '20000000' } })] } as never);
+    expect(known.changes.filter((c) => c.resource === 'campaign_budget').map((c) => [c.oldValue, c.newValue])).toEqual([['20', '50']]);
+  });
+});

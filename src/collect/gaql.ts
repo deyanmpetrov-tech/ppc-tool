@@ -134,7 +134,7 @@ export function mapAccount(alias: string, name: string, vertical: 'leadgen' | 'e
     const oldR = (get(r, 'change_event.old_resource') ?? {}) as Row, newR = (get(r, 'change_event.new_resource') ?? {}) as Row;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || (campaignId && !known.has(campaignId))) return [];
     const ev = (resource: 'campaign_budget' | 'negative_keyword' | 'conversion_action' | 'ad' | 'campaign_status' | 'bid_target', oldValue: string, newValue: string, k = campaignId) => [{ date, clientId: alias, campaignId: k, resource, oldValue, newValue }];
-    if (type === 'CAMPAIGN_BUDGET') { const a = micros(get(oldR, 'campaign_budget.amount_micros')), b = micros(get(newR, 'campaign_budget.amount_micros')); return a !== b && campaignId ? ev('campaign_budget', String(a), String(b)) : []; }
+    if (type === 'CAMPAIGN_BUDGET') { const a = micros(get(oldR, 'campaign_budget.amount_micros')), b = micros(get(newR, 'campaign_budget.amount_micros')); return a > 0 && b > 0 && a !== b && campaignId ? ev('campaign_budget', String(a), String(b)) : []; } // both amounts known: a missing old amount is never read as €0
     if (type === 'CONVERSION_ACTION') { const a = str(get(oldR, 'conversion_action.status')).toLowerCase(), b = str(get(newR, 'conversion_action.status')).toLowerCase(); return a !== b && b ? ev('conversion_action', a, b, null) : []; }
     if (type === 'CAMPAIGN_CRITERION') { const neg = get(newR, 'campaign_criterion.negative'), text = str(get(newR, 'campaign_criterion.keyword.text')).toLowerCase().trim(); return (neg === true || str(neg) === 'true') && text && campaignId ? ev('negative_keyword', '', text) : []; }
     if (type === 'AD_GROUP_AD') return campaignId ? ev('ad', '', 'changed') : [];
