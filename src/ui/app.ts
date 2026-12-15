@@ -72,16 +72,18 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   document.querySelectorAll('.actions button, [data-act]').forEach((b) => { (b as HTMLButtonElement).disabled = true; });
   document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions`)?.setAttribute('aria-busy', 'true');
   const pressed = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-act="${type}"]`); if (pressed) pressed.textContent = t('saving'); announce(t('saving'));
+  const slow = setTimeout(() => { announce(t('savingSlow')); if (pressed) pressed.textContent = t('savingSlowShort'); }, 4000);
   try { vm = await api('/api/decide', reason ? { type, id: it.id, reason } : { type, id: it.id }); state.error = ''; }
   catch (e) {
+    // after any failure, read back what is stored and say exactly that; the store accepts a decision only for an
+    // item that still waits, so pressing again can never record a second decision
     let saved = false;
-    if (e instanceof NoAnswer) {
-      // the desk did not answer in time: read back what is stored, and say exactly that
-      try { const fresh = await api('/api/vm'); vm = fresh; const now = [...fresh.today, ...fresh.followed].find((x) => x.id === it.id); saved = !!now && now.status === EXPECTED[type]; state.error = saved ? '' : t('notSaved'); }
-      catch { state.error = t('unsureSaved'); }
-    } else state.error = t('notSaved');
+    try { const fresh = await api('/api/vm'); vm = fresh; const now = [...fresh.today, ...fresh.followed].find((x) => x.id === it.id); saved = !!now && now.status === EXPECTED[type];
+      state.error = saved ? '' : t(type === 'undo' ? 'undoNotSaved' : e instanceof NoAnswer ? 'notSavedYet' : 'notSaved'); }
+    catch { state.error = t('unsureSaved'); }
     if (!saved) { state.errorFor = it.id; if (type === 'refuse') state.reasonsFor = it.id; }
   }
+  clearTimeout(slow);
   if (!state.error) state.reasonsFor = '';
   deciding = '';
   render();
@@ -417,7 +419,7 @@ function settingsSection(): HTMLElement {
   const sig = (x: number) => x.toLocaleString(state.lang === 'bg' ? 'bg-BG' : 'en-GB', { maximumSignificantDigits: 4 });
   const label = (name: string) => (UI[`param_${name}`] ? t(`param_${name}`) : name);
   const why = (name: string) => { const last = [...vm.paramHistory].reverse().find((x) => x.name === name)!; return last.by === 'learning' ? t('setByLearning', { d: Fm.date(last.date), why: last.ruleKey && UI[`rule_${last.ruleKey}`] ? t(`rule_${last.ruleKey}`) : '' }) : t('setByHuman', { d: Fm.date(last.date) }); };
-  const reset = async (name: string) => { if (goalSaving) return; goalSaving = true; try { vm = await api('/api/reset', { name }); state.error = ''; } catch (e) { state.error = t(e instanceof NoAnswer ? 'unsureSaved' : 'notSaved'); } finally { goalSaving = false; } render(); };
+  const reset = async (name: string) => { if (goalSaving) return; goalSaving = true; try { vm = await api('/api/reset', { name }); state.error = ''; } catch (e) { state.error = t(e instanceof NoAnswer ? 'unsureSaved' : 'resetNotSaved'); try { vm = await api('/api/vm'); } catch { /* keep what is shown */ } } finally { goalSaving = false; } render(); };
   return h('details', { class: 'more', id: 'settings' }, h('summary', {}, t('settingsTitle')), h('p', { class: 'small' }, t('settingsIntro')),
     state.error ? h('p', { class: 'banner st-refused', role: 'alert' }, state.error) : null,
     changed.length ? h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, t('setCol')), h('th', { class: 'num' }, t('setNow')), h('th', { class: 'num' }, t('setDefault')), h('th', {}, t('setWhy')), h('th', {}, ''))),
@@ -563,7 +565,7 @@ document.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
   const el = e.target as HTMLElement;
   if (!vm || e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.code === 'Escape') { document.querySelectorAll('.term').forEach((x) => { x.classList.remove('open'); x.classList.add('dismissed'); }); const open = document.querySelector('.reasons:not([hidden])') as HTMLElement | null; if (open) { open.hidden = true; const b = open.parentElement?.querySelector('[data-act="refuse"]') as HTMLElement | null; b?.setAttribute('aria-expanded', 'false'); b?.focus(); return; } if (state.keysOpen) { state.keysOpen = false; render(); (document.getElementById('keysbtn') as HTMLElement | null)?.focus(); } return; }
+  if (e.code === 'Escape') { document.querySelectorAll('.term').forEach((x) => { x.classList.remove('open'); x.classList.add('dismissed'); }); const open = document.querySelector('.reasons:not([hidden])') as HTMLElement | null; if (open) { open.hidden = true; state.reasonsFor = ''; const b = open.parentElement?.querySelector('[data-act="refuse"]') as HTMLElement | null; b?.setAttribute('aria-expanded', 'false'); b?.focus(); return; } if (state.keysOpen) { state.keysOpen = false; render(); (document.getElementById('keysbtn') as HTMLElement | null)?.focus(); } return; }
   if ((!state.keys && !e.code.startsWith('Arrow')) || e.shiftKey || el.closest?.('.bar, .keys, form')) return; // single keys can be switched off, and never fire from the top bar or a form
   if (e.code === 'Digit1') return go('today'); if (e.code === 'Digit2') return go('clients'); if (e.code === 'Digit3') return go('followed');
   const r = route(); if (r.view !== 'today') return;

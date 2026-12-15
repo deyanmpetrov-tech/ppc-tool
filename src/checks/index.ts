@@ -266,7 +266,7 @@ export function budgetOverpace(ctx: Ctx): CheckOut {
         // no result counted for the whole client in the last week although earlier weeks had some: results cannot be read at all
         ...(silentWeek ? { countingBroken: 1 } : {}) },
       evidence: [
-        tr('month_projected_spend', projectedNow, 'eur', 'daily rows, all campaigns', dayOfMonth <= 3 ? addDays(y, -6) : monthStart(ctx.snap.asOf), y, dayOfMonth <= 3 ? 'forecast for the month that has just started: daily spend of the last 7 days × days in the month' : raisedOnRecord ? 'spend so far this month + (daily spend of the other campaigns + this campaign\'s daily spend since its budget change) × days left' : 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
+        tr('month_projected_spend', projectedNow, 'eur', 'daily rows, all campaigns', !raisedOnRecord && dayOfMonth <= 3 ? addDays(y, -6) : monthStart(ctx.snap.asOf), y, raisedOnRecord ? 'spend so far this month + (daily spend of the other campaigns + this campaign\'s daily spend since its budget change) × days left' : dayOfMonth <= 3 ? 'forecast for the month that has just started: daily spend of the last 7 days × days in the month' : 'spend so far this month + (spend of last 7 days ÷ 7) × days left'),
         tr('month_plan', g.monthlyBudget, 'eur', 'media plan', monthStart(ctx.snap.asOf), monthStart(ctx.snap.asOf), 'monthly budget in the plan'),
         tr('spend_per_day_now', spendNow, 'eur', 'daily rows, this campaign', raisedOnRecord ? change!.date : addDays(y, -6), y, 'sum(cost) ÷ days'),
         tr('spend_per_day_before', best.before, 'eur', 'daily rows, this campaign', addDays(y, -41), addDays(y, -14), 'sum(cost) ÷ days'),
@@ -441,7 +441,7 @@ export function campaignOverTarget(ctx: Ctx): CheckOut {
     const gi = cpaInterval(a.cost, a.conversions, ctx.params.intervalLevel);
     const cand: Proposal = {
       id: `campaign_over_target:${k.id}`, kind: 'campaign_over_target', cls: 'opportunity', clientId: k.clientId, campaignId: k.id, term: null,
-      facts: { goalKind: g.kind, target: g.target, newTarget, newTargetPct: Math.round(newTarget * 100), stepPct: Math.round(step * 100), cpa: a.conversions > 0 ? r2(a.cost / a.conversions) : 0, cpaLow: r2(gi.low), cpaHigh: Number.isFinite(gi.high) ? r2(gi.high) : 0,
+      facts: { goalKind: g.kind, target: g.target, newTarget, newTargetPct: Math.round(newTarget * 100), stepPct: Math.round((g.kind === 'cpa' ? step : step / (1 - step)) * 100), cpa: a.conversions > 0 ? r2(a.cost / a.conversions) : 0, cpaLow: r2(gi.low), cpaHigh: Number.isFinite(gi.high) ? r2(gi.high) : 0,
         roas: a.cost > 0 ? r2(a.convValue / a.cost) : 0, conversions: a.conversions, cost: r2(a.cost), days: a.days, spendDay: r2(a.cost / a.days), shouldHave: Math.round(shouldHave), timesOver: r2(point) },
       evidence: [
         tr('cost', a.cost, 'eur', 'daily rows, this campaign', from, to, 'sum(cost)'),

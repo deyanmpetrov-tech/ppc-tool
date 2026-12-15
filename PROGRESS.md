@@ -1,5 +1,22 @@
 # Progress
 
+## Round 28 — saving made honest; budget and target wording (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: junior 1 unsure screen; designer 2 high (fixed, not
+re-judged). Precision 94.6% (five of the last six rounds ≥ 90%).
+
+| Reviewer (round 28) | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | 35 of 37 (94.6%), 0 high, 2 medium | both fixed |
+| Junior | 1 unsure / 0 unexplained / 5 of 5 unaided | 4 of 7 fixed |
+| Designer | 2 high, 8 medium, 5 low | both high and 4 medium fixed (D54) |
+
+Safety: 118 tests, 24 browser checks green. 10 seeds green on b3a6465.
+
+**Next:** 10 seeds; round 29.
+
+---
+
 ## Round 27 — two highs from my own timeout, fixed with read-back (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: junior 2 unsure screens; designer 2 high (fixed,

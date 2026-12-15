@@ -95,6 +95,16 @@ describe('rule 3: external text is data', () => {
 
 describe('rule 5: decisions are never lost and can be undone', () => {
   const setup = () => { const w = new World({ seed: 4, accounts: 8, quietShare: 0 }); w.run(100); return w; };
+  it('round 28: a decision sent again (late answer, second press) is refused; an item never gets two decisions', () => {
+    const w = setup(); const desk = new Desk(w.goals(), () => undefined);
+    const vm = desk.morning(w.snapshot()); const it0 = vm.today[0]!;
+    desk.decide({ type: 'approve', id: it0.id }); const len = desk.log.length;
+    expect(() => desk.decide({ type: 'approve', id: it0.id })).toThrow();
+    expect(() => desk.decide({ type: 'refuse', id: it0.id, reason: 'already_done' })).toThrow();
+    expect(() => desk.decide({ type: 'defer', id: it0.id })).toThrow();
+    expect(desk.log.length).toBe(len); expect(reduce(desk.log).get(it0.id)!.status).toBe('approved');
+    desk.decide({ type: 'undo', id: it0.id }); expect(() => desk.decide({ type: 'undo', id: it0.id })).toThrow();
+  });
   it('every event is persisted before it takes effect; undo restores the open state and keeps the history', () => {
     const w = setup(), persisted: unknown[] = []; const desk = new Desk(w.goals(), (e) => persisted.push(e));
     const vm = desk.morning(w.snapshot()); const it0 = vm.today[0]!;

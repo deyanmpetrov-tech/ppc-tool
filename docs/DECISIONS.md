@@ -585,3 +585,14 @@ not known). Rejected: an idempotency key per decision (needs a store change and 
 user what happened); a longer timeout (moves the problem).
 Lesson: the timeout was a fix for a round-26 medium that created two highs. Changes to how saving works
 are now covered by a browser check that simulates the failure, before they are shown to a reviewer.
+
+## D54 — Pressing again is safe because an item takes only one decision (2026-12-15)
+Round 28 designer: a save can land after the page gave up, so "not saved, try again" could be false and
+invite a second decision. The store already accepts a decision only for an item that still waits; a test
+now proves that a repeated or different decision is refused and the log does not grow. After any failure
+the page reads back the stored state; when the decision is not there, it says pressing again is safe.
+Rejected: a client-generated request id (the state check already gives the same guarantee without a
+second mechanism to keep in step).
+Senior PPC: the target-change card now describes the reading the measure really makes (learning week
+skipped, read twice) and promises a next step only after a reading that worked and fresh data still clearly
+above the goal.
