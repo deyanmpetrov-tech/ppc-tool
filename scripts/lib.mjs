@@ -15,8 +15,8 @@ export async function startDesk(extra = []) {
   const stop = () => { try { process.kill(-child.pid); } catch { child.kill(); } };
   process.on('exit', stop); process.on('SIGTERM', () => { stop(); process.exit(1); }); process.on('SIGINT', () => { stop(); process.exit(1); });
   const base = `http://127.0.0.1:${port}`;
-  /** gives a browser context the cookie that opening the printed start link would set */
   /** gives a browser context the key that opening the printed start link would store in the tab */
-  const admit = (ctx) => ctx.addInitScript((k) => { try { sessionStorage.setItem('desk.key', k); } catch { /* ignore */ } }, token);
+  // only on this desk's own address: two desks in one browser context must not overwrite each other's key
+  const admit = (ctx) => ctx.addInitScript(([k, p]) => { try { if (location.port === p) sessionStorage.setItem('desk.key', k); } catch { /* ignore */ } }, [token, String(port)]);
   return { base, dir, stop, token, admit };
 }

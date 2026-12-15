@@ -10,7 +10,7 @@ const browser = await chromium.launch(); const errors = [];
 for (const theme of ['light', 'dark']) for (const lang of ['bg', 'en']) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale, colorScheme: theme });
   await desk.admit(ctx); await quiet.admit(ctx);
-  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+  const page = await ctx.newPage(); page.setDefaultTimeout(30000); // the first page waits for both practice desks to compute their morning
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', (e) => errors.push(String(e)));
   const shot = async (base, hash, name, full = false) => { await page.goto(`${base}/?lang=${lang}&theme=${theme}${hash}`); await page.waitForSelector('h1'); if (full) await flat(page); await page.screenshot({ path: `${out}/${name}-${theme}-${lang}.png`, fullPage: full }); };
   await shot(desk.base, '', 'today');
