@@ -1,5 +1,37 @@
 # Progress
 
+## Round 15 — four fresh reviewers: PPC 100% twice, junior 0 / 1 / 1, no high finding anywhere (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: the junior must be 0 / 0 / 0 in two consecutive
+rounds (now 0 / 1 / 1); campaign drafts are not built. Real data postponed by the owner.
+
+**Reviews of round 15** (commit e28ff2c) — `docs/review/ROUND15-FINDINGS.md`.
+
+| Reviewer | Result | After the fixes of this round |
+|---|---|---|
+| Senior PPC | **100% (37/37)** for the second round in a row; only low findings | 4 of 12 low fixed |
+| Junior | **0 unsure / 1 unexplained / 1 of 5 not unaided** (round 14: 1 / 3 / 2) | 12 of 18 fixed; the stuck task needs a practice day that shows "Counting? Check" |
+| Designer | 0 high, 6 medium, 6 low; contrast AA in both themes | all fixed (D39) |
+| Security | 0 high, 3 medium, 3 low | all fixed with tests (D39) |
+
+**Main changes**
+- A budget change with a missing old amount is never read as "raised from €0" (it could have produced
+  "set €1 a day"); Google tag and Merchant ids are removed; the fail-closed check compares content.
+- Single-key decisions are off until switched on; one status per client in all views; decided items
+  lose "fix first"; a measured budget fix reads "Back within the budget then".
+
+**Scores now** (replay = 6 seeds × 20 synthetic accounts × 180 days) — unchanged from round 14:
+value €2,071 / €1,525 a month; recall broken 95% / 88%; false alarms 0 / 0.46 per 20 quiet
+account-months; value range covers truth 90% / 93%; harmful 0 / 0. Safety: 111 tests and 20 browser
+checks green. Suites under 10 seeds: 10 of 10 green on e28ff2c; run on a68fc20 pending.
+
+**Next**
+1. A practice day (or a screenshot) that shows the "Counting? Check" box, then a fresh junior and
+   designer round; the junior must be clean twice.
+2. Campaign drafts for manual upload; real data when the owner is ready.
+
+---
+
 ## Round 14 — junior and designer again; harmful proposals 0 in both worlds (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: the junior is not yet clean (1 / 3 / 2; must be
@@ -32,7 +64,7 @@
 | 4 Harmful opportunity proposals | 0 | 0 | 0 | **met in both** |
 | 5 Safety | 109 tests, 20 browser checks green | — | 0 open high/medium | met |
 | 7 Newcomer clarity | 1 / 3 / 2 | — | 0 / 0 / 0 twice | **not met** |
-| Suites under 10 seeds | run on e28ff2c pending | — | 10 of 10 | — |
+| Suites under 10 seeds | 10 of 10 green (109 tests, commit e28ff2c) | — | 10 of 10 | met |
 
 **Next**
 1. 10 seeds on this commit; fresh junior and designer (the junior must be clean twice), then a
