@@ -15,8 +15,9 @@ function cardMd(p: Proposal, names: Record<string, string>, vertical: string, la
     `**${L('whyTitle')}** — ${c.strength}. ${c.strengthHelp}`, ...c.why.map((w) => `- ${w}`), '',
     ...(c.before.length ? [`**${L('beforeTitle')}**`, ...c.before.map((w) => `- ${w}`), ''] : []),
     `**${L('doTitle')}** (${c.effort}. ${L('menuNote')})`, ...c.steps.map((s, i) => `${i + 1}. ${s}`), '', `**${L('afterTitle')}** ${c.after}`, '', `**${L('wrongTitle')}**`, ...c.wrong.map((w) => `- ${w}`), '',
+    `**${L('undoTitle')}** ${c.undo}`, '', `**${L('checkTitle')}** ${c.check}`, '',
     ...(c.handover ? [`**${L('handoverTitle')}** (${L('handoverTo')}: ${c.handover.to}) [button: ${L('copy')}]`, `> ${c.handover.message}`, ''] : []),
-    `_Behind the link "${L('more')}":_`, `**${L('sayTitle')}**`, `> ${c.say}`, '', `**${L('changesTitle')}** ${c.changes}`, `**${L('staysTitle')}** ${c.stays}`, `**${L('nothingTitle')}** ${c.ifNothing}`, '', `**${L('undoTitle')}** ${c.undo}`, '', `**${L('checkTitle')}** ${c.check}`, '',
+    `_Behind the link "${L('more')}":_`, `**${L('sayTitle')}**`, `> ${c.say}`, '', `**${L('changesTitle')}** ${c.changes}`, `**${L('staysTitle')}** ${c.stays}`, `**${L('nothingTitle')}** ${c.ifNothing}`, '',
     `Buttons, always visible at the bottom: [${L('approve')}] [${L('defer')}] [${L('refuse')}: ${c.refuseReasons.map((r) => REFUSE_REASONS[r]![lang]).join(' / ')}]`, `(${L('approveHelp')})`, '',
     ...(withEvidence ? [`**${L('evidence')}** (one click)`, `| ${L('evMetric')} | ${L('evValue')} | ${L('evPeriod')} | ${L('evHow')} (second click) |`, '|---|---|---|---|', ...ev.map((r) => `| ${r.metric} | ${r.value} | ${r.period} | ${r.how} |`)] : []), '', '---', ''].join('\n');
 }

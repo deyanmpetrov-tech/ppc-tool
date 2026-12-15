@@ -428,3 +428,14 @@ verbs alone (the reviewer found names it missed).
 - The start link and the only accepted Host are 127.0.0.1, never "localhost" (which a Mac may send to ::1).
 - Watch lines are counted only as early signs (before the card) and are hidden while a counting card
   is open for the client; the round-12 test claimed an order that the replay did not guarantee.
+
+## D36 — Round-13 junior and designer: branches instead of long lists; undo and read date always visible (2026-12-15)
+- Steps that depend on what the junior sees are written as exclusive branches ("do only the ONE that
+  matches") with one shared ending and one button; no step after "your part is done".
+- How to undo and when the effect is read (rule 5) moved out of "More" into every card body.
+- The watch chip is renamed "Counting? Check" / "Броенето? Провери" so it cannot be mixed up with
+  the "Watching" status. Rejected: keeping the name and relying on the legend (the junior and the
+  designer both confused them).
+- The broken mark on Clients stays until the fix is seen in the account, not only while the card is open.
+- A target card never asks the junior to switch bid strategy; a different strategy stops the card.
+- New refusal reason "The client knowingly accepts this cost".

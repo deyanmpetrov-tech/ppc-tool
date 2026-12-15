@@ -28,4 +28,42 @@ No high findings. All overspend, negative, bid-target and ad-rejection arithmeti
 | S13-7 | LOW | Resource names could put a customer number into ids | FIXED (last path segment only; test) |
 | S13-8 | LOW | Watch line always suggested a form enquiry, also for shops | FIXED (test agreed with the lead; enquiry or a test order the client knows about) |
 
-Junior and designer: not yet run this round.
+## Junior (on commit 4b0d1d0 screens) — 2 unsure / 7 unexplained / 3 of 5 not unaided (round 12: 3 / 4 / 1)
+| # | Finding | Status |
+|---|---|---|
+| J13-1 | Counting card: "your part is done" in step 5, then steps 6–10 | FIXED (three exclusive branches, one shared ending with one button) |
+| J13-2 | Failed form test pointed to a message about the tag | FIXED (form not working: tell the lead, press the button, stop) |
+| J13-3 | "Switched off 25 Oct" vs "nothing counted since 24 Oct" | FIXED (says the date of the last counted result) |
+| J13-4 | "Press I will do this" after it was already pressed | FIXED ("tell the lead again; nothing more to press") |
+| J13-5 | ROAS card: check says stop if not "Maximize conversion value", step 5 says switch to it | FIXED (step only confirms; never changes the strategy) |
+| J13-6 | Budget card: €636 did not match "€17 a day" | FIXED (the figure is for the whole account; its parts are shown) |
+| J13-7 | "To watch" vs "Watching" | FIXED (chip renamed "Counting? Check", with a glyph) |
+| J13-8 | Guide's outcome words differ from the screen | FIXED (guide uses the screen's words, EN + BG) |
+| J13-9 | No screen shows Undo; "if the button is still there" unexplained | FIXED in text (guide and card say when it goes away); no screenshot yet |
+| J13-10 | Formal "Вие" in new BG texts | FIXED |
+| J13-11 | "automated bidding" vs the explained "automatic bidding" | FIXED |
+| J13-12 | BG "След седмица" | FIXED ("Питай ме пак след седмица") |
+| J13-13 | Broken mark gone while the fix is overdue | FIXED (stays until the fix is seen in the account) |
+| J13-14 | Daily pace could tempt a raise | FIXED ("never raise a budget to reach this figure") |
+| J13-15 | "Why nothing" named a campaign for a search | FIXED (names the search, then its campaign) |
+| J13-16 | Very wide range on one blocked search | OPEN (range is honest; needs plain-words context) |
+| J13-17 | Primary, Target ROAS, portfolio, Limited by budget, Maximize conversion value unexplained | FIXED (glossary entries) |
+| J13-18 | Ad card "nothing to undo" while step edits the text | FIXED (write the old text down; restore it to undo) |
+| J13-19 | Report draft: who sends it | FIXED ("for the account lead; do not send it yourself") |
+| J13-20 | Wrong refusal reason for an accepted higher cost | FIXED (new reason "The client knowingly accepts this cost") |
+
+## Designer — 1 high, 5 medium, 6 low; contrast passes AA in both themes
+| # | Sev | Finding | Status |
+|---|---|---|---|
+| D13-1 | HIGH | "To watch" next to "Watching" | FIXED (renamed, glyph) |
+| D13-2 | MED | Formal and informal BG mixed | FIXED |
+| D13-3 | MED | Client page repeats the Clients legend (columns that are not there) | FIXED (own sentences for the client page) |
+| D13-4 | MED | Undo and read date hidden behind "More", which had no marker | FIXED (always visible in the card body; marker ▸) |
+| D13-5 | MED | Long ad-rejection step with a buried STOP | FIXED (one action per step, groups A/B/C, explicit end) |
+| D13-6 | MED | Rows needing a message today sit mid-table | FIXED (sorted right after rows with open decisions) |
+| D13-7 | LOW | Watch chip explained only by title | FIXED (hidden text for screen readers) |
+| D13-8 | LOW | Followed column widths | OPEN |
+| D13-9 | LOW | Followed on the client page was an h3 | FIXED (h2) |
+| D13-10 | LOW | Focus ring on headings after a mouse click | FIXED |
+| D13-11 | LOW | Glyph touching text | FIXED |
+| D13-12 | LOW | Quiet page shows no check time | FIXED |
