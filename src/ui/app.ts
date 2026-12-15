@@ -30,7 +30,7 @@ const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
   keys: saved.keys === true, goalJustSaved: '', // single-key shortcuts are off until someone switches them on: a stray key must not decide
-  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', goalProvError: '', setError: '', settingsOpen: false, reasonsFor: '', focusList: false, alsoOpen: false,
+  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, error: '', errorFor: '', goalError: '', goalProvError: '', setError: '', settingsOpen: false, pageNotice: '', reasonsFor: '', focusList: false, alsoOpen: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
   goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
   legendOpen: saved.legend === true,
@@ -50,8 +50,8 @@ const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : i
 const KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
 /** An error is announced (role=alert) the first time it is drawn only; redraws show it without repeating it. */
 const shownAlerts = new Set<string>();
-function errP(msg: string, extra: Record<string, string> = {}): HTMLElement {
-  const first = !shownAlerts.has(msg); shownAlerts.add(msg);
+function errP(msg: string, extra: Record<string, string> = {}, alert = true): HTMLElement {
+  const first = alert && !shownAlerts.has(msg); shownAlerts.add(msg);
   return h('p', { class: 'banner st-refused', ...(first ? { role: 'alert' } : {}), ...extra }, msg);
 }
 /** A request the desk gave up on: it may or may not have reached the store. */
@@ -106,8 +106,9 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   clearTimeout(slow);
   if (!state.error) state.reasonsFor = '';
   deciding = '';
+  if (state.error && !document.querySelector(`[data-id="${CSS.escape(it.id)}"] .card, article[data-id="${CSS.escape(it.id)}"]`)) state.pageNotice = `${text(it).title}: ${state.error}`;
   render();
-  if (state.error && type === 'refuse' && reason) { (document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-reason="${CSS.escape(reason)}"]`) as HTMLElement | null)?.focus(); return; }
+  if (state.error && type === 'refuse' && reason) { const rb = document.querySelector(`[data-id="${CSS.escape(it.id)}"] [data-reason="${CSS.escape(reason)}"]`) as HTMLElement | null; rb?.setAttribute('aria-describedby', `err-${cssId(it.id)}`); rb?.focus(); if (!rb) announce(state.error); return; }
   // after a decision focus goes to "Next decision", or to the card's headline when nothing is left: never to Undo,
   // so a second Enter cannot undo what was just recorded
   const scope = `[data-id="${CSS.escape(it.id)}"]`;
@@ -116,6 +117,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   const target = failed ?? (type === 'undo' ? document.querySelector(`${scope} .headline`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`)));
   if (state.error && target) (target as HTMLElement).setAttribute('aria-describedby', `err-${cssId(it.id)}`);
   ((target ?? document.querySelector('main h1')) as HTMLElement | null)?.focus();
+  if (state.error && !target) announce(state.error);
   if (!state.error) announce((type === 'undo' ? t('undoneAnnounce') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
 const live = h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }); document.body.append(live);
@@ -127,9 +129,9 @@ function route(): { view: string; id: string } {
   let id = ''; try { id = decodeURIComponent(rest.join('/')); } catch { id = ''; }
   return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
 }
-function go(view: string, id = '') { if (deciding) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
-document.addEventListener('click', (e) => { if (deciding && (e.target as HTMLElement).closest?.('a[href^="#"]')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
-window.addEventListener('hashchange', () => { shownAlerts.clear(); state.goalJustSaved = ''; state.error = ''; state.errorFor = ''; state.goalError = ''; state.goalProvError = ''; state.setError = ''; state.reasonsFor = ''; render(); });
+function go(view: string, id = '') { if (deciding || goalSaving) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
+document.addEventListener('click', (e) => { if ((deciding || goalSaving) && (e.target as HTMLElement).closest?.('a[href^="#"]')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
+window.addEventListener('hashchange', () => { if (deciding || goalSaving) { render(); return; } shownAlerts.clear(); state.goalJustSaved = ''; state.error = ''; state.errorFor = ''; state.goalError = ''; state.goalProvError = ''; state.setError = ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
@@ -188,7 +190,7 @@ function statusBanner(it: Item): HTMLElement | null {
   const extra = it.status === 'approved' ? (waited > 7 ? staleText(it, waited) : t('waitingChange', { d: F().date(it.decidedOn ?? '') })) : it.status === 'change_seen' ? t('measuring', { d: F().date(it.changeDate ?? ''), r: F().date(it.proposal.readOn) }) : it.status === 'deferred' ? F().date(it.until ?? '') : '';
   return h('div', { class: `banner st-${it.status}` }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null,
       // a failed Undo is shown here, beside the button that failed
-      state.error && state.errorFor === it.id ? errP(state.error) : null),
+      state.error && state.errorFor === it.id ? errP(state.error, { id: `err-${cssId(it.id)}` }, false) : null),
     h('div', { class: 'row' }, nextOpen(it) ? h('button', { type: 'button', class: it.status === 'approved' && it.proposal.cls === 'broken' && (it.decidedOn ?? '') === vm.asOf ? 'btn' : 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null,
       canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t(it.status === 'deferred' ? 'bringBack' : 'undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null));
 }
@@ -202,7 +204,7 @@ function actionBar(it: Item, c: CardText): HTMLElement | null {
   const reasons = h('div', { class: 'reasons', hidden: true, role: 'group', 'aria-labelledby': `rt-${cssId(it.id)}` }, h('p', { class: 'label', id: `rt-${cssId(it.id)}`, tabindex: '-1' }, t('refuseTitle')),
     ...c.refuseReasons.map((r) => h('button', { type: 'button', class: 'btn reason', 'data-reason': r, onclick: () => decide(it, 'refuse', r) }, REFUSE_REASONS[r]![state.lang])));
   if (state.reasonsFor === it.id) reasons.hidden = false;
-  return h('div', { class: 'actions', role: 'group', 'aria-labelledby': `dl-${cssId(it.id)}` }, h('span', { class: 'decide-label sr-only', id: `dl-${cssId(it.id)}`, tabindex: '-1' }, t('decisionFor', { c: text(it).title })), state.error && state.errorFor === it.id ? errP(state.error, { id: `err-${cssId(it.id)}` }) : null, reasons,
+  return h('div', { class: 'actions', role: 'group', 'aria-labelledby': `dl-${cssId(it.id)}` }, h('span', { class: 'decide-label sr-only', id: `dl-${cssId(it.id)}`, tabindex: '-1' }, t('decisionFor', { c: text(it).title })), state.error && state.errorFor === it.id ? errP(state.error, { id: `err-${cssId(it.id)}` }, false) : null, reasons,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn primary', 'data-act': 'approve', onclick: () => decide(it, 'approve') }, t('approve')),
       h('button', { type: 'button', class: 'btn', 'data-act': 'defer', onclick: () => decide(it, 'defer') }, t('defer')),
@@ -344,7 +346,7 @@ function summary(): HTMLElement {
     h('h1', { tabindex: '-1', id: 'top' }, head),
     broken ? h('p', { class: 'lead' }, t('ofWhichBroken', { n: broken })) : null,
     vm.today.length ? h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ' + t('progress', { done, all: vm.today.length }) + '' + '.') : h('p', { class: 'muted' }, t('checkedAt', { d: F().date(vm.asOf) }), ' ', h('a', { href: '#/clients' }, t('quietNext'))),
-    waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionLead') + [waiting ? t('inMotionA', { a: waiting }) : '', measuring ? t('inMotionB', { b: measuring }) : ''].filter(Boolean).join(' · ') + '.'),
+    waiting + measuring ? h('p', { class: 'muted inmotion' }, h('span', {}, t('inMotionLead') + [waiting ? t(waiting === 1 ? 'inMotionA1' : 'inMotionA', { a: waiting }) : '', measuring ? t('inMotionB', { b: measuring }) : ''].filter(Boolean).join(' · ') + '.'),
       stale ? ' ' : null, stale ? h('a', { href: '#/followed', class: 'stale' }, h('span', { 'aria-hidden': 'true', class: 'glyph' }, '!'), ' ', t('staleOf', { n: stale })) : null) : null,
     // work without a card is counted next to the headline, and only the notes actually present are named
     need.watch + need.over + veryStaleItems.length ? h('details', { class: 'alsotoday', ...(state.alsoOpen || !open.length ? { open: true } : {}), ontoggle: (e: Event) => { state.alsoOpen = (e.currentTarget as HTMLDetailsElement).open; } }, h('summary', { class: 'lead' }, t(open.length ? 'alsoTodaySummary' : 'alsoToday', { n: need.watch + need.over + veryStaleItems.length })), h('p', { class: 'small muted' }, t('alsoTodayNote')), h('ul', {},
@@ -568,6 +570,7 @@ function shell(content: HTMLElement): HTMLElement {
   const tab = (view: string, label: string) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (view === 'followed' && r.view === 'item') ? 'page' : 'false' }, label);
   const n = openItems().length;
   return h('div', { class: 'app' },
+    state.pageNotice ? h('div', { class: 'banner st-refused pagenotice', role: 'alert' }, h('p', {}, state.pageNotice), h('button', { type: 'button', class: 'btn', onclick: () => { state.pageNotice = ''; render(); } }, t('dismiss'))) : null,
     h('a', { href: '#main', class: 'skip', onclick: (e) => { e.preventDefault(); (document.querySelector('main h1') as HTMLElement | null)?.focus(); } }, t('skipToContent')),
     h('header', { class: 'bar' }, h('strong', { class: 'brand' }, t('appName')),
       h('nav', { 'aria-label': t('sections') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
@@ -617,6 +620,7 @@ document.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
   const el = e.target as HTMLElement;
   if (!vm || e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.code === 'Escape' && deciding) return;
   if (e.code === 'Escape') { document.querySelectorAll('.term').forEach((x) => { x.classList.remove('open'); x.classList.add('dismissed'); }); const open = document.querySelector('.reasons:not([hidden])') as HTMLElement | null; if (open) { open.hidden = true; state.reasonsFor = ''; const b = open.parentElement?.querySelector('[data-act="refuse"]') as HTMLElement | null; b?.setAttribute('aria-expanded', 'false'); b?.focus(); return; } if (state.keysOpen) { state.keysOpen = false; render(); (document.getElementById('keysbtn') as HTMLElement | null)?.focus(); } return; }
   if ((!state.keys && !e.code.startsWith('Arrow')) || e.shiftKey || el.closest?.('.bar, .keys, form')) return; // single keys can be switched off, and never fire from the top bar or a form
   if (e.code === 'Digit1') return go('today'); if (e.code === 'Digit2') return go('clients'); if (e.code === 'Digit3') return go('followed');

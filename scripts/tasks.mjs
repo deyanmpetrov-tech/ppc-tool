@@ -124,16 +124,17 @@ await run('focus follows navigation; a failed save or Undo is shown beside its b
   if (await a.page.evaluate(() => document.activeElement?.tagName) !== 'H1') throw new Error('focus was lost after opening Clients');
   await a.page.goto(a.desk.base + '/?lang=en'); await a.page.waitForSelector('.actions');
   await a.page.route('**/api/decide', (r) => r.fulfill({ status: 500, body: '<html>Bad</html>' }));
-  await a.page.locator('[data-act="approve"]').first().click(); await a.page.waitForSelector('.actions [role="alert"]');
-  const msg = await a.page.locator('.actions [role="alert"]').innerText();
+  await a.page.locator('[data-act="approve"]').first().click(); await a.page.waitForSelector('.actions .st-refused');
+  const msg = await a.page.locator('.actions .st-refused').innerText();
   if (!/Not saved/.test(msg) || /token|fetch|html/i.test(msg)) throw new Error('raw error shown: ' + msg);
   if ((await a.page.evaluate(() => document.activeElement?.getAttribute('data-act'))) !== 'approve') throw new Error('focus did not return to the button that failed');
+  if (!(await a.page.evaluate(() => { const id = document.activeElement?.getAttribute('aria-describedby'); return !!id && !!document.getElementById(id)?.textContent; }))) throw new Error('the error is not tied to the focused button');
   await a.page.unroute('**/api/decide');
   // a failed Undo is shown on the decided card too, and focus stays on Undo
   await a.page.locator('[data-act="approve"]').first().click(); await a.page.waitForSelector('[data-act="undo"]');
   await a.page.route('**/api/decide', (r) => r.fulfill({ status: 500, body: 'x' }));
-  await a.page.locator('[data-act="undo"]').first().click(); await a.page.waitForSelector('.banner [role="alert"]');
-  if (!/Undo not saved — your decision still stands/.test(await a.page.locator('.banner [role="alert"]').first().innerText())) throw new Error('failed Undo not shown on screen');
+  await a.page.locator('[data-act="undo"]').first().click(); await a.page.waitForSelector('.banner .st-refused');
+  if (!/Undo not saved — your decision still stands/.test(await a.page.locator('.banner .st-refused').first().innerText())) throw new Error('failed Undo not shown on screen');
   if ((await a.page.evaluate(() => document.activeElement?.getAttribute('data-act'))) !== 'undo') throw new Error('focus not on Undo after it failed');
   await a.page.unroute('**/api/decide'); });
 await run('a goal can be suggested, accepted as provisional, corrected, and survives a reload; text typed as a goal is refused', 'mouse', async (a) => { const v = await a.vm();
