@@ -1,5 +1,22 @@
 # Progress
 
+## Round 17 — junior unaided again; a lost hand-over recipient found and fixed (2026-12-15)
+
+**State:** in the review loop. Stopping rule NOT met: junior 0 / 1 / 0 twice; it must be 0 / 0 / 0 twice.
+Campaign drafts are not built (asked the owner, no answer yet).
+
+| Reviewer (round 17) | Result | After the fixes of this round |
+|---|---|---|
+| Junior | 0 unsure / 1 unexplained (the English formula column) / 0 of 5 not unaided | all 10 fixed |
+| Designer | 1 high (my round-16 split lost the "Send to" recipient), 5 medium, 7 low | high and 4 medium fixed with a test (D42); 2 low open |
+
+Scores unchanged (no engine change). Safety: 114 tests, 20 browser checks green. 10 seeds green on
+the round-16 commit; run on 6a9a621 pending.
+
+**Next:** 10 seeds; round 18 junior and designer; campaign drafts once the owner decides.
+
+---
+
 ## Round 16 — junior completes every task unaided; GA4 for real accounts (2026-12-15)
 
 **State:** in the review loop. Stopping rule NOT met: the junior must be 0 / 0 / 0 in two consecutive
@@ -18,7 +35,7 @@ postponed by the owner; the owner will connect it through local MCP servers late
 
 **Scores** unchanged from round 15 (no engine change): value €2,071 / €1,525 a month; recall broken
 95% / 88%; false alarms 0 / 0.46 per 20 quiet account-months; value range covers truth 90% / 93%;
-harmful 0 / 0; PPC precision 100% twice. Safety: 113 tests, 20 browser checks green. 10 seeds pending.
+harmful 0 / 0; PPC precision 100% twice. Safety: 113 tests, 20 browser checks green. 10 seeds green on 10e3261.
 
 **Next**
 1. 10 seeds on this commit; a fresh junior and designer round (the second clean junior round).
