@@ -1,5 +1,22 @@
 # Progress
 
+## Rounds 32–43 — designer follow-up; saving simplified; stopped by the owner (2026-12-16)
+
+**State:** work stopped by the owner after designer round 43 (D60). Stopping rule not formally met
+(see SCORECARD.md).
+
+- Rounds 32–39: the designer's findings concentrated on saving (slow answers, Back, double or missing
+  announcements); most high findings came from the previous round's fix.
+- Round 39: the owner chose to simplify (D59). One saving path for decisions, goals and settings.
+- Rounds 40–43: high findings 0, 2, 1, 2, each a rarer edge case; all high and medium fixed.
+- Notable fixes with tests: decisions survive a restart with their press id (round 31), a goal correction
+  keeps hidden fields (37), undone earlier-day items return to Today (41), the stored goal is always shown
+  and a failed recompute is said so (42–43), a pasted start link is taken (43).
+
+Safety: 123 tests, 28 browser checks, 10 seeds green on 7cd9e1e. Replay numbers unchanged (no engine change).
+
+---
+
 ## Round 31 — final round; final documents (2026-12-15)
 
 **State:** work stopped at the owner's request after a final round with the designer and the senior PPC.

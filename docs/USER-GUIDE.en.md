@@ -91,6 +91,15 @@ J K move between items (↑ ↓ too, when the list has focus) · A yes · L late
 E show the numbers · 1 2 3 switch pages · ? shows this list and a switch to turn the single
 keys off. Esc closes an explanation. The keys work on a Bulgarian keyboard layout too.
 
+## When saving is slow or the desk restarts
+
+- While something saves, the pressed button says "Saving…" and everything else waits. If you go to
+  another page meanwhile, the result appears at the top of the page you are on.
+- If the desk was restarted, open the new link it printed; you can paste it into the same tab.
+- A message always says what is really stored. Pressing again is safe: an item only ever gets one decision.
+- Items you said no to or postponed are listed on the client's page ("Postponed or said no"), where you
+  can open them to undo.
+
 ## What the desk will never do
 
 Change an account. Send an e-mail or message. Show or keep passwords, tokens or tracking IDs.

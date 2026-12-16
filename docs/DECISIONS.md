@@ -632,3 +632,10 @@ settings now share runSave() and report(): one save at a time, the same request 
 answer, a read-back after any failure, one spoken result through the live region (no alert roles), and a
 page notice without moving focus when the person has left the page. Removed: the 10-second re-check,
 per-type error fields, alert bookkeeping. Rejected: continuing to patch each case.
+
+## D60 — The owner stops the designer reviews after round 43 (2026-12-16)
+After saving was simplified (D59), designer rounds 40–43 found 0, 2, 1 and 2 high findings, each a rarer
+edge case than the last (a desk restart during a save, a failed recompute after a stored goal, a start
+key pasted into the same tab); every round's high and medium findings were fixed, most with a test or a
+browser check that fails on the previous code. The owner chose to stop here. The round-43 fixes are not
+re-judged by a fresh reviewer.
