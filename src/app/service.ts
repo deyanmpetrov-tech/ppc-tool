@@ -197,6 +197,8 @@ export class Desk {
     const { snap, todayIds, held, refusals, clients, since, run, planning } = this.#last;
     const items = reduce(this.#log), all = [...items.values()];
     const today = todayIds.map((id) => items.get(id)).filter((i): i is Item => !!i);
+    // an item from an earlier day that was undone today is open again: it waits on Today, never nowhere
+    for (const i of all) if (i.status === 'open' && !todayIds.includes(i.id) && this.#log.some((e) => e.type === 'undo' && e.id === i.id && e.date === snap.asOf)) today.push(i);
     const followed = all.filter((i) => i.status === 'approved' || i.status === 'change_seen' || i.status === 'measured').sort((a, b) => (b.decidedOn ?? '').localeCompare(a.decidedOn ?? ''));
     const names: Record<string, string> = Object.create(null);
     for (const c of snap.clients) names[c.id] = c.name; for (const k of snap.campaigns) names[k.id] = k.name;

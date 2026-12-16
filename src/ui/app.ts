@@ -30,7 +30,7 @@ const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
   keys: saved.keys === true, goalJustSaved: '', // single-key shortcuts are off until someone switches them on: a stray key must not decide
-  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, saveError: null as { key: string; msg: string; at: string } | null, goalError: '', settingsOpen: false, pageNotice: '', pageNoticeKind: 'error', reasonsFor: '', focusList: false, alsoOpen: false,
+  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, saveError: null as { key: string; msg: string; at: string; title: string } | null, goalError: '', settingsOpen: false, pageNotice: '', pageNoticeKind: 'error', reasonsFor: '', focusList: false, alsoOpen: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
   goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
   legendOpen: saved.legend === true,
@@ -49,7 +49,7 @@ const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : i
 /** The start key: taken once from the printed link (#k=…), kept in this tab only, sent as a header — never a cookie. */
 const KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
 /** An inline error. It is never an alert: every save result is spoken once, through the live region (see report()). */
-function errP(msg: string, extra: Record<string, string> = {}): HTMLElement { return h('p', { class: 'banner st-refused', ...extra }, msg); }
+function errP(msg: string, extra: Record<string, string> = {}): HTMLElement { return h('p', { class: 'banner st-refused saveerr', tabindex: '-1', ...extra }, msg); }
 /** A request the desk gave up on: it may or may not have reached the store. */
 class NoAnswer extends Error {}
 /** The page has no valid start key (for example a link opened in a new tab). */
@@ -78,7 +78,7 @@ const EXPECTED: Record<string, string> = { approve: 'approved', refuse: 'refused
  *  - the result is spoken once, through the live region, and never also as an alert;
  *  - if the person has left the page, the result stays as a page notice and focus is not moved.
  */
-interface Saving { key: string; pressed: string; title: string; slow?: boolean }
+interface Saving { key: string; pressed: string; title: string; slow?: boolean; hash?: string }
 let saving: Saving | null = null;
 /** Keep the lock on every redraw while a save runs. */
 function lockSaving(): void {
@@ -91,7 +91,7 @@ function lockSaving(): void {
 type Outcome = { ok: true } | { ok: false; msg: string };
 /** Run one save. check() reads a fresh view: true = stored as asked; a text = something else is stored (said as is); false = not stored. */
 async function runSave(s: Saving, send: (retry: boolean) => Promise<ViewModel>, check: (v: ViewModel) => true | string | false, notSavedMsg: string): Promise<Outcome> {
-  saving = s; lockSaving(); const sayingSaving = setTimeout(() => { if (saving) announce(t('saving')); }, 1000);
+  saving = s; s.hash = location.hash; lockSaving(); const sayingSaving = setTimeout(() => { if (saving) announce(t('saving')); }, 1000);
   const slow = setTimeout(() => { if (saving) { saving.slow = true; lockSaving(); announce(t('savingSlow')); } }, 4000);
   let slowAnswer = false;
   try {
@@ -111,12 +111,12 @@ async function runSave(s: Saving, send: (retry: boolean) => Promise<ViewModel>, 
 /** Say the result once and show it where the person is. `place` is the part of the page the result belongs to. */
 function report(s: Saving, out: Outcome, okText: string, place: string, focusOk: () => Element | null): void {
   const here = !!document.querySelector(place);
-  state.saveError = out.ok ? null : { key: s.key, msg: out.msg, at: s.pressed };
+  state.saveError = out.ok ? null : { key: s.key, msg: out.msg, at: s.pressed, title: s.title };
   const said = out.ok ? okText : out.msg;
   if (!here) { state.pageNotice = `${s.title}: ${said}`; state.pageNoticeKind = out.ok ? 'info' : 'error'; }
   render();
   if (!here) { announce(state.pageNotice); return; } // never move focus on a page the person moved to
-  const f = (out.ok ? focusOk() : document.querySelector(s.pressed)) ?? document.querySelector('main h1');
+  const f = (out.ok ? focusOk() : document.querySelector(s.pressed) ?? document.querySelector('.saveerr')) ?? document.querySelector('main h1');
   (f as HTMLElement | null)?.focus();
   if (!(f?.textContent ?? '').includes(said)) announce(said); // a focused confirmation already says it
 }
@@ -154,7 +154,7 @@ function route(): { view: string; id: string } {
 function go(view: string, id = '') { if (saving) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
 window.addEventListener('beforeunload', (e) => { if (saving || state.goalDraft) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', (e) => { if (saving && (e.target as HTMLElement).closest?.('a[href^="#"]:not(.skip):not(.todecision)')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
-window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/item/') && !lastHash.startsWith('#/item/')) { const prev = lastHash.replace(/^#\//, ''); itemFrom = prev.startsWith('clients/') ? prev : prev.startsWith('today') ? 'today' : 'followed'; } lastHash = location.hash; if (saving) { render(); return; } state.goalJustSaved = ''; state.saveError = null; state.goalError = state.goalDraft ? state.goalError : ''; state.reasonsFor = ''; render(); });
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/item/') && !lastHash.startsWith('#/item/')) { const prev = lastHash.replace(/^#\//, ''); itemFrom = prev.startsWith('clients/') ? prev : prev.startsWith('today') ? 'today' : 'followed'; } lastHash = location.hash; if (saving) { render(); return; } state.goalJustSaved = ''; if (state.saveError) { state.pageNotice = `${state.saveError.title}: ${state.saveError.msg}`; state.pageNoticeKind = 'error'; } state.saveError = null; state.goalError = state.goalDraft ? state.goalError : ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
@@ -379,8 +379,8 @@ function summary(): HTMLElement {
       ...need.overIds.map((id) => h('li', {}, h('a', { href: `#/clients/${encodeURIComponent(id)}` }, t('alsoOverNamed', { c: vm.names[id] ?? id })))))) : null,
     vm.held.length ? h('p', { class: 'muted' }, t('held', { n: vm.held.length, b: vm.budget.limit }), ' ', h('button', { type: 'button', class: 'link', 'aria-expanded': String(state.heldOpen), onclick: () => { state.heldOpen = !state.heldOpen; render(); } }, t('heldShow'))) : null,
     state.heldOpen ? h('ul', {}, ...vm.held.map((pr) => h('li', {}, vm.names[pr.clientId] ?? '', ' — ', kindName(pr.kind, state.lang)))) : null,
-    vm.storeWarnings ? h('p', { class: 'banner st-refused', role: 'status' }, t('storeWarn', { n: vm.storeWarnings })) : null,
-    ...failed.map((x) => h('p', { class: 'banner st-refused', role: 'status' }, t('sourceFail', { c: vm.names[x.clientId] ?? x.clientId, s: x.source }))));
+    vm.storeWarnings ? h('p', { class: 'banner st-refused' }, t('storeWarn', { n: vm.storeWarnings })) : null,
+    ...failed.map((x) => h('p', { class: 'banner st-refused' }, t('sourceFail', { c: vm.names[x.clientId] ?? x.clientId, s: x.source }))));
 }
 function listItem(it: Item, n: number, selected: boolean): HTMLElement {
   const c = text(it);
@@ -496,7 +496,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
     const out = await runSave(sv, (retry) => api('/api/goal', body, retry ? 5000 : 10000), (v) => { const cl = v.clients.find((x) => x.clientId === body.clientId);
       return !!cl && cl.goalKind === body.kind && cl.goalTarget === body.target && cl.monthPlan === body.monthlyBudget && cl.goalStatus === body.status; }, t('goalNotSaved'));
     if (out.ok) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; }
-    report(sv, out, t('goalSaved'), '#g-details', () => document.getElementById('goal-saved'));
+    report(sv, out, t('goalSaved'), `#g-details[data-client="${CSS.escape(c.clientId)}"]`, () => document.getElementById('goal-saved'));
   };
   const goalErr = state.saveError?.key === 'goal:' + c.clientId ? state.saveError : null;
   const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
@@ -534,7 +534,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
         h('button', { type: 'button', class: 'btn', id: 'g-provisional', onclick: () => void send({ clientId: c.clientId, kind: sug.goal!.kind, target: sug.goal!.target, monthlyBudget: sug.goal!.monthlyBudget, status: 'provisional' }, true) }, t('useProvisional')),
           goalErr && goalErr.at === '#g-provisional' ? errP(goalErr.msg) : null)
         : h('p', {}, t('goalSuggestNone', { have: Fm.int(sug.have ?? 0), need: Fm.int(sug.need ?? 0) }))) : null,
-      h('details', { class: 'more', id: 'g-details', open: !!draft || !!state.goalError || goalErr?.at === '#g-save' }, h('summary', {}, t('correctGoal')), h('p', { class: 'small muted' }, t('goalCorrectNote')), form)));
+      h('details', { class: 'more', id: 'g-details', 'data-client': c.clientId, open: !!draft || !!state.goalError || goalErr?.at === '#g-save' }, h('summary', {}, t('correctGoal')), h('p', { class: 'small muted' }, t('goalCorrectNote')), form)));
 }
 
 // ---------- followed actions ----------
@@ -582,6 +582,7 @@ function shell(content: HTMLElement): HTMLElement {
   const n = openItems().length;
   return h('div', { class: 'app' },
     h('a', { href: '#main', class: 'skip', onclick: (e) => { e.preventDefault(); (document.querySelector('main h1') as HTMLElement | null)?.focus(); } }, t('skipToContent')),
+    saving && saving.hash !== location.hash ? h('p', { class: 'banner savingbar st-approved' }, t('savingWhat', { c: saving.title })) : null,
     state.pageNotice ? h('div', { class: `banner pagenotice ${state.pageNoticeKind === 'error' ? 'st-refused' : 'st-approved'}` }, h('p', {}, state.pageNotice), h('button', { type: 'button', class: 'btn', onclick: () => { state.pageNotice = ''; render(); } }, t('dismiss'))) : null,
     h('header', { class: 'bar' }, h('strong', { class: 'brand' }, t('appName')),
       h('nav', { 'aria-label': t('sections') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
@@ -602,7 +603,8 @@ function render() {
   const r = route();
   document.documentElement.lang = state.lang;
   if (state.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = state.theme;
-  document.title = `${t('appName')} — ${t(r.view === 'clients' ? 'navClients' : r.view === 'followed' || r.view === 'item' ? 'navFollowed' : 'navToday')}`;
+  const itemTitle = r.view === 'item' ? (() => { const i = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === r.id); return i ? text(i).title : ''; })() : '';
+  document.title = `${t('appName')} — ${itemTitle || t(r.view === 'clients' ? 'navClients' : r.view === 'followed' || r.view === 'item' ? 'navFollowed' : 'navToday')}`;
   const content = r.view === 'clients' ? (r.id ? clientDetail(r.id) : h('div', {}, h('h1', { tabindex: '-1' }, t('navClients')), clientsTable()))
     : r.view === 'followed' ? followedView() : r.view === 'item' ? itemView(r.id) : today(r.id);
   const active = document.activeElement as HTMLElement | null, act = active?.dataset?.act, inItem = active?.closest?.('[data-id]')?.getAttribute('data-id'), activeId = active?.id, activeHref = active?.getAttribute?.('href'), activeText = active?.textContent;

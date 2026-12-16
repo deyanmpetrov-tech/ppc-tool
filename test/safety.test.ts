@@ -105,6 +105,16 @@ describe('rule 5: decisions are never lost and can be undone', () => {
     expect(desk.log.length).toBe(len); expect(reduce(desk.log).get(it0.id)!.status).toBe('approved');
     desk.decide({ type: 'undo', id: it0.id }); expect(() => desk.decide({ type: 'undo', id: it0.id })).toThrow();
   });
+  it('round 41: an item from an earlier day that is undone comes back on Today', () => {
+    const w = setup(); const desk = new Desk(w.goals(), () => undefined);
+    const vm = desk.morning(w.snapshot()); const it0 = vm.today[0]!;
+    desk.decide({ type: 'approve', id: it0.id });
+    w.run(1); const next = desk.morning(w.snapshot());
+    expect(next.today.some((i) => i.id === it0.id)).toBe(false);
+    desk.decide({ type: 'undo', id: it0.id });
+    const after = desk.view(); const back = after.today.find((i) => i.id === it0.id);
+    expect(back?.status).toBe('open');
+  });
   it('round 29: the same press sent twice (a retry after a slow answer) is applied once and answers as saved', () => {
     const w = setup(); const desk = new Desk(w.goals(), () => undefined);
     const vm = desk.morning(w.snapshot()); const it0 = vm.today[0]!;
