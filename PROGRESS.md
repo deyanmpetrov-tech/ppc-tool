@@ -1,5 +1,53 @@
 # Progress
 
+## Round 44 — first run on real accounts (2026-12-16)
+
+**State:** the desk reads real accounts on the owner's Mac through the Claude Desktop extension
+"Google Ads · GA4 · Tag Manager (local)" and shows them. No client data is recorded here: accounts are
+named only by their place in the run (A–D), figures stay on the Mac.
+
+What was run (all read-only; the extension's three Tag Manager write tools are not on the allow-list):
+- Probe: 26 tools (3 Google Ads, 10 GA4, 13 Tag Manager, of which 3 write). Answer shapes checked with
+  values replaced by their types.
+- `npm run live`: the manager account found by itself; 9 enabled client accounts, 4 read (euro, spend in
+  the last 30 days), 5 skipped (no spend), 0 failed. GA4 linked by itself for 3 of 4; the fourth property
+  returned no days. Change history read after the fix below. Money in micros and daily budgets agree
+  (spend per day close to the daily budget); all accounts in euro; the run day itself is left out.
+
+Found on the real run and fixed, each with a test that fails on the previous code:
+
+| Found | Fix |
+|---|---|
+| Collector could call only one tool name and needed the manager number written down | fixed read allow-list in code; `managerId: "auto"`; GA4 `autoLink` (D61) |
+| No account had change history: `CONVERSION_ACTION` is not a `change_event` type and the API refused the whole question | filter without it; conversion-action changes stay unknown (open) |
+| Launcher skipped the extension id without `--base` | argument parsing fixed |
+| Probe scrubbed 11 of 26 tool names | names shown as they are when they cannot hold a number |
+| An account with Google's default value of 1 per result, and one with value only months ago, were taken for shops | shop = sales value in the last 30 days, not equal to the result count |
+| A provisional ROAS goal of 0 stopped the engine (D62, engine) | such a shop gets a cost-per-result goal |
+| One account spends with no enabled primary conversion action and has counted nothing in 12 weeks; no check saw it (D62, engine) | new broken check `tracking_missing` with an EN/BG card |
+| The new card named a "Not now" button that does not exist | names the real button and reason |
+
+On the desk after the fixes: 1 card ("nothing is set up to count results", account A). B, C and D get no
+performance proposals until their goals are confirmed (no `plan.csv` yet); their provisional goals are
+now valid cost-per-result goals. A dry run in memory with those provisional goals gave one opportunity
+(a target for an expensive campaign in B); not shown on the desk because the goal is not confirmed.
+
+Simulator, 10 seeds, before and after this round: identical (default €2,398 a month, recall broken 96%,
+quiet alarms 0, range coverage 95%; harsh €1,951, 91%, 0.69, 96%). The new check never fires on simulated
+accounts. Tests: 138, typecheck clean; 10 seeds green on the final commit (run with `--testTimeout=120000`
+while the machine's load average was 90–145, when the slow simulator tests timed out at the default 5 s
+with or without this round's change); `npm test` green at the default timeout once the load fell.
+Browser checks (`npm run tasks`) not run: Playwright is not installed on this Mac.
+
+**Next:**
+- The owner writes `plan.csv` (goals and monthly budgets) for A–D so that performance checks and the
+  budget checks can run.
+- Senior PPC and designer review of the new card; add it to the browser checks.
+- Open: conversion-action changes are not in Google Ads change history; currencies other than euro are
+  skipped; GA4 key events are 0 or near 0 in two properties, so the second witness is weak there.
+
+---
+
 ## Rounds 32–43 — designer follow-up; saving simplified; stopped by the owner (2026-12-16)
 
 **State:** work stopped by the owner after designer round 43 (D60). Stopping rule not formally met

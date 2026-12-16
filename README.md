@@ -8,8 +8,8 @@ hand; the desk then finds the change in the account and measures the result.
 
 **It never changes an ad account, never sends anything, and stores no credentials.**
 
-Status: runs on **practice data** (invented accounts from a simulator). Real accounts are
-connected only after checkpoint C — see "Connecting real accounts" below.
+Status: runs on **practice data** (invented accounts from a simulator) and, on the owner's Mac only, on
+**real accounts** through the owner's local MCP server (first run 2026-12-16) — see "Connecting real accounts" below.
 
 ## Run it
 
@@ -50,44 +50,55 @@ npm run replay -- --seeds 10 --quiet --cv 0.3 --small   # false alarms under har
 npm run tasks                    # task steps and times; browser safety and behaviour checks
 ```
 
-## Connecting real accounts (first version — not yet run against a live account)
+## Connecting real accounts (first run on real accounts: 2026-12-16)
 
 Decided at checkpoint C (D26): the desk reads real accounts **only on the owner's computer**,
-through the owner's own local Google Ads MCP server. The desk holds no credentials: it starts
-that server, asks it read-only questions through one allowed tool, and turns the answers into the
-same validated snapshot the simulator produces. Only euro accounts with spend in the last 30 days
-are read. GA4 is optional and read the same way, through its own local MCP server (step 5); without
-it the "counting stopped" alarm has one witness instead of two.
+through the owner's own local MCP server. The desk holds no credentials: it starts that server,
+asks it read-only questions, and turns the answers into the same validated snapshot the simulator
+produces. Only euro accounts with spend in the last 30 days are read.
 
-What has been run: the collector against a stand-in MCP server with invented accounts
-(`test/collect.test.ts`). What has not: any real account. Field names follow the Google Ads API
-reference and are confirmed only by the first local run; a refused field shows as a failed source.
+**Only named read tools can ever be called.** The list is fixed in code (`READ_TOOLS` in
+`src/collect/live.ts`); a configuration can only pick from it, and the MCP client refuses any other
+name before anything is sent. Tools that write (for example the Tag Manager tools `gtm_create_workspace`,
+`gtm_save_entity`, `gtm_delete_entity`) are not on it. Every Google Ads question is a plain SELECT.
 
-1. Find out what your MCP server offers (prints tool names and argument shapes, no account data):
-   `npm run probe -- <the command that starts your MCP server> [its arguments]`
-2. Write `collector.json` in the data folder (`~/Library/Application Support/ppc-decision-desk`):
+### With the Claude Desktop extension "Google Ads · GA4 · Tag Manager (local)"
+
+`scripts/claude-extension.mjs` starts the extension's server the way Claude Desktop does: it reads the
+extension's manifest and its saved settings and passes them to the server without printing them. Tag
+Manager editing is always switched off and a forced new sign-in is never asked for.
+
+1. Check what the server offers (tool names and argument shapes only, no account data):
+   `npm run probe -- node scripts/claude-extension.mjs <extension id>`
+2. Write `collector.json` in a private folder outside the repository, for example `~/.ppc-desk/`:
    ```json
-   { "ads": { "command": "<command>", "args": ["<arguments>"], "tool": "<name of the query tool>",
-              "mode": "gaql", "argCustomer": "customer_id", "argQuery": "query",
-              "managerId": "<manager account number>" } }
+   { "ads": { "command": "node", "args": ["<repo>/scripts/claude-extension.mjs", "<extension id>"],
+              "tool": "search_search", "mode": "structured", "managerId": "auto" },
+     "ga4": { "command": "node", "args": ["<repo>/scripts/claude-extension.mjs", "<extension id>"],
+              "tool": "ga4_run_report", "autoLink": true } }
    ```
-   `mode` is `gaql` when the tool takes one query string, `structured` when it takes resource,
-   fields and conditions separately. The file stays on your computer, outside the repository.
-3. If the mapping needs fixing, `npm run live -- --shape` prints the shape of one answer with
-   every value replaced by its type, which is safe to share.
-4. `npm run live` reads the accounts and prints the link to open. It writes `accounts.csv`
-   (alias and name of each account; account numbers are not kept) so that goals can be given in
-   `plan.csv` (`client_id,goal,target,monthly_budget[,value_per_result,margin]`). An account
-   without a goal gets a provisional one to confirm on its page.
-5. Optional, GA4: add a `ga4` block to `collector.json` that starts your GA4 MCP server and names its
-   report tool, with one GA4 property number per account alias from `accounts.csv`:
-   ```json
-   "ga4": { "command": "<command>", "args": ["<arguments>"], "tool": "run_report",
-            "argProperty": "property_id", "properties": { "acc-abcdefghij": "<property number>" } }
-   ```
-   The desk asks only for daily sessions and key events (`dimensions: ["date"]`,
-   `metrics: ["sessions", "keyEvents"]`). A property that cannot be read shows as a failed GA4 source
-   for that client; its Google Ads checks still run. Property numbers stay in `collector.json` only.
+   `managerId: "auto"` finds the one manager account the signed-in user can open, so its number is never
+   written down; with none or several it stops and says so (then write the number instead). `autoLink`
+   finds each account's GA4 property from the property's own link to Google Ads; an account linked to
+   several properties is not guessed (name one under `ga4.properties`, keyed by the alias from `accounts.csv`).
+   `verticals` (alias → `leadgen` or `ecommerce`) overrides the guess "a shop reports sales value in the
+   last 30 days, other than Google's default of 1 per result".
+3. `PPC_DESK_DATA=~/.ppc-desk npm run live [-- --port 4174]` reads the accounts and prints the link to
+   open. It writes `accounts.csv` (alias, name, status; account numbers are not kept) so that goals can
+   be given in `plan.csv` (`client_id,goal,target,monthly_budget[,value_per_result,margin]`). An account
+   without a confirmed goal gets no performance proposals; its page suggests a provisional goal.
+
+### With another Google Ads / GA4 MCP server
+
+Same file, with that server's command; `tool` must be one of the names in `READ_TOOLS` (`mode: "gaql"`
+when it takes one query string). `npm run live -- --shape` prints the shape of one answer with every
+value replaced by its type, which is safe to share.
+
+### What Google Ads does not give
+
+Changes to conversion actions are not part of Google Ads change history (`change_event`), so the desk
+cannot see from the account when a conversion action was switched off; "counting stopped" still works
+from the daily figures and the actions' current status.
 
 Stored on your computer, in the private data folder: the signed decision log and a copy of the
 last 14 mornings of daily totals (no search terms). Nothing is sent anywhere.

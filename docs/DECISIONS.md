@@ -639,3 +639,52 @@ edge case than the last (a desk restart during a save, a failed recompute after 
 key pasted into the same tab); every round's high and medium findings were fixed, most with a test or a
 browser check that fails on the previous code. The owner chose to stop here. The round-43 fixes are not
 re-judged by a fresh reviewer.
+
+## D61 — The collector adapted to the owner's Claude Desktop extension; first run on real accounts (2026-12-16)
+Checkpoint C (D26) said the live interface was unverified until the owner's first local run. That run used the
+Claude Desktop extension "Google Ads · GA4 · Tag Manager (local)" (26 tools: 3 Google Ads, 10 GA4, 13 Tag
+Manager, of which 3 write: `gtm_create_workspace`, `gtm_save_entity`, `gtm_delete_entity`). No values from the
+accounts are recorded here.
+What changed in the collector:
+- **A fixed read allow-list in code** (`READ_TOOLS`). A configuration can only choose from it; each connection
+  gets exactly the tools its configuration needs; the MCP client refuses any other name before sending. Tests
+  call every one of the extension's other tools, including the three that write, and prove none reached the
+  server. The name-based refusal and the SELECT-only guard stay as second lines.
+- **Ads through `search_search`** (structured mode: resource, fields, conditions, orderings, limit). Answers
+  come as flat `resource.field` keys with numeric ids; the existing readers already handled them.
+- **`managerId: "auto"`**: the one manager account among the accessible ones, found with
+  `customers_list_accessible_customers`. Rejected: writing the manager number into collector.json (it is one
+  of the extension's own settings, which the owner asked never to store elsewhere); reading all accessible
+  accounts (would reach accounts outside the agency's manager account).
+- **GA4 `autoLink`**: each account's property from the property's own Google Ads link (only `customer_id` is
+  read; the link's creator email is dropped). A property named in collector.json wins; several linked
+  properties are never guessed between; every read account gets a GA4 line saying what happened. Rejected:
+  a one-time mapping written to collector.json (goes stale silently); picking the property with most sessions
+  (a guess).
+- **`scripts/claude-extension.mjs`** starts the extension's server from its manifest and saved settings,
+  without printing them, with Tag Manager editing always off and a forced sign-in never asked for. Rejected:
+  copying the settings into the shell environment (values would sit in shell history and other programs).
+- **Change history**: `CONVERSION_ACTION` is not a `change_event` resource type; the real API refused the
+  whole question, so no account had change history. Removed from the filter. Consequence, open: the desk
+  cannot see from the account when a conversion action was switched off (`removedOn`, and the change check
+  after "fix tracking"); the measured result (a result counted again) still closes such a card.
+- **Probe** shows tool names as they are (11 of 26 were scrubbed as if they were identifiers).
+- **Launcher bug** found on the first real start: without `--base` the extension id was skipped. Test added.
+- **Shop or lead** is read from sales value in the last 30 days, not equal to the number of results
+  (Google's default value of 1 per result). Rejected: any value in 120 days (one real account had value only
+  months ago, another only the default of 1 per result; both got a meaningless ROAS goal).
+
+## D62 — Two engine changes from the first real run, approved by the owner (2026-12-16)
+The owner chose "collector and engine" (option b) at gate 3, under hard rule 6.
+- **A provisional goal is always a valid goal.** A shop whose value over 12 weeks gives a ratio that rounds
+  to 0 got ROAS 0, which the goal schema refuses: the engine stopped. Such a shop now gets a cost-per-result
+  goal. Rejected: no goal at all (the account has enough results to judge by cost per result).
+- **New broken check `tracking_missing`**: the ads cost at least `minMonthlyValue` a month, no conversion
+  action is both enabled and Primary, and nothing was counted in 12 weeks. A fact read from the account, so no
+  p-value and no money estimate; the card asks the junior to read the conversion list and pass it to the
+  account lead, who decides with the client what counts as a result. It holds back performance proposals for
+  that client, like "counting stopped". "Counting stopped" could not see this: there was never a last counted
+  day. Not planted in the simulator yet, so recall for it is not measured; its quiet-account behaviour is
+  (simulated clients always have an enabled primary action). Rejected: reusing the "stopped" card with a flag
+  (its title, headline and steps all assume results used to be counted).
+Open: the senior PPC and designer reviewers have not judged the new card; it is not in the browser checks.

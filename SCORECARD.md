@@ -38,6 +38,8 @@ Work continues in rounds until all hold:
 ## Current numbers (final, round 31, 2026-12-15)
 
 Synthetic accounts, 6 seeds × 20 accounts; real accounts not yet connected (owner's decision).
+Round 44 (2026-12-16): first run on real accounts on the owner's Mac (PROGRESS.md); 10-seed replay
+unchanged by that round's changes (default €2,398, recall broken 96%; harsh €1,951, 91%, quiet alarms 0.69).
 
 | # | Criterion | Target | Measured | Met |
 |---|---|---|---|---|
@@ -54,4 +56,4 @@ Synthetic accounts, 6 seeds × 20 accounts; real accounts not yet connected (own
 **Stopping rule:** not formally met. Closed by the owner's decisions: junior reviews (D57) and designer
 reviews (D60, after round 43). Open: the round-43 fixes are not re-judged; LOW findings listed in
 `docs/review/ROUND31-FINDINGS.md` and `ROUND39`–`ROUND43-FINDINGS.md`; recall in the harsh world is 88%
-against 90%. Campaign drafts are deferred by the owner (D46); the real-data test is postponed by the owner.
+against 90%. Campaign drafts are deferred by the owner (D46). The real-data test ran in round 44 (D61, D62).
