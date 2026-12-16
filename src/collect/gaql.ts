@@ -24,6 +24,7 @@ export function queries(asOf: string, historyDays = 120) {
   const y = addDays(asOf, -1), from = addDays(asOf, -historyDays), termFrom = addDays(asOf, -84), changeFrom = addDays(asOf, -29);
   return {
     children: { resource: 'customer_client', fields: ['customer_client.id', 'customer_client.descriptive_name', 'customer_client.currency_code', 'customer_client.manager', 'customer_client.status'], conditions: ['customer_client.level <= 1'] },
+    manager: { resource: 'customer', fields: ['customer.id', 'customer.manager'], conditions: [] },
     spend30: { resource: 'customer', fields: ['customer.id', 'customer.descriptive_name', 'customer.currency_code', 'metrics.cost_micros'], conditions: [between(addDays(asOf, -30), y)] },
     campaigns: { resource: 'campaign', fields: ['campaign.id', 'campaign.name', 'campaign.status', 'campaign.advertising_channel_type', 'campaign.bidding_strategy_type', 'campaign.primary_status_reasons',
       'campaign.target_cpa.target_cpa_micros', 'campaign.maximize_conversions.target_cpa_micros', 'campaign.target_roas.target_roas', 'campaign.maximize_conversion_value.target_roas', 'campaign_budget.amount_micros'], conditions: ["campaign.status != 'REMOVED'"] },
@@ -32,7 +33,7 @@ export function queries(asOf: string, historyDays = 120) {
     conversionActions: { resource: 'conversion_action', fields: ['conversion_action.id', 'conversion_action.name', 'conversion_action.status', 'conversion_action.primary_for_goal'], conditions: [] },
     ads: { resource: 'ad_group_ad', fields: ['campaign.id', 'ad_group_ad.ad.id', 'ad_group_ad.policy_summary.approval_status', 'ad_group_ad.policy_summary.policy_topic_entries'], conditions: ["ad_group_ad.status = 'ENABLED'", "ad_group.status = 'ENABLED'", "campaign.status = 'ENABLED'"] },
     changes: { resource: 'change_event', fields: ['change_event.change_date_time', 'change_event.change_resource_type', 'change_event.campaign', 'change_event.changed_fields', 'change_event.old_resource', 'change_event.new_resource'],
-      conditions: [`change_event.change_date_time >= '${changeFrom} 00:00:00'`, `change_event.change_date_time <= '${asOf} 23:59:59'`, "change_event.change_resource_type IN ('CAMPAIGN_BUDGET', 'CAMPAIGN', 'CONVERSION_ACTION', 'CAMPAIGN_CRITERION', 'AD_GROUP_AD')"], orderBy: 'change_event.change_date_time DESC', limit: 10000 },
+      conditions: [`change_event.change_date_time >= '${changeFrom} 00:00:00'`, `change_event.change_date_time <= '${asOf} 23:59:59'`, "change_event.change_resource_type IN ('CAMPAIGN_BUDGET', 'CAMPAIGN', 'CAMPAIGN_CRITERION', 'AD_GROUP_AD')"], orderBy: 'change_event.change_date_time DESC', limit: 10000 },
   } satisfies Record<string, Query>;
 }
 

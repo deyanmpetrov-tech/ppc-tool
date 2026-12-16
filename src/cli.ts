@@ -85,8 +85,10 @@ if (cmd === 'replay') {
   const now = new Date(), asOf = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   if (args.includes('--shape')) {
     // one small question, answered with every value replaced by its type: safe to share when the mapping needs fixing
-    const c = connect(cfg.ads.command, cfg.ads.args, [cfg.ads.tool]), id = cfg.ads.managerId ?? cfg.ads.customers[0]!;
-    const q = cfg.ads.managerId ? queries(asOf).children : { ...queries(asOf).campaigns, limit: 1 };
+    const named = cfg.ads.managerId === 'auto' ? undefined : cfg.ads.managerId, id = named ?? cfg.ads.customers[0];
+    if (!id) { console.log('--shape needs an account number: with managerId "auto", add one to "customers" in collector.json for this check.'); store.release(); process.exit(1); }
+    const c = connect(cfg.ads.command, cfg.ads.args, [cfg.ads.tool]);
+    const q = named ? queries(asOf).children : { ...queries(asOf).campaigns, limit: 1 };
     const a = cfg.ads.mode === 'gaql' ? { ...cfg.ads.extraArgs, [cfg.ads.argCustomer]: id, [cfg.ads.argQuery]: assertReadOnly(toGaql(q)) } : { ...cfg.ads.extraArgs, [cfg.ads.argCustomer]: id, resource: q.resource, fields: q.fields, conditions: q.conditions };
     try { console.log(JSON.stringify(shapeOf(await c.call(cfg.ads.tool, a)), null, 1)); } catch (e) { console.log(describeFailure(e)); } finally { c.close(); store.release(); }
     process.exit(0);
@@ -111,7 +113,7 @@ if (cmd === 'replay') {
   const token = randomBytes(18).toString('hex'), server = startServer(desk, port, 'web', token);
   server.on('error', (e: NodeJS.ErrnoException) => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use.` : String(e)); store.release(); process.exit(1); });
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { store.release(); process.exit(0); });
-  console.log(`Decision desk (REAL accounts, read-only): open http://127.0.0.1:${port}/#k=${token}`);
+  server.on('listening', () => console.log(`Decision desk (REAL accounts, read-only): open http://127.0.0.1:${port}/#k=${token}`)); // only once it can be opened
 } else {
   console.log('commands: serve [--port n] [--data dir] |  replay [--seeds n] [--seed first] [--days n] [--quiet] [--detail]');
 }
