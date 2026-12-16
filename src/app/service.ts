@@ -117,6 +117,9 @@ export class Desk {
     const g = GoalInput.parse(input); if (!this.#last) throw new Error('no morning run yet');
     if (!this.#last.snap.clients.some((c) => c.id === g.clientId)) throw new Error('unknown client');
     const { clientId, ...goal } = g;
+    const raw = (input ?? {}) as Record<string, unknown>, prev = this.#goals.find((x) => x.clientId === clientId);
+    if (!('valuePerConversion' in raw)) goal.valuePerConversion = prev?.valuePerConversion ?? null;
+    if (!('marginRate' in raw)) goal.marginRate = prev?.marginRate ?? null;
     // the same goal saved again (a second press after a slow answer) adds nothing to the goal history
     const cur = this.#goals.find((x) => x.clientId === clientId);
     const same = !!cur && cur.kind === goal.kind && cur.target === goal.target && cur.monthlyBudget === goal.monthlyBudget && cur.status === goal.status

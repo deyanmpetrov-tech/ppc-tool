@@ -85,6 +85,17 @@ describe('goals in the desk', () => {
     const c = vm2.clients.find((x) => x.clientId === id)!; expect(c.goalStatus).toBe('confirmed'); expect(c.monthPlan).toBe(999); expect(again.quarantined).toBe(0);
     expect(vm2.planning[id]!.history.length).toBe(2);
   });
+  it('round 37: correcting a goal from the form keeps the value per result and margin it does not show; the same goal twice adds nothing', () => {
+    const w = setup(), events: { type: string; goal?: { valuePerConversion: number | null; marginRate: number | null } }[] = [], id = w.snapshot().clients[0]!.id;
+    const desk = new Desk(w.goals().filter((g) => g.clientId !== id), (e) => events.push(e as never)); desk.morning(w.snapshot());
+    desk.setGoal({ clientId: id, kind: 'cpa', target: 30, monthlyBudget: 900, status: 'confirmed', valuePerConversion: 120, marginRate: 0.4 });
+    desk.setGoal({ clientId: id, kind: 'cpa', target: 27, monthlyBudget: 900, status: 'confirmed' }); // the form sends no value or margin
+    const last = events.filter((e) => e.type === 'goal_set').at(-1)!;
+    expect(last.goal!.valuePerConversion).toBe(120); expect(last.goal!.marginRate).toBe(0.4);
+    const n = events.filter((e) => e.type === 'goal_set').length;
+    desk.setGoal({ clientId: id, kind: 'cpa', target: 27, monthlyBudget: 900, status: 'confirmed' });
+    expect(events.filter((e) => e.type === 'goal_set').length).toBe(n);
+  });
   it('refuses goals that are malformed, absurd or for an unknown client, and stored ones that were tampered with', () => {
     const w = setup(), desk = new Desk(w.goals()); desk.morning(w.snapshot()); const id = w.snapshot().clients[0]!.id;
     for (const bad of [{ clientId: 'nobody', kind: 'cpa', target: 5, monthlyBudget: 100, status: 'confirmed' }, { clientId: id, kind: 'cpa', target: -1, monthlyBudget: 100, status: 'confirmed' },

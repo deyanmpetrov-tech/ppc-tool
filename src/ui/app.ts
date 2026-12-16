@@ -96,7 +96,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
     if (e instanceof KeyMissing) state.error = t('keyMissing');
     else if (e instanceof NoAnswer) { // two slow answers: show what is stored if the desk answers now, and say only what is known
       state.error = t('unsureSaved');
-      try { vm = await api('/api/vm', undefined, 5000); const now = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === it.id); if (now && now.status === EXPECTED[type]) { saved = true; state.error = ''; } } catch { /* keep the message */ }
+      try { vm = await api('/api/vm', undefined, 5000); const now = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === it.id); if (now && now.status === EXPECTED[type]) { saved = true; state.error = ''; } else if (now) state.error = t('notRecordedYet'); } catch { /* keep the message */ }
     }
     else {
       // the desk refused or failed: read back what is stored and say exactly that
@@ -118,7 +118,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   const scope = `[data-id="${CSS.escape(it.id)}"]`;
   // after an Undo, focus goes to the headline (never to a decision button); after a failed save, back to the button that failed
   const failed = state.error ? document.querySelector(`${scope} [data-act="${type}"]`) : null;
-  const target = failed ?? (type === 'undo' ? document.querySelector(`${scope} .headline`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector(`${scope} .headline`)));
+  const target = failed ?? (type === 'undo' ? document.querySelector(`${scope} .headline`) : (document.querySelector(`${scope} [data-act="next"]`) ?? document.querySelector('main h1')));
   if (state.error && target) (target as HTMLElement).setAttribute('aria-describedby', `err-${cssId(it.id)}`);
   ((target ?? document.querySelector('main h1')) as HTMLElement | null)?.focus();
   if (!state.error && onScreen) announce((type === 'undo' ? t('undoneAnnounce') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
@@ -447,13 +447,13 @@ function settingsSection(): HTMLElement {
   const label = (name: string) => (UI[`param_${name}`] ? t(`param_${name}`) : name);
   const why = (name: string) => { const last = [...vm.paramHistory].reverse().find((x) => x.name === name)!; return last.by === 'learning' ? t('setByLearning', { d: Fm.date(last.date), why: last.ruleKey && UI[`rule_${last.ruleKey}`] ? t(`rule_${last.ruleKey}`) : '' }) : t('setByHuman', { d: Fm.date(last.date) }); };
   const reset = async (name: string) => {
-    if (goalSaving || deciding) return; goalSaving = true; shownAlerts.clear();
-    const btn = document.querySelector(`[data-reset="${CSS.escape(name)}"]`) as HTMLButtonElement | null; if (btn) { btn.disabled = true; btn.textContent = t('saving'); } announce(t('saving'));
-    const slow = setTimeout(() => announce(t('savingSlow')), 4000);
+    if (goalSaving || deciding) { announce(t('waitSaving')); return; } goalSaving = true; shownAlerts.clear();
+    resetPending = name; lockReset(); announce(t('saving'));
+    const slow = setTimeout(() => { announce(t('savingSlow')); const b = document.querySelector(`[data-reset="${CSS.escape(name)}"]`); if (b) b.textContent = t('savingSlowShort'); }, 4000);
     try { vm = await api('/api/reset', { name }); state.setError = ''; } catch (e) { // read back: if the setting now has its default value, the reset was stored
       try { vm = await api('/api/vm', undefined, 5000); const p = vm.params.find((x) => x.name === name); state.setError = p && p.value === p.default ? '' : t(e instanceof NoAnswer ? 'unsureSaved' : 'resetNotSaved'); }
       catch (e2) { state.setError = t(e2 instanceof KeyMissing || e instanceof KeyMissing ? 'keyMissing' : e instanceof NoAnswer ? 'unsureSaved' : 'saveError'); } }
-    finally { clearTimeout(slow); goalSaving = false; }
+    finally { clearTimeout(slow); goalSaving = false; resetPending = ''; }
     if (!document.getElementById('settings')) { state.pageNotice = `${label(name)}: ${state.setError || t('resetDone', { s: label(name) })}`; state.pageNoticeKind = state.setError ? 'error' : 'info'; }
     render(); if (!state.setError) announce(t('resetDone', { s: label(name) }));
     ((document.querySelector('#settings summary') ?? document.querySelector('main h1')) as HTMLElement | null)?.focus(); };
@@ -468,7 +468,12 @@ function settingsSection(): HTMLElement {
 }
 
 // ---------- planning: where the month is heading, and the goal ----------
-let goalSaving = false, goalPressed = '';
+let goalSaving = false, goalPressed = '', resetPending = '';
+/** While a setting is reset: its button says "Saving…" and keeps focus (aria-disabled); the other reset buttons are locked. */
+function lockReset(): void {
+  if (!resetPending) return;
+  document.querySelectorAll('[data-reset]').forEach((b) => { if (b.getAttribute('data-reset') === resetPending) { b.textContent = t('saving'); b.setAttribute('aria-disabled', 'true'); } else (b as HTMLButtonElement).disabled = true; });
+}
 /** While a goal saves: the pressed button says "Saving…" and keeps focus (aria-disabled), the other buttons are locked, the fields are read-only. */
 function lockGoal(pressedId = goalPressed): void {
   goalPressed = pressedId;
@@ -480,15 +485,15 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const Fm = F(), f = pl.forecast, W = resultWords(c.vertical, state.lang), hasGoal = c.goalTarget > 0;
   const goalText = (kind: string, target: number) => (kind === 'cpa' ? t('goalCpaShort', { t: Fm.moneyExact(target), x: W.one }) : t('goalRoasShort', { t: Fm.moneyExact(target) }));
   const send = async (body: unknown, fromSuggestion = false) => {
-    if (goalSaving || deciding) return; goalSaving = true; shownAlerts.clear(); lockGoal(fromSuggestion ? 'g-provisional' : 'g-save'); announce(t('saving'));
+    if (goalSaving || deciding) { announce(t('waitSaving')); return; } goalSaving = true; shownAlerts.clear(); lockGoal(fromSuggestion ? 'g-provisional' : 'g-save'); announce(t('saving'));
     const slowG = setTimeout(() => announce(t('savingSlow')), 4000);
     const fail = (msg: string) => { if (fromSuggestion) { state.goalProvError = msg; state.goalError = ''; } else state.goalError = msg; if (!document.getElementById('g-details')) { state.pageNotice = `${c.name}: ${msg}`; state.pageNoticeKind = 'error'; } };
-    try { vm = await api('/api/goal', body); state.goalError = ''; state.goalProvError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
+    try { vm = await api('/api/goal', body); state.goalError = ''; state.goalProvError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
     catch (e) {
       // like a decision: read back what is stored and say exactly that
       const b = body as { clientId: string; kind: string; target: number; monthlyBudget: number; status: string };
       try { vm = await api('/api/vm', undefined, 5000); const cl = vm.clients.find((x) => x.clientId === b.clientId);
-        if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); announce(t('goalSaved')); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
+        if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
         fail(t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved')); }
       catch (e2) { fail(t(e2 instanceof KeyMissing || e instanceof KeyMissing ? 'keyMissing' : e instanceof NoAnswer ? 'unsureSaved' : 'saveError')); }
       goalSaving = false; render(); (document.getElementById(fromSuggestion ? 'g-provisional' : state.goalDraft?.field === 'budget' ? 'g-budget' : state.goalDraft?.field === 'target' ? 'g-target' : 'g-error') as HTMLElement | null)?.focus(); }
@@ -508,7 +513,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
     if (!okA || !okB) { state.goalDraft!.field = !okA ? 'target' : 'budget'; state.goalError = t(!okA ? 'goalBadTarget' : 'goalBadBudget'); render(); (document.getElementById(state.goalDraft!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
     state.goalDraft!.field = ''; void send({ clientId: c.clientId, kind: kind.value, target: a, monthlyBudget: b, status: 'confirmed' }); } },
     h('label', { for: 'g-kind' }, t('goalKindLabel')), kind, h('label', { for: 'g-target' }, t(kindNow === 'cpa' ? 'goalTargetCpa' : 'goalTargetRoas')), target, h('label', { for: 'g-budget' }, t('goalBudgetLabel')), budget,
-    state.goalError ? errP(state.goalError, { id: 'g-error', tabindex: '-1' }) : null,
+    state.goalError ? errP(state.goalError, { id: 'g-error', tabindex: '-1' }, false) : null,
     h('button', { type: 'submit', class: 'btn', id: 'g-save' }, t('saveGoal')));
   const sug = pl.suggestion, last = pl.history[pl.history.length - 1];
   const ev = [...f.evidence, ...(sug ? sug.evidence : [])].map((e) => evidenceRow(e, state.lang));
@@ -522,11 +527,11 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
         h('tbody', {}, ...ev.map((r) => h('tr', {}, h('td', {}, r.metric), h('td', { class: 'num' }, r.value), h('td', {}, r.period), h('td', { class: 'mono' }, r.how))))))),
     part(t('goalTitle'),
       hasGoal ? h('p', {}, t('goalNow', { g: goalText(c.goalKind, c.goalTarget), b: Fm.money(c.monthPlan) }), ' ', c.goalStatus === 'provisional' ? h('span', { class: 'chip warn' }, t('provisional')) : null) : h('p', {}, h('strong', {}, t('goalNone'))),
-      state.goalJustSaved === c.clientId ? h('p', { class: 'banner st-approved', role: 'status', id: 'goal-saved', tabindex: '-1' }, t('goalSaved')) : null,
+      state.goalJustSaved === c.clientId ? h('p', { class: 'banner st-approved', id: 'goal-saved', tabindex: '-1' }, t('goalSaved')) : null,
       last ? h('p', { class: 'small muted' }, t('goalHistory', { n: pl.history.length, d: Fm.date(last.date) })) : null,
       !hasGoal && sug ? (sug.goal ? h('div', {}, h('p', {}, t('goalSuggest', { g: goalText(sug.goal.kind, sug.goal.target), b: Fm.money(sug.goal.monthlyBudget) })),
         h('button', { type: 'button', class: 'btn', id: 'g-provisional', onclick: () => void send({ clientId: c.clientId, kind: sug.goal!.kind, target: sug.goal!.target, monthlyBudget: sug.goal!.monthlyBudget, status: 'provisional' }, true) }, t('useProvisional')),
-          state.goalProvError ? errP(state.goalProvError) : null)
+          state.goalProvError ? errP(state.goalProvError, { id: 'g-prov-error' }, false) : null)
         : h('p', {}, t('goalSuggestNone', { have: Fm.int(sug.have ?? 0), need: Fm.int(sug.need ?? 0) }))) : null,
       h('details', { class: 'more', id: 'g-details', open: !!draft || !!state.goalError }, h('summary', {}, t('correctGoal')), h('p', { class: 'small muted' }, t('goalCorrectNote')), form)));
 }
@@ -604,7 +609,7 @@ function render() {
   watchBar();
   document.querySelectorAll('table.data').forEach((tb) => { if (tb.parentElement?.classList.contains('tablewrap')) return; const w = h('div', { class: 'tablewrap' }); tb.replaceWith(w); w.append(tb);
     if (w.scrollWidth > w.clientWidth + 2) { w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', t('tableScroll')); } });
-  if (goalSaving) lockGoal();
+  if (goalSaving) { if (resetPending) lockReset(); else lockGoal(); }
   if (deciding) { const pr = document.querySelector(decidingReason ? `[data-id="${CSS.escape(deciding)}"] [data-reason="${CSS.escape(decidingReason)}"]` : `[data-id="${CSS.escape(deciding)}"] [data-act="${decidingType}"]`); document.querySelectorAll('.actions button, [data-act]').forEach((b) => { if (b !== pr) (b as HTMLButtonElement).disabled = true; }); if (pr) { pr.textContent = t('saving'); pr.setAttribute('data-pressed', ''); pr.setAttribute('aria-disabled', 'true'); } }
   const key = `${r.view}/${r.id}`, moved = lastRoute !== null && key !== lastRoute, viewChanged = lastRoute !== null && key.split('/')[0] !== lastRoute.split('/')[0]; lastRoute = key;
   if (moved) {

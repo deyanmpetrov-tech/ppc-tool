@@ -142,7 +142,7 @@ await run('a goal can be suggested, accepted as provisional, corrected, and surv
   await a.page.goto(a.desk.base + '/?lang=en#/clients/' + encodeURIComponent(none.clientId)); await a.page.waitForSelector('#g-provisional');
   await a.click('#g-provisional'); await a.page.waitForSelector('.chip.warn');
   let c = (await a.vm()).clients.find((x) => x.clientId === none.clientId); if (c.goalStatus !== 'provisional' || !(c.goalTarget > 0)) throw new Error('provisional goal not recorded');
-  await a.click('#g-details summary'); await a.page.fill('#g-target', '=1+1'); await a.click('#g-save'); await a.page.waitForSelector('section [role="alert"]');
+  await a.click('#g-details summary'); await a.page.fill('#g-target', '=1+1'); await a.click('#g-save'); await a.page.waitForSelector('#g-error'); if ((await a.page.evaluate(() => document.activeElement?.id)) !== 'g-target' && (await a.page.evaluate(() => document.activeElement?.id)) !== 'g-error') throw new Error('focus is not on the field with the error');
   await a.click('#g-details summary').catch(() => {}); if (!(await a.page.locator('#g-target').isVisible())) await a.click('#g-details summary');
   await a.page.fill('#g-target', '12,50'); await a.page.fill('#g-budget', '900'); await a.click('#g-save'); await a.page.waitForFunction(() => !document.querySelector('.clientdetail .chip.warn'));
   await a.page.reload(); await a.page.waitForSelector('.clientdetail');
