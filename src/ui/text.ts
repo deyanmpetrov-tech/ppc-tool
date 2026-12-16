@@ -101,6 +101,8 @@ export const UI: Record<string, T> = {
   tableScroll: { en: 'Table — scroll sideways with the arrow keys', bg: 'Таблица — превърта се настрани със стрелките' },
   waitSaving: { en: 'Wait a moment — still saving.', bg: 'Изчакай малко — още записвам.' },
   dismiss: { en: 'Dismiss', bg: 'Затвори' },
+  restartedDuringSave: { en: 'The desk was restarted while this was saving, so it is not known whether it was recorded. Open the new link printed when the desk started to see what is recorded; pressing again there is safe.', bg: 'Бюрото беше рестартирано по време на записа, затова не е ясно дали е отбелязано. Отвори новата връзка, отпечатана при пускането, за да видиш какво е отбелязано; там е безопасно да натиснеш пак.' },
+  deskDownDuringSave: { en: 'The connection to the desk broke while this was saving, so it is not known whether it was recorded. Check that the desk is still running, then reload the page to see what is recorded; pressing again is safe.', bg: 'Връзката с бюрото прекъсна по време на записа, затова не е ясно дали е отбелязано. Провери дали бюрото още работи, после презареди страницата, за да видиш какво е отбелязано; безопасно е да натиснеш пак.' },
   alsoToday: { en: 'Also today, without a card:', bg: 'Също днес, без карта:' },
   alsoWatch: { en: '{n} counting checks (note "Counting? Check") →', bg: '{n} проверки на броенето (бележка „Броенето? Провери“) →' },
   alsoOver: { en: '{n} messages to the account lead about spend over plan (see the Budget box on the client\'s page) →', bg: '{n} съобщения до отговорника за харчене над плана (виж кутийката „Бюджет“ на страницата на клиента) →' },

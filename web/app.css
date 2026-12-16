@@ -193,3 +193,5 @@ table.clients td.num, table.clients th.num { min-width: 9ch; }
 @media (max-height: 600px) { .actions { position: static; box-shadow: none; } }
 
 .v-mixed strong { color: var(--warn); }
+/* Undo sits beside "Next decision" but looks quieter, so a mouse user does not take it for the next step */
+.btn.quiet { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }

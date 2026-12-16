@@ -124,7 +124,7 @@ export class Desk {
     const cur = this.#goals.find((x) => x.clientId === clientId);
     const same = !!cur && cur.kind === goal.kind && cur.target === goal.target && cur.monthlyBudget === goal.monthlyBudget && cur.status === goal.status
       && (cur.valuePerConversion ?? null) === (goal.valuePerConversion ?? null) && (cur.marginRate ?? null) === (goal.marginRate ?? null);
-    if (same) return this.morning(this.#last.snap);
+    if (same) return this.view();
     this.#append([{ type: 'goal_set', id: clientId, date: this.#last.snap.asOf, goal }]);
     this.#applyGoal(clientId, goal);
     return this.morning(this.#last.snap);

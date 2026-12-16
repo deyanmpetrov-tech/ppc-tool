@@ -54,6 +54,8 @@ function errP(msg: string, extra: Record<string, string> = {}): HTMLElement { re
 class NoAnswer extends Error {}
 /** The page has no valid start key (for example a link opened in a new tab). */
 class KeyMissing extends Error {}
+/** The connection itself failed (the desk stopped or crashed): like no answer, the request may or may not have arrived. */
+class NoConnection extends Error {}
 async function api(path: string, body?: unknown, waitMs = 10000): Promise<ViewModel> {
   // a request that hangs (headers or body) is given up after 10 seconds, so the desk never stays locked;
   // for a save, the caller then reads back what is really stored instead of guessing
@@ -64,7 +66,7 @@ async function api(path: string, body?: unknown, waitMs = 10000): Promise<ViewMo
     if (res.status === 403) throw new KeyMissing('no key');
     if (!res.ok || !json) throw new Error('not saved');
     return json as ViewModel;
-  } catch (e) { if (ctl.signal.aborted) throw new NoAnswer('no answer'); throw e; }
+  } catch (e) { if (ctl.signal.aborted) throw new NoAnswer('no answer'); if (e instanceof TypeError) throw new NoConnection('no connection'); throw e; }
   finally { clearTimeout(timer); }
 }
 const EXPECTED: Record<string, string> = { approve: 'approved', refuse: 'refused', defer: 'deferred', undo: 'open' };
@@ -89,21 +91,22 @@ function lockSaving(): void {
 type Outcome = { ok: true } | { ok: false; msg: string };
 /** Run one save. check() reads a fresh view: true = stored as asked; a text = something else is stored (said as is); false = not stored. */
 async function runSave(s: Saving, send: (retry: boolean) => Promise<ViewModel>, check: (v: ViewModel) => true | string | false, notSavedMsg: string): Promise<Outcome> {
-  saving = s; lockSaving(); announce(t('saving'));
+  saving = s; lockSaving(); const sayingSaving = setTimeout(() => { if (saving) announce(t('saving')); }, 1000);
   const slow = setTimeout(() => { if (saving) { saving.slow = true; lockSaving(); announce(t('savingSlow')); } }, 4000);
   let slowAnswer = false;
   try {
     try { vm = await send(false); } catch (e) { if (!(e instanceof NoAnswer)) throw e; slowAnswer = true; vm = await send(true); }
     return { ok: true };
   } catch (e) {
-    if (e instanceof KeyMissing) return { ok: false, msg: t('keyMissing') };
+    if (e instanceof KeyMissing) return { ok: false, msg: t('restartedDuringSave') };
+    if (e instanceof NoConnection) return { ok: false, msg: t('deskDownDuringSave') };
     try {
       const fresh = await api('/api/vm', undefined, 5000); vm = fresh; const c = check(fresh);
       if (c === true) return { ok: true };
       if (typeof c === 'string') return { ok: false, msg: c };
       return { ok: false, msg: slowAnswer || e instanceof NoAnswer ? t('unsureSaved') : notSavedMsg };
-    } catch (e2) { return { ok: false, msg: t(e2 instanceof KeyMissing ? 'keyMissing' : slowAnswer || e instanceof NoAnswer ? 'unsureSaved' : 'saveError') }; }
-  } finally { clearTimeout(slow); saving = null; }
+    } catch (e2) { return { ok: false, msg: t(e2 instanceof KeyMissing ? 'restartedDuringSave' : e2 instanceof NoConnection ? 'deskDownDuringSave' : slowAnswer || e instanceof NoAnswer ? 'unsureSaved' : 'saveError') }; }
+  } finally { clearTimeout(slow); clearTimeout(sayingSaving); saving = null; }
 }
 /** Say the result once and show it where the person is. `place` is the part of the page the result belongs to. */
 function report(s: Saving, out: Outcome, okText: string, place: string, focusOk: () => Element | null): void {
@@ -137,7 +140,8 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
     () => (type === 'undo' ? document.querySelector(`[data-id="${id}"] .headline`) : document.querySelector(`[data-id="${id}"] [data-act="next"]`)));
 }
 const live = h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }); document.body.append(live);
-function announce(msg: string) { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 30); }
+let announceTimer: ReturnType<typeof setTimeout> | undefined;
+function announce(msg: string) { clearTimeout(announceTimer); live.textContent = ''; announceTimer = setTimeout(() => { live.textContent = msg; }, 30); }
 
 // ---------- routing: every view and item has a link; reload and back keep state ----------
 /** the page an item page was opened from ("today", "followed" or "clients/<id>") */
@@ -148,7 +152,7 @@ function route(): { view: string; id: string } {
   return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
 }
 function go(view: string, id = '') { if (saving) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
-window.addEventListener('beforeunload', (e) => { if (saving) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if (saving || state.goalDraft) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', (e) => { if (saving && (e.target as HTMLElement).closest?.('a[href^="#"]:not(.skip):not(.todecision)')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
 window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/item/') && !lastHash.startsWith('#/item/')) { const prev = lastHash.replace(/^#\//, ''); itemFrom = prev.startsWith('clients/') ? prev : prev.startsWith('today') ? 'today' : 'followed'; } lastHash = location.hash; if (saving) { render(); return; } state.goalJustSaved = ''; state.saveError = null; state.goalError = state.goalDraft ? state.goalError : ''; state.reasonsFor = ''; render(); });
 
@@ -211,7 +215,7 @@ function statusBanner(it: Item): HTMLElement | null {
       // a failed Undo is shown here, beside the button that failed
       state.saveError?.key === it.id ? errP(state.saveError.msg) : null),
     h('div', { class: 'row' }, nextOpen(it) ? h('button', { type: 'button', class: it.status === 'approved' && it.proposal.cls === 'broken' && (it.decidedOn ?? '') === vm.asOf ? 'btn' : 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null,
-      canUndo ? h('button', { type: 'button', class: 'btn', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t(it.status === 'deferred' ? 'bringBack' : 'undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null));
+      canUndo ? h('button', { type: 'button', class: 'btn quiet', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t(it.status === 'deferred' ? 'bringBack' : 'undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null));
 }
 /** The next item still waiting for a decision on Today, after this one (wrapping round), if any. */
 function nextOpen(it: Item): Item | null {
