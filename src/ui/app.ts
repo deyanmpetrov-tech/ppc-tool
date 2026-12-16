@@ -96,7 +96,7 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
     if (e instanceof KeyMissing) state.error = t('keyMissing');
     else if (e instanceof NoAnswer) { // two slow answers: show what is stored if the desk answers now, and say only what is known
       state.error = t('unsureSaved');
-      try { vm = await api('/api/vm', undefined, 5000); const now = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === it.id); if (now && now.status === EXPECTED[type]) { saved = true; state.error = ''; } else if (now) state.error = t('notRecordedYet'); } catch { /* keep the message */ }
+      try { vm = await api('/api/vm', undefined, 5000); const now = [...vm.today, ...vm.followed, ...vm.decided].find((x) => x.id === it.id); if (now && now.status === EXPECTED[type]) { saved = true; state.error = ''; } else if (now) { state.error = t('notRecordedYet'); recheckLater(it, type); } } catch { /* keep the message */ }
     }
     else {
       // the desk refused or failed: read back what is stored and say exactly that
@@ -123,18 +123,30 @@ async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', r
   ((target ?? document.querySelector('main h1')) as HTMLElement | null)?.focus();
   if (!state.error && onScreen) announce((type === 'undo' ? t('undoneAnnounce') : t('status_' + (type === 'approve' ? 'approved' : type === 'refuse' ? 'refused' : 'deferred'))));
 }
+/** A save that timed out may still arrive: look once more after 10 s and say what is stored now. */
+function recheckLater(it: Item, type: string): void {
+  setTimeout(async () => {
+    if (deciding || goalSaving) return;
+    try { const fresh = await api('/api/vm', undefined, 5000); const now = [...fresh.today, ...fresh.followed, ...fresh.decided].find((x) => x.id === it.id);
+      if (now && now.status === EXPECTED[type]) { vm = fresh; if (state.errorFor === it.id) state.error = ''; state.pageNotice = `${text(it).title}: ${t('arrivedAfterAll', { s: t('status_' + EXPECTED[type]) })}`; state.pageNoticeKind = 'info'; render(); } }
+    catch { /* the message already says to reload */ }
+  }, 10000);
+}
 const live = h('div', { id: 'live', class: 'sr', 'aria-live': 'polite' }); document.body.append(live);
 function announce(msg: string) { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 30); }
 
 // ---------- routing: every view and item has a link; reload and back keep state ----------
+/** the page an item page was opened from ("today", "followed" or "clients/<id>") */
+let itemFrom = 'followed', lastHash = location.hash;
 function route(): { view: string; id: string } {
   const [, view = 'today', ...rest] = location.hash.split('/');
   let id = ''; try { id = decodeURIComponent(rest.join('/')); } catch { id = ''; }
   return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
 }
 function go(view: string, id = '') { if (deciding || goalSaving) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
+window.addEventListener('beforeunload', (e) => { if (deciding || goalSaving) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', (e) => { if ((deciding || goalSaving) && (e.target as HTMLElement).closest?.('a[href^="#"]:not(.skip):not(.todecision)')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
-window.addEventListener('hashchange', () => { if (deciding || goalSaving) { render(); return; } shownAlerts.clear(); state.goalJustSaved = ''; state.error = ''; state.errorFor = ''; state.goalError = state.goalDraft ? state.goalError : ''; state.goalProvError = ''; state.setError = ''; state.reasonsFor = ''; render(); });
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/item/') && !lastHash.startsWith('#/item/')) { const prev = lastHash.replace(/^#\//, ''); itemFrom = prev.startsWith('clients/') ? prev : prev.startsWith('today') ? 'today' : 'followed'; } lastHash = location.hash; if (deciding || goalSaving) { render(); return; } shownAlerts.clear(); state.goalJustSaved = ''; state.error = ''; state.errorFor = ''; state.goalError = state.goalDraft ? state.goalError : ''; state.goalProvError = ''; state.setError = ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
@@ -317,7 +329,7 @@ function fullCardInner(it: Item, headingLevel: string): HTMLElement {
       h(headingLevel, { id: `h-${cssId(it.id)}`, class: 'headline', tabindex: '-1' }, c.headline),
       it.status === 'open' ? h('a', { href: '#', class: 'todecision small', onclick: (e: Event) => { e.preventDefault(); (document.querySelector(`[data-id="${CSS.escape(it.id)}"] .actions .decide-label`) as HTMLElement | null)?.focus(); } }, t('toDecision')) : null,
       worthLine(it, c), repeatNote(it), statusBanner(it),
-      o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
+      o ? section(t('outcomeTitle'), h('p', { class: `verdict v-${o.verdict === t('overAgainVerdict') ? 'mixed' : it.outcome!.verdict ?? it.outcome!.kind}` }, h('strong', {}, o.verdict)), ...o.lines.map((l) => p(l))) : null,
       c.before.length ? section(t('beforeTitle'), h('ul', { class: 'before' }, ...c.before.map((b) => h('li', {}, rich(b))))) : null,
       // the "still to do" note shows from the next morning on, not right after the decision
       it.status === 'open' || it.status === 'approved' ? section(t('doTitle'), it.status === 'approved' ? h('p', { class: 'todonote' }, t((it.decidedOn ?? '') < vm.asOf ? 'stepsStillToDo' : 'stepsJustTaken')) : null, h('p', { class: 'muted small' }, c.effort, ' · ', t('menuNote')), h('ol', { class: 'steps' }, ...c.steps.map((s) => h('li', {}, rich(s)))),
@@ -488,15 +500,16 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
     if (goalSaving || deciding) { announce(t('waitSaving')); return; } goalSaving = true; shownAlerts.clear(); lockGoal(fromSuggestion ? 'g-provisional' : 'g-save'); announce(t('saving'));
     const slowG = setTimeout(() => announce(t('savingSlow')), 4000);
     const fail = (msg: string) => { if (fromSuggestion) { state.goalProvError = msg; state.goalError = ''; } else state.goalError = msg; if (!document.getElementById('g-details')) { state.pageNotice = `${c.name}: ${msg}`; state.pageNoticeKind = 'error'; } };
-    try { vm = await api('/api/goal', body); state.goalError = ''; state.goalProvError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
+    const savedAway = () => { if (!document.getElementById('g-details') && !document.getElementById('g-provisional')) { state.pageNotice = `${c.name}: ${t('goalSaved')}`; state.pageNoticeKind = 'info'; } };
+    try { vm = await api('/api/goal', body); savedAway(); state.goalError = ''; state.goalProvError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); }
     catch (e) {
       // like a decision: read back what is stored and say exactly that
       const b = body as { clientId: string; kind: string; target: number; monthlyBudget: number; status: string };
       try { vm = await api('/api/vm', undefined, 5000); const cl = vm.clients.find((x) => x.clientId === b.clientId);
-        if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
+        if (cl && cl.goalKind === b.kind && cl.goalTarget === b.target && cl.monthPlan === b.monthlyBudget && cl.goalStatus === b.status) { savedAway(); state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; goalSaving = false; render(); (document.getElementById('goal-saved') as HTMLElement | null)?.focus(); return; }
         fail(t(e instanceof NoAnswer ? 'unsureSaved' : 'goalNotSaved')); }
       catch (e2) { fail(t(e2 instanceof KeyMissing || e instanceof KeyMissing ? 'keyMissing' : e instanceof NoAnswer ? 'unsureSaved' : 'saveError')); }
-      goalSaving = false; render(); (document.getElementById(fromSuggestion ? 'g-provisional' : state.goalDraft?.field === 'budget' ? 'g-budget' : state.goalDraft?.field === 'target' ? 'g-target' : 'g-error') as HTMLElement | null)?.focus(); }
+      goalSaving = false; render(); if (fromSuggestion) document.getElementById('g-provisional')?.setAttribute('aria-describedby', 'g-prov-error'); (document.getElementById(fromSuggestion ? 'g-provisional' : state.goalDraft?.field === 'budget' ? 'g-budget' : state.goalDraft?.field === 'target' ? 'g-target' : 'g-error') as HTMLElement | null)?.focus(); }
     finally { clearTimeout(slowG); goalSaving = false; goalPressed = ''; }
   };
   const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
@@ -548,7 +561,7 @@ function followedTable(items: Item[], withClient = true): HTMLElement {
       const o = i.outcome ? withOverAgain(i, outcomeText(i.outcome, state.lang, verticalOf(i.proposal.clientId), i.proposal.kind)) : null, c = text(i);
       return h('tr', { 'data-id': i.id }, withClient ? h('td', {}, h('a', { href: `#/clients/${encodeURIComponent(i.proposal.clientId)}` }, c.client)) : null, h('td', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, c.title)),
         h('td', {}, F().dateShort(i.decidedOn ?? '')), statusCell(i),
-        h('td', { class: o ? `v-${i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',
+        h('td', { class: o ? `v-${o.verdict === t('overAgainVerdict') ? 'mixed' : i.outcome!.verdict ?? i.outcome!.kind}` : '' }, o ? h('strong', {}, o.verdict) : '—',
           o && i.outcome!.kind === 'effect' ? h('span', { class: 'small' }, ' ', i.outcome!.verdict === 'inconclusive' ? t('rangeOnly', { a: F().money(Math.abs(i.outcome!.low!)), b: F().money(Math.abs(i.outcome!.high!)) }) + ' ' + (i.outcome!.final ? t('readFinal') : i.outcome!.postTo ? t('readAgainOn', { d: F().date(new Date(Date.parse(i.outcome!.postTo + 'T00:00:00Z') + 28 * 86400000).toISOString().slice(0, 10)) }) : t('readAgain')) + (i.outcome!.needWeeks ? ' ' + (i.outcome!.needWeeks > 52 ? t('needWeeksLong') : t('needWeeks', { n: i.outcome!.needWeeks })) : '') + ' ' + t('nothingForYou') : o.lines[2] ?? '') : null));
     })));
 }
@@ -569,18 +582,19 @@ function followedView(): HTMLElement {
 }
 function itemView(id: string): HTMLElement {
   const it = [...vm.today, ...vm.followed, ...vm.decided].find((i) => i.id === id);
-  return h('div', { class: 'single' }, h('p', {}, h('a', { href: '#/followed' }, '← ', t('navFollowed'))), it ? fullCard(it, 'h1') : h('p', {}, '—'));
+  const back = itemFrom.startsWith('clients/') ? { href: `#/${itemFrom}`, label: vm.names[decodeURIComponent(itemFrom.slice(8))] ?? t('navClients') } : itemFrom === 'today' ? { href: '#/today', label: t('navToday') } : { href: '#/followed', label: t('navFollowed') };
+  return h('div', { class: 'single' }, h('p', {}, h('a', { href: back.href }, '← ', back.label)), it ? fullCard(it, 'h1') : h('p', {}, '—'));
 }
 
 // ---------- shell ----------
 const KEYS: [string, string][] = [['J K', 'prev'], ['A', 'approve'], ['L', 'defer'], ['N', 'refuse'], ['Esc', 'close'], ['U', 'undo'], ['E', 'evidence'], ['1 2 3', 'navToday']];
 function shell(content: HTMLElement): HTMLElement {
   const r = route();
-  const tab = (view: string, label: string) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (view === 'followed' && r.view === 'item') ? 'page' : 'false' }, label);
+  const tab = (view: string, label: string) => h('a', { href: `#/${view}`, class: 'tab', 'aria-current': r.view === view || (r.view === 'item' && itemFrom.split('/')[0] === view) ? 'page' : 'false' }, label);
   const n = openItems().length;
   return h('div', { class: 'app' },
     h('a', { href: '#main', class: 'skip', onclick: (e) => { e.preventDefault(); (document.querySelector('main h1') as HTMLElement | null)?.focus(); } }, t('skipToContent')),
-    state.pageNotice ? h('div', { class: `banner pagenotice ${state.pageNoticeKind === 'error' ? 'st-refused' : 'st-approved'}`, ...(noticeShown.has(state.pageNotice) ? {} : (noticeShown.add(state.pageNotice), { role: state.pageNoticeKind === 'error' ? 'alert' : 'status' })) }, h('p', {}, state.pageNotice), h('button', { type: 'button', class: 'btn', onclick: () => { state.pageNotice = ''; render(); } }, t('dismiss'))) : null,
+    state.pageNotice ? h('div', { class: `banner pagenotice ${state.pageNoticeKind === 'error' ? 'st-refused' : 'st-approved'}`, ...(noticeShown.has(state.pageNotice) ? {} : (noticeShown.add(state.pageNotice), { role: state.pageNoticeKind === 'error' ? 'alert' : 'status' })) }, h('p', {}, state.pageNotice), h('button', { type: 'button', class: 'btn', onclick: () => { noticeShown.delete(state.pageNotice); state.pageNotice = ''; render(); } }, t('dismiss'))) : null,
     h('header', { class: 'bar' }, h('strong', { class: 'brand' }, t('appName')),
       h('nav', { 'aria-label': t('sections') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
       h('span', { class: 'spacer' }),
