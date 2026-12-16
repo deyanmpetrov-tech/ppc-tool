@@ -194,7 +194,11 @@ export class Desk {
   /** The current picture, derived from the log and the last run. Safe to call after every decision. */
   view(): ViewModel {
     if (!this.#last) throw new Error('no morning run yet');
-    const { snap, todayIds, held, refusals, clients, since, run, planning } = this.#last;
+    const { snap, todayIds, held, refusals, clients: lastClients, since, run, planning } = this.#last;
+    // the goal shown is always the stored one, even if the recompute after a goal change failed: the page never
+    // says "not saved" about a goal that is in the log
+    const goalNow = new Map(this.#goals.map((g) => [g.clientId, g]));
+    const clients = lastClients.map((c) => { const g = goalNow.get(c.clientId); return g ? { ...c, goalKind: g.kind, goalTarget: g.target, goalStatus: g.status, monthPlan: g.monthlyBudget } : c; });
     const items = reduce(this.#log), all = [...items.values()];
     const today = todayIds.map((id) => items.get(id)).filter((i): i is Item => !!i);
     // an item from an earlier day that was undone today is open again: it waits on Today, never nowhere

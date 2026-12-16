@@ -96,6 +96,14 @@ describe('goals in the desk', () => {
     desk.setGoal({ clientId: id, kind: 'cpa', target: 27, monthlyBudget: 900, status: 'confirmed' });
     expect(events.filter((e) => e.type === 'goal_set').length).toBe(n);
   });
+  it('round 42: a stored goal is shown as stored even when the recompute after it fails', () => {
+    const w = setup(), id = w.snapshot().clients[0]!.id;
+    const desk = new Desk(w.goals().filter((g) => g.clientId !== id), () => undefined); desk.morning(w.snapshot());
+    (desk as unknown as { morning: () => never }).morning = () => { throw new Error('recompute failed'); };
+    expect(() => desk.setGoal({ clientId: id, kind: 'cpa', target: 33, monthlyBudget: 700, status: 'confirmed' })).toThrow();
+    const c = desk.view().clients.find((x) => x.clientId === id)!;
+    expect(c.goalTarget).toBe(33); expect(c.monthPlan).toBe(700); expect(c.goalStatus).toBe('confirmed');
+  });
   it('refuses goals that are malformed, absurd or for an unknown client, and stored ones that were tampered with', () => {
     const w = setup(), desk = new Desk(w.goals()); desk.morning(w.snapshot()); const id = w.snapshot().clients[0]!.id;
     for (const bad of [{ clientId: 'nobody', kind: 'cpa', target: 5, monthlyBudget: 100, status: 'confirmed' }, { clientId: id, kind: 'cpa', target: -1, monthlyBudget: 100, status: 'confirmed' },

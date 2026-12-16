@@ -32,7 +32,8 @@ const state = {
   keys: saved.keys === true, goalJustSaved: '', // single-key shortcuts are off until someone switches them on: a stray key must not decide
   evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, saveError: null as { key: string; msg: string; at: string; title: string } | null, goalError: '', settingsOpen: false, pageNotice: '', pageNoticeKind: 'error', reasonsFor: '', focusList: false, alsoOpen: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
-  goalDraft: null as null | { clientId: string; kind: string; target: string; budget: string; field: '' | 'target' | 'budget' },
+  // typed goals, one per client, so correcting one client never overwrites what was typed for another
+  goalDrafts: {} as Record<string, { kind: string; target: string; budget: string; field: '' | 'target' | 'budget' }>,
   legendOpen: saved.legend === true,
 };
 function persist() { try { localStorage.setItem(LS, JSON.stringify({ lang: state.lang, theme: state.theme, keys: state.keys, legend: state.legendOpen })); } catch { /* private mode */ } }
@@ -79,7 +80,7 @@ const EXPECTED: Record<string, string> = { approve: 'approved', refuse: 'refused
  *  - if the person has left the page, the result stays as a page notice and focus is not moved.
  */
 interface Saving { key: string; pressed: string; title: string; slow?: boolean; hash?: string }
-let saving: Saving | null = null;
+let saving: Saving | null = null, nextGuardUntil = 0;
 /** Keep the lock on every redraw while a save runs. */
 function lockSaving(): void {
   if (!saving) return;
@@ -118,6 +119,7 @@ function report(s: Saving, out: Outcome, okText: string, place: string, focusOk:
   if (!here) { announce(state.pageNotice); return; } // never move focus on a page the person moved to
   const f = (out.ok ? focusOk() : document.querySelector(s.pressed) ?? document.querySelector('.saveerr')) ?? document.querySelector('main h1');
   (f as HTMLElement | null)?.focus();
+  if ((f as HTMLElement | null)?.getAttribute?.('data-act') === 'next') nextGuardUntil = Date.now() + 400;
   if (!(f?.textContent ?? '').includes(said)) announce(said); // a focused confirmation already says it
 }
 async function decide(it: Item, type: 'approve' | 'refuse' | 'defer' | 'undo', reason?: string) {
@@ -151,10 +153,15 @@ function route(): { view: string; id: string } {
   let id = ''; try { id = decodeURIComponent(rest.join('/')); } catch { id = ''; }
   return { view: oneOf(view, ['today', 'clients', 'followed', 'item'] as const, 'today'), id };
 }
+/** Clients whose typed goal differs from the stored one: only these make the page ask before it is closed. */
+function unsavedGoals(): string[] {
+  const num = (x: string) => Number(x.trim().replace(/\s/g, '').replace(',', '.'));
+  return Object.entries(state.goalDrafts).filter(([id, d]) => { const c = vm?.clients.find((x) => x.clientId === id); return !c || d.kind !== c.goalKind || num(d.target) !== c.goalTarget || num(d.budget) !== c.monthPlan; }).map(([id]) => id);
+}
 function go(view: string, id = '') { if (saving) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
-window.addEventListener('beforeunload', (e) => { if (saving || state.goalDraft) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if (saving || unsavedGoals().length) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', (e) => { if (saving && (e.target as HTMLElement).closest?.('a[href^="#"]:not(.skip):not(.todecision)')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
-window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/item/') && !lastHash.startsWith('#/item/')) { const prev = lastHash.replace(/^#\//, ''); itemFrom = prev.startsWith('clients/') ? prev : prev.startsWith('today') ? 'today' : 'followed'; } lastHash = location.hash; if (saving) { render(); return; } state.goalJustSaved = ''; if (state.saveError) { state.pageNotice = `${state.saveError.title}: ${state.saveError.msg}`; state.pageNoticeKind = 'error'; } state.saveError = null; state.goalError = state.goalDraft ? state.goalError : ''; state.reasonsFor = ''; render(); });
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/item/') && !lastHash.startsWith('#/item/')) { const prev = lastHash.replace(/^#\//, ''); itemFrom = prev.startsWith('clients/') ? prev : prev.startsWith('today') ? 'today' : 'followed'; } lastHash = location.hash; if (saving) { render(); return; } state.goalJustSaved = ''; if (state.saveError) { state.pageNotice = `${state.saveError.title}: ${state.saveError.msg}`; state.pageNoticeKind = 'error'; } state.saveError = null; state.goalError = Object.keys(state.goalDrafts).length ? state.goalError : ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
@@ -214,7 +221,7 @@ function statusBanner(it: Item): HTMLElement | null {
   return h('div', { class: `banner st-${it.status}` }, h('div', {}, h('strong', {}, t('status_' + it.status), reason), extra ? h('p', { class: 'small' }, extra) : null,
       // a failed Undo is shown here, beside the button that failed
       state.saveError?.key === it.id ? errP(state.saveError.msg) : null),
-    h('div', { class: 'row' }, nextOpen(it) ? h('button', { type: 'button', class: it.status === 'approved' && it.proposal.cls === 'broken' && (it.decidedOn ?? '') === vm.asOf ? 'btn' : 'btn primary', 'data-act': 'next', onclick: () => go('today', nextOpen(it)!.id) }, t('nextOpen')) : null,
+    h('div', { class: 'row' }, nextOpen(it) ? h('button', { type: 'button', class: it.status === 'approved' && it.proposal.cls === 'broken' && (it.decidedOn ?? '') === vm.asOf ? 'btn' : 'btn primary', 'data-act': 'next', onclick: (e: Event) => { if ((e as MouseEvent).detail === 0 && Date.now() < nextGuardUntil) return; go('today', nextOpen(it)!.id); } }, t('nextOpen')) : null,
       canUndo ? h('button', { type: 'button', class: 'btn quiet', 'data-act': 'undo', onclick: () => decide(it, 'undo') }, t(it.status === 'deferred' ? 'bringBack' : 'undo')) : null, canUndo ? h('span', { class: 'small muted' }, t('undoNote')) : null));
 }
 /** The next item still waiting for a decision on Today, after this one (wrapping round), if any. */
@@ -441,6 +448,7 @@ function clientDetail(clientId: string): HTMLElement {
     planSection(c),
     reportSection(c),
     part(t(items.length ? 'whyNothingElse' : 'whyNothing'), whyList(refs, c.clientId)),
+    vm.paramHistory.length ? h('p', { class: 'small muted' }, h('a', { href: '#/followed', onclick: () => { state.settingsOpen = true; } }, t('settingsLink', { n: new Set(vm.paramHistory.map((x) => x.name)).size }))) : null,
     // postponed items of this client, so one can be brought back before its week is over
     (() => { const post = vm.decided.filter((i) => i.proposal.clientId === clientId && i.status === 'deferred'); return post.length ? part(t('postponedTitle'), h('ul', {}, ...post.map((i) => h('li', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, text(i).title), ' — ', t('postponedUntil', { d: F().date(i.until ?? '') }))))) : null; })(),
     followed.length ? part(t('navFollowed'), followedTable(followed, false)) : null);
@@ -495,14 +503,14 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
     state.saveError = null;
     const out = await runSave(sv, (retry) => api('/api/goal', body, retry ? 5000 : 10000), (v) => { const cl = v.clients.find((x) => x.clientId === body.clientId);
       return !!cl && cl.goalKind === body.kind && cl.goalTarget === body.target && cl.monthPlan === body.monthlyBudget && cl.goalStatus === body.status; }, t('goalNotSaved'));
-    if (out.ok) { state.goalError = ''; state.goalDraft = null; state.goalJustSaved = c.clientId; }
+    if (out.ok) { state.goalError = ''; delete state.goalDrafts[c.clientId]; state.goalJustSaved = c.clientId; }
     report(sv, out, t('goalSaved'), `#g-details[data-client="${CSS.escape(c.clientId)}"]`, () => document.getElementById('goal-saved'));
   };
   const goalErr = state.saveError?.key === 'goal:' + c.clientId ? state.saveError : null;
-  const draft = state.goalDraft?.clientId === c.clientId ? state.goalDraft : null;
+  const draft = state.goalDrafts[c.clientId] ?? null;
   const kindNow = draft?.kind ?? (hasGoal ? c.goalKind : c.vertical === 'ecommerce' ? 'roas' : 'cpa');
   const shown = (v: number) => (v > 0 ? (state.lang === 'bg' ? String(v).replace('.', ',') : String(v)) : '');
-  const keep = () => { state.goalDraft = { clientId: c.clientId, kind: kind.value, target: target.value, budget: budget.value, field: state.goalDraft?.field ?? '' }; };
+  const keep = () => { state.goalDrafts[c.clientId] = { kind: kind.value, target: target.value, budget: budget.value, field: state.goalDrafts[c.clientId]?.field ?? '' }; };
   const kind = h('select', { id: 'g-kind', change: () => { keep(); render(); (document.getElementById('g-kind') as HTMLElement | null)?.focus(); } }, ...(['cpa', 'roas'] as const).map((k) => h('option', { value: k, selected: kindNow === k }, t(k === 'cpa' ? 'kindCpa' : 'kindRoas')))) as HTMLSelectElement;
   const bad = (field: string) => !!state.goalError && draft?.field === field;
   const num = (id: string, v: string, field: string) => h('input', { id, type: 'text', inputmode: 'decimal', autocomplete: 'off', value: v, input: keep, 'aria-invalid': String(bad(field)), ...(bad(field) ? { 'aria-describedby': 'g-error' } : {}) }) as HTMLInputElement;
@@ -510,8 +518,8 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const parse = (x: string) => { const v = x.trim().replace(/\s/g, '').replace(',', '.'); return /^\d{1,7}(\.\d{1,2})?$/.test(v) ? Number(v) : NaN; };
   const form = h('form', { class: 'goalform', submit: (e) => { e.preventDefault(); keep(); const a = parse(target.value), b = parse(budget.value);
     const okA = a > 0 && a <= 1e5, okB = b > 0 && b <= 1e7;
-    if (!okA || !okB) { state.goalDraft!.field = !okA ? 'target' : 'budget'; state.goalError = t(!okA ? 'goalBadTarget' : 'goalBadBudget'); render(); (document.getElementById(state.goalDraft!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
-    state.goalDraft!.field = ''; void send({ clientId: c.clientId, kind: kind.value, target: a, monthlyBudget: b, status: 'confirmed' }); } },
+    if (!okA || !okB) { state.goalDrafts[c.clientId]!.field = !okA ? 'target' : 'budget'; state.goalError = t(!okA ? 'goalBadTarget' : 'goalBadBudget'); render(); (document.getElementById(state.goalDrafts[c.clientId]!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
+    state.goalDrafts[c.clientId]!.field = ''; void send({ clientId: c.clientId, kind: kind.value, target: a, monthlyBudget: b, status: 'confirmed' }); } },
     h('label', { for: 'g-kind' }, t('goalKindLabel')), kind, h('label', { for: 'g-target' }, t(kindNow === 'cpa' ? 'goalTargetCpa' : 'goalTargetRoas')), target, h('label', { for: 'g-budget' }, t('goalBudgetLabel')), budget,
     state.goalError ? errP(state.goalError, { id: 'g-error', tabindex: '-1' }) : null,
     goalErr && goalErr.at === '#g-save' ? errP(goalErr.msg) : null,
