@@ -30,7 +30,7 @@ const state = {
   lang: oneOf(params.get('lang') ?? saved.lang, ['bg', 'en'] as const, 'bg') as Lang,
   theme: oneOf(params.get('theme') ?? saved.theme, ['auto', 'light', 'dark'] as const, 'auto'),
   keys: saved.keys === true, goalJustSaved: '', // single-key shortcuts are off until someone switches them on: a stray key must not decide
-  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, saveError: null as { key: string; msg: string; at: string; title: string } | null, goalError: '', settingsOpen: false, pageNotice: '', pageNoticeKind: 'error', reasonsFor: '', focusList: false, alsoOpen: false,
+  evidence: new Map<string, number>(), more: new Set<string>(), heldOpen: false, keysOpen: false, saveError: null as { key: string; msg: string; at: string; title: string } | null, goalError: '', goalErrorFor: '', settingsOpen: false, pageNotice: '', pageNoticeKind: 'error', reasonsFor: '', focusList: false, alsoOpen: false,
   /** what was typed in the goal form, kept across re-renders so nothing typed is ever lost */
   // typed goals, one per client, so correcting one client never overwrites what was typed for another
   goalDrafts: {} as Record<string, { kind: string; target: string; budget: string; field: '' | 'target' | 'budget' }>,
@@ -48,7 +48,7 @@ const text = (it: Item): CardText => cardText(it, vm.names, verticalOf(it.propos
 const currentId = (sel: string) => (vm.today.some((i) => i.id === sel) ? sel : initialId);
 
 /** The start key: taken once from the printed link (#k=…), kept in this tab only, sent as a header — never a cookie. */
-const KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
+let KEY = (() => { let k = ''; try { const m = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash); if (m) { k = m[1]!; sessionStorage.setItem('desk.key', k); history.replaceState(null, '', location.pathname + location.search + '#/today'); } else k = sessionStorage.getItem('desk.key') ?? ''; } catch { /* private mode */ } return k; })();
 /** An inline error. It is never an alert: every save result is spoken once, through the live region (see report()). */
 function errP(msg: string, extra: Record<string, string> = {}): HTMLElement { return h('p', { class: 'banner st-refused saveerr', tabindex: '-1', ...extra }, msg); }
 /** A request the desk gave up on: it may or may not have reached the store. */
@@ -117,7 +117,7 @@ function report(s: Saving, out: Outcome, okText: string, place: string, focusOk:
   if (!here) { state.pageNotice = `${s.title}: ${said}`; state.pageNoticeKind = out.ok ? 'info' : 'error'; }
   render();
   if (!here) { announce(state.pageNotice); return; } // never move focus on a page the person moved to
-  const f = (out.ok ? focusOk() : document.querySelector(s.pressed) ?? document.querySelector('.saveerr')) ?? document.querySelector('main h1');
+  const f = (out.ok ? focusOk() : document.querySelector(s.pressed) ?? document.querySelector(`${place} .saveerr`)) ?? document.querySelector('main h1');
   (f as HTMLElement | null)?.focus();
   if ((f as HTMLElement | null)?.getAttribute?.('data-act') === 'next') nextGuardUntil = Date.now() + 400;
   if (!(f?.textContent ?? '').includes(said)) announce(said); // a focused confirmation already says it
@@ -161,7 +161,9 @@ function unsavedGoals(): string[] {
 function go(view: string, id = '') { if (saving) { announce(t('waitSaving')); return; } location.hash = `#/${view}${id ? '/' + encodeURIComponent(id) : ''}`; }
 window.addEventListener('beforeunload', (e) => { if (saving || unsavedGoals().length) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', (e) => { if (saving && (e.target as HTMLElement).closest?.('a[href^="#"]:not(.skip):not(.todecision)')) { e.preventDefault(); announce(t('waitSaving')); } }, true);
-window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/item/') && !lastHash.startsWith('#/item/')) { const prev = lastHash.replace(/^#\//, ''); itemFrom = prev.startsWith('clients/') ? prev : prev.startsWith('today') ? 'today' : 'followed'; } lastHash = location.hash; if (saving) { render(); return; } state.goalJustSaved = ''; if (state.saveError) { state.pageNotice = `${state.saveError.title}: ${state.saveError.msg}`; state.pageNoticeKind = 'error'; } state.saveError = null; state.goalError = Object.keys(state.goalDrafts).length ? state.goalError : ''; state.reasonsFor = ''; render(); });
+window.addEventListener('hashchange', () => {
+  const nk = /^#k=([A-Za-z0-9]{16,64})$/.exec(location.hash);
+  if (nk) { KEY = nk[1]!; try { sessionStorage.setItem('desk.key', KEY); } catch { /* private mode */ } history.replaceState(null, '', location.pathname + location.search + '#/today'); state.pageNotice = ''; load(); return; } if (location.hash.startsWith('#/item/') && !lastHash.startsWith('#/item/')) { const prev = lastHash.replace(/^#\//, ''); itemFrom = prev.startsWith('clients/') ? prev : prev.startsWith('today') ? 'today' : 'followed'; } lastHash = location.hash; if (saving) { render(); return; } state.goalJustSaved = ''; if (state.saveError) { state.pageNotice = `${state.saveError.title}: ${state.saveError.msg}`; state.pageNoticeKind = 'error'; } state.saveError = null; state.goalError = Object.keys(state.goalDrafts).length ? state.goalError : ''; state.reasonsFor = ''; render(); });
 
 // ---------- glossary: a term is never shown without its meaning one hover, focus or click away ----------
 let tipSeq = 0;
@@ -450,7 +452,7 @@ function clientDetail(clientId: string): HTMLElement {
     part(t(items.length ? 'whyNothingElse' : 'whyNothing'), whyList(refs, c.clientId)),
     vm.paramHistory.length ? h('p', { class: 'small muted' }, h('a', { href: '#/followed', onclick: () => { state.settingsOpen = true; } }, t('settingsLink', { n: new Set(vm.paramHistory.map((x) => x.name)).size }))) : null,
     // postponed items of this client, so one can be brought back before its week is over
-    (() => { const post = vm.decided.filter((i) => i.proposal.clientId === clientId && i.status === 'deferred'); return post.length ? part(t('postponedTitle'), h('ul', {}, ...post.map((i) => h('li', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, text(i).title), ' — ', t('postponedUntil', { d: F().date(i.until ?? '') }))))) : null; })(),
+    (() => { const post = vm.decided.filter((i) => i.proposal.clientId === clientId && (i.status === 'deferred' || i.status === 'refused')); return post.length ? part(t('postponedOrNoTitle'), h('ul', {}, ...post.map((i) => h('li', {}, h('a', { href: `#/item/${encodeURIComponent(i.id)}` }, text(i).title), ' — ', i.status === 'deferred' ? t('postponedUntil', { d: F().date(i.until ?? '') }) : t('refusedOpen'))))) : null; })(),
     followed.length ? part(t('navFollowed'), followedTable(followed, false)) : null);
 }
 
@@ -503,8 +505,8 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
     state.saveError = null;
     const out = await runSave(sv, (retry) => api('/api/goal', body, retry ? 5000 : 10000), (v) => { const cl = v.clients.find((x) => x.clientId === body.clientId);
       return !!cl && cl.goalKind === body.kind && cl.goalTarget === body.target && cl.monthPlan === body.monthlyBudget && cl.goalStatus === body.status; }, t('goalNotSaved'));
-    if (out.ok) { state.goalError = ''; delete state.goalDrafts[c.clientId]; state.goalJustSaved = c.clientId; }
-    report(sv, out, t('goalSaved'), `#g-details[data-client="${CSS.escape(c.clientId)}"]`, () => document.getElementById('goal-saved'));
+    if (out.ok) { if (!fromSuggestion) { state.goalError = ''; delete state.goalDrafts[c.clientId]; } state.goalJustSaved = c.clientId; }
+    report(sv, out, t(vm.recomputePending ? 'goalSavedLater' : 'goalSaved'), `#g-details[data-client="${CSS.escape(c.clientId)}"]`, () => document.getElementById('goal-saved'));
   };
   const goalErr = state.saveError?.key === 'goal:' + c.clientId ? state.saveError : null;
   const draft = state.goalDrafts[c.clientId] ?? null;
@@ -512,16 +514,17 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
   const shown = (v: number) => (v > 0 ? (state.lang === 'bg' ? String(v).replace('.', ',') : String(v)) : '');
   const keep = () => { state.goalDrafts[c.clientId] = { kind: kind.value, target: target.value, budget: budget.value, field: state.goalDrafts[c.clientId]?.field ?? '' }; };
   const kind = h('select', { id: 'g-kind', change: () => { keep(); render(); (document.getElementById('g-kind') as HTMLElement | null)?.focus(); } }, ...(['cpa', 'roas'] as const).map((k) => h('option', { value: k, selected: kindNow === k }, t(k === 'cpa' ? 'kindCpa' : 'kindRoas')))) as HTMLSelectElement;
-  const bad = (field: string) => !!state.goalError && draft?.field === field;
+  const myGoalError = state.goalErrorFor === c.clientId ? state.goalError : '';
+  const bad = (field: string) => !!myGoalError && draft?.field === field;
   const num = (id: string, v: string, field: string) => h('input', { id, type: 'text', inputmode: 'decimal', autocomplete: 'off', value: v, input: keep, 'aria-invalid': String(bad(field)), ...(bad(field) ? { 'aria-describedby': 'g-error' } : {}) }) as HTMLInputElement;
   const target = num('g-target', draft?.target ?? shown(c.goalTarget), 'target'), budget = num('g-budget', draft?.budget ?? shown(c.monthPlan), 'budget');
   const parse = (x: string) => { const v = x.trim().replace(/\s/g, '').replace(',', '.'); return /^\d{1,7}(\.\d{1,2})?$/.test(v) ? Number(v) : NaN; };
   const form = h('form', { class: 'goalform', submit: (e) => { e.preventDefault(); keep(); const a = parse(target.value), b = parse(budget.value);
     const okA = a > 0 && a <= 1e5, okB = b > 0 && b <= 1e7;
-    if (!okA || !okB) { state.goalDrafts[c.clientId]!.field = !okA ? 'target' : 'budget'; state.goalError = t(!okA ? 'goalBadTarget' : 'goalBadBudget'); render(); (document.getElementById(state.goalDrafts[c.clientId]!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
+    if (!okA || !okB) { state.goalDrafts[c.clientId]!.field = !okA ? 'target' : 'budget'; state.goalError = t(!okA ? 'goalBadTarget' : 'goalBadBudget'); state.goalErrorFor = c.clientId; render(); (document.getElementById(state.goalDrafts[c.clientId]!.field === 'target' ? 'g-target' : 'g-budget') as HTMLElement | null)?.focus(); return; }
     state.goalDrafts[c.clientId]!.field = ''; void send({ clientId: c.clientId, kind: kind.value, target: a, monthlyBudget: b, status: 'confirmed' }); } },
     h('label', { for: 'g-kind' }, t('goalKindLabel')), kind, h('label', { for: 'g-target' }, t(kindNow === 'cpa' ? 'goalTargetCpa' : 'goalTargetRoas')), target, h('label', { for: 'g-budget' }, t('goalBudgetLabel')), budget,
-    state.goalError ? errP(state.goalError, { id: 'g-error', tabindex: '-1' }) : null,
+    myGoalError ? errP(myGoalError, { id: 'g-error', tabindex: '-1' }) : null,
     goalErr && goalErr.at === '#g-save' ? errP(goalErr.msg) : null,
     h('button', { type: 'submit', class: 'btn', id: 'g-save' }, t('saveGoal')));
   const sug = pl.suggestion, last = pl.history[pl.history.length - 1];
@@ -542,7 +545,7 @@ function planSection(c: ViewModel['clients'][number]): HTMLElement {
         h('button', { type: 'button', class: 'btn', id: 'g-provisional', onclick: () => void send({ clientId: c.clientId, kind: sug.goal!.kind, target: sug.goal!.target, monthlyBudget: sug.goal!.monthlyBudget, status: 'provisional' }, true) }, t('useProvisional')),
           goalErr && goalErr.at === '#g-provisional' ? errP(goalErr.msg) : null)
         : h('p', {}, t('goalSuggestNone', { have: Fm.int(sug.have ?? 0), need: Fm.int(sug.need ?? 0) }))) : null,
-      h('details', { class: 'more', id: 'g-details', 'data-client': c.clientId, open: !!draft || !!state.goalError || goalErr?.at === '#g-save' }, h('summary', {}, t('correctGoal')), h('p', { class: 'small muted' }, t('goalCorrectNote')), form)));
+      h('details', { class: 'more', id: 'g-details', 'data-client': c.clientId, open: !!draft || !!myGoalError || goalErr?.at === '#g-save' }, h('summary', {}, t('correctGoal')), h('p', { class: 'small muted' }, t('goalCorrectNote')), form)));
 }
 
 // ---------- followed actions ----------
@@ -591,7 +594,7 @@ function shell(content: HTMLElement): HTMLElement {
   return h('div', { class: 'app' },
     h('a', { href: '#main', class: 'skip', onclick: (e) => { e.preventDefault(); (document.querySelector('main h1') as HTMLElement | null)?.focus(); } }, t('skipToContent')),
     saving && saving.hash !== location.hash ? h('p', { class: 'banner savingbar st-approved' }, t('savingWhat', { c: saving.title })) : null,
-    state.pageNotice ? h('div', { class: `banner pagenotice ${state.pageNoticeKind === 'error' ? 'st-refused' : 'st-approved'}` }, h('p', {}, state.pageNotice), h('button', { type: 'button', class: 'btn', onclick: () => { state.pageNotice = ''; render(); } }, t('dismiss'))) : null,
+    state.pageNotice ? h('div', { class: `banner pagenotice ${state.pageNoticeKind === 'error' ? 'st-refused' : 'st-approved'}` }, h('p', {}, state.pageNotice), h('button', { type: 'button', class: 'btn', onclick: () => { state.pageNotice = ''; render(); (document.querySelector('main h1') as HTMLElement | null)?.focus(); } }, t('dismiss'))) : null,
     h('header', { class: 'bar' }, h('strong', { class: 'brand' }, t('appName')),
       h('nav', { 'aria-label': t('sections') }, tab('today', n ? `${t('navToday')} (${n})` : t('navToday')), tab('clients', t('navClients')), tab('followed', t('navFollowed'))),
       h('span', { class: 'spacer' }),

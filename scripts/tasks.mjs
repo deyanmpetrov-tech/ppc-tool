@@ -94,6 +94,9 @@ await run('a decision saved after pressing Back is shown as a page notice; focus
   if (!/I will do this/.test(await a.page.locator('.pagenotice').innerText())) throw new Error('the notice does not say what was recorded');
   if ((await a.vm()).today.find((x) => x.id === id).status !== 'approved') throw new Error('decision not recorded');
   await a.page.unroute('**/api/decide'); });
+await run('a start link pasted into the same tab is taken: the key leaves the address bar and the desk answers', 'mouse', async (a) => {
+  await a.page.evaluate((k) => { location.hash = '#k=' + k; }, a.desk.token); await a.page.waitForFunction(() => location.hash === '#/today'); await a.page.waitForSelector('.card');
+  if ((await a.page.evaluate(() => location.href)).includes(a.desk.token)) throw new Error('the key stayed in the address bar'); });
 await run('every card shows its numbered steps, open and after "I will do this"', 'mouse', async (a) => { const v = await a.vm();
   for (const it of v.today) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.page.waitForSelector(card(it.id));
     if ((await a.page.locator(`${card(it.id)} ol.steps li`).count()) < 1) throw new Error('no steps on ' + it.id); }

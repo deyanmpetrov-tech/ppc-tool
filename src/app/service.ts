@@ -20,7 +20,7 @@ export interface Planning { report: ClientReport; forecast: Forecast; suggestion
 
 export interface TrackRecord { kind: string; proposed: number; approved: number; refused: number; waiting: number; measured: number; confirmed: number; inconclusive: number; contradicted: number; restored: number }
 export interface ViewModel {
-  asOf: string; generatedBy: string; practice: boolean; storeWarnings: number;
+  asOf: string; generatedBy: string; practice: boolean; storeWarnings: number; recomputePending: boolean;
   budget: { limit: number; shown: number; held: number };
   clients: (ClientSummary & { name: string; vertical: string; open: number; inProgress: number })[];
   today: Item[]; held: Proposal[]; followed: Item[]; decided: Item[];
@@ -103,6 +103,8 @@ export class Desk {
   quarantined = 0;
   /** unreadable or untrusted lines found in the store at start-up */
   storeWarnings = 0;
+  /** a goal was stored but today's proposals could not be recalculated with it yet */
+  #recomputePending = false;
   get log(): readonly LogEvent[] { return this.#log.slice(); }
   get params(): Readonly<Params> { return { ...this.#params }; }
   get asOf(): string | null { return this.#last?.snap.asOf ?? null; }
@@ -127,7 +129,8 @@ export class Desk {
     if (same) return this.view();
     this.#append([{ type: 'goal_set', id: clientId, date: this.#last.snap.asOf, goal }]);
     this.#applyGoal(clientId, goal);
-    return this.morning(this.#last.snap);
+    try { const v = this.morning(this.#last.snap); this.#recomputePending = false; return v; }
+    catch { this.#recomputePending = true; return this.view(); }
   }
 
   /** Put one setting back to its written default. A person's explicit act; logged like every change. */
@@ -214,7 +217,7 @@ export class Desk {
         contradicted: out.filter((o) => o!.verdict === 'contradicted').length, restored: out.filter((o) => o!.kind === 'restored').length };
     });
     return {
-      asOf: snap.asOf, generatedBy: `${snap.collector.name} ${snap.collector.version}`.slice(0, 80), practice: snap.collector.name === 'simulator', storeWarnings: this.storeWarnings,
+      asOf: snap.asOf, generatedBy: `${snap.collector.name} ${snap.collector.version}`.slice(0, 80), practice: snap.collector.name === 'simulator', storeWarnings: this.storeWarnings, recomputePending: this.#recomputePending,
       budget: { limit: this.#params.attentionBudget, shown: today.length, held: held.length },
       clients: clients.map((c) => ({ ...c, name: names[c.clientId] ?? c.clientId, vertical: snap.clients.find((x) => x.id === c.clientId)!.vertical,
         open: today.filter((i) => i.proposal.clientId === c.clientId && i.status === 'open').length, inProgress: followed.filter((i) => i.proposal.clientId === c.clientId && i.status !== 'measured').length })),
