@@ -322,7 +322,7 @@ function whyList(refs: ViewModel['refusals'], clientId = ''): HTMLElement {
 function staleText(i: Item, waited: number): string {
   if (i.proposal.kind === 'budget_overpace' && (i.decidedOn ?? '').slice(0, 7) < vm.asOf.slice(0, 7)) return t('staleBudgetPast', { n: waited });
   if (waited > 14) return t('staleLong', { n: waited });
-  return t(['tracking_stopped', 'ads_disapproved'].includes(i.proposal.kind) ? 'staleHandover' : 'staleApproval', { n: waited });
+  return t(['tracking_stopped', 'tracking_missing', 'ads_disapproved'].includes(i.proposal.kind) ? 'staleHandover' : 'staleApproval', { n: waited });
 }
 /** A broken item that was fixed here before and is back: the earlier fix did not remove the cause. */
 function repeatNote(it: Item): HTMLElement | null {

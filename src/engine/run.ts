@@ -20,7 +20,7 @@ export function runEngine(snapshotIn: unknown, goalsIn: unknown, params: Params,
   for (const check of ALL_CHECKS) { const o = check(ctx); raw.push(...o.candidates); refusals.push(...o.refusals); tests += o.tests; for (const c of o.candidates) family.set(c.kind, o.tests); }
 
   // While tracking is down for a client, performance checks on that client cannot be trusted.
-  const trackingDown = new Set(raw.filter((p) => p.kind === 'tracking_stopped').map((p) => p.clientId));
+  const trackingDown = new Set(raw.filter((p) => p.kind === 'tracking_stopped' || p.kind === 'tracking_missing').map((p) => p.clientId));
   // Cards must know about each other: an overspend card in an account whose counting is broken cannot read results at all.
   const yday = addDays(snap.asOf, -1);
   for (const p of raw) if (p.kind === 'budget_overpace' && (trackingDown.has(p.clientId) || ctx.masked(p.clientId, yday))) { p.facts.countingBroken = 1; p.value = null; p.valueReasonKey = 'value_plan_breach'; }

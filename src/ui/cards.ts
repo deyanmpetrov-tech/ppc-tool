@@ -138,6 +138,39 @@ export function cardText(item: Item, names: Record<string, string>, vertical: st
         refuseReasons: ['already_done'], // a fact read from the account is not a matter of being convinced
       };
     }
+    case 'tracking_missing': {
+      // round 44: spend, and nothing in the account is set up to count a result; the fix is the account lead's choice with the client
+      const total = n('actions'), second = n('secondaryEnabled'), off = n('primaryOff');
+      const what = en
+        ? (total === 0 ? 'The account has no conversion action at all.' : `The account has ${total} conversion ${total === 1 ? 'action' : 'actions'}, and none is both switched on and set as "Primary"${second ? ` (${second} switched on as "Secondary", which Google Ads does not count as a result)` : ''}${off ? ` (${off} set as "Primary" but switched off or removed)` : ''}.`)
+        : (total === 0 ? 'В акаунта няма нито едно действие за конверсия.' : `В акаунта има ${total} ${total === 1 ? 'действие' : 'действия'} за конверсия и нито едно не е едновременно включено и зададено като „Primary“${second ? ` (${second} включени като „Secondary“, което Google Ads не брои за резултат)` : ''}${off ? ` (${off} зададени като „Primary“, но изключени или премахнати)` : ''}.`);
+      return { ...base,
+        title: en ? `Ads cost ${F.money(n('stake'))} a month, and no ${many} can be counted` : `Рекламите струват ${F.money(n('stake'))} на месец, а ${many} не могат да се преброят`,
+        headline: en ? `In the last ${days(n('days'))} the ads cost ${F.moneyExact(n('cost'))} and were clicked ${F.int(n('clicks'))} times, but Google Ads has not counted a single result since ${F.date(s('longFrom'))}. Nothing in the account is set up to count one.`
+          : `През последните ${days(n('days'))} рекламите са стрували ${F.moneyExact(n('cost'))} и са кликнати ${F.int(n('clicks'))} пъти, но от ${F.date(s('longFrom'))} Google Ads не е преброил нито един резултат. Нищо в акаунта не е настроено да брои резултати.`,
+        worth: en ? 'No money estimate: until results are counted, nothing about this account can be judged.' : 'Без оценка в пари: докато резултатите не се броят, нищо в този акаунт не може да се прецени.', worthRange: '',
+        why: en ? [what, `So Google Ads cannot tell which clicks led to ${many}: the money is spent without any result being counted, and automatic bidding has nothing to aim at.`, 'This is read directly from the account; it is not a guess from figures.']
+          : [what, `Затова Google Ads не може да разбере кои кликове са довели до ${many}: парите се харчат, без да се брои нито един резултат, а автоматичното наддаване няма към какво да се цели.`, 'Това е прочетено директно от акаунта; не е предположение от числа.'],
+        say: en ? `We noticed that this account does not record ${many} yet. We are setting it up, so that we can show you what the ads bring.` : `Забелязахме, че този акаунт още не записва ${many}. Настройваме го, за да можем да ви покажем какво носят рекламите.`,
+        before: [en ? 'Ask the account lead first whether this is known: some clients count results somewhere else on purpose (for example in their own system). If it is known and agreed, press "No — with a reason" and choose "The client asked us not to".' : 'Първо попитай отговорника за акаунта дали това е известно: някои клиенти нарочно броят резултатите другаде (например в собствената си система). Ако е известно и договорено, натисни „Не — с причина“ и избери „Клиентът поиска да не го правим“.'],
+        steps: en ? [open1, 'In the left menu click "Goals", then "Conversions", then "Summary". Above the table set the status filter to "All".',
+          'Read the list: write down each row\'s name, its "Status" column and whether it says "Primary" or "Secondary". Change nothing.',
+          `Send that list to the account lead today with one line: the ads cost ${F.moneyExact(n('cost'))} in ${days(n('days'))} and no result has been counted since ${F.date(s('longFrom'))}. Which action should count as a result (an enquiry, a call, a purchase) is decided by the account lead with the client; setting it up on the website is done by the person who looks after it.`,
+          'Then press "I will do this": your part is done.']
+          : [open1, 'В лявото меню кликни „Goals“, после „Conversions“, после „Summary“. Над таблицата сложи филтъра за статус на „All“.',
+          'Прочети списъка: запиши името на всеки ред, колоната „Status“ и дали пише „Primary“ или „Secondary“. Не променяй нищо.',
+          `Изпрати този списък на отговорника за акаунта още днес с един ред: рекламите са стрували ${F.moneyExact(n('cost'))} за ${days(n('days'))} и от ${F.date(s('longFrom'))} не е преброен нито един резултат. Кое действие да се брои за резултат (запитване, обаждане, покупка) решава отговорникът заедно с клиента; настройката на сайта прави човекът, който се грижи за него.`,
+          'После натисни „Ще го направя“: твоята част е свършена.'],
+        after: en ? `Once it is set up, the row shows "Primary" and, after the first ${one}, "Active"; new ${many} appear in the "Conversions" column within a few days.` : `След настройката редът показва „Primary“, а след първия резултат — „Active“; новите ${many} се появяват в колоната „Conversions“ до няколко дни.`,
+        wrong: en ? ['Do not switch a "Secondary" action to "Primary" yourself and do not create a new one: what counts as a result for this client is the account lead\'s decision, and a wrong one teaches automatic bidding the wrong thing.'] : ['Не превключвай сам действие от „Secondary“ на „Primary“ и не създавай ново: кое е резултат за този клиент решава отговорникът за акаунта, а грешен избор учи автоматичното наддаване на грешното нещо.'],
+        undo: en ? 'Nothing to undo: you only read the list and passed it on; nothing in the account was changed by you. If the account lead later sets an action as "Primary", it can be set back to "Secondary" in the same row.' : 'Няма какво да се връща: само прочете списъка и го предаде; ти не си променил нищо в акаунта. Ако по-късно отговорникът зададе действие като „Primary“, то може да се върне на „Secondary“ в същия ред.',
+        changes: en ? `From the day it is set up, ${many} are counted and the desk can start judging this account.` : `От деня на настройката ${many} се броят и бюрото може да започне да преценява този акаунт.`,
+        stays: en ? 'Budgets and ads are not touched. Past results cannot be counted afterwards.' : 'Бюджетите и рекламите не се пипат. Минали резултати не могат да се преброят след това.',
+        ifNothing: en ? `About ${F.money(n('stake'))} a month keeps being spent with no way to tell what it brings.` : `Около ${F.money(n('stake'))} на месец продължават да се харчат, без да може да се разбере какво носят.`,
+        check: en ? `The desk looks again on ${F.date(p.readOn)}: "fixed" means at least one ${one} has been counted.` : `Бюрото поглежда пак на ${F.date(p.readOn)}: „оправено“ значи, че е преброен поне един резултат.`,
+        refuseReasons: ['already_done', 'client_asked_not_to'],
+      };
+    }
     case 'ads_disapproved': {
       const stopped = n('stopped') === 1, topic = s('topic');
       return { ...base,

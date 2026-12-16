@@ -318,7 +318,7 @@ const RESULT: Record<string, Record<'one' | 'many' | 'none' | 'noneCounted' | 'a
 export function resultWords(vertical: string, lang: Lang) { const R = RESULT[vertical] ?? RESULT.leadgen!; return { one: R.one[lang], many: R.many[lang], none: R.none[lang], noneCounted: R.noneCounted[lang], a: R.a[lang], did: R.did[lang], each: R.each[lang] }; }
 
 const METRIC: Record<string, T> = {
-  conversions: { en: 'Results counted', bg: 'Преброени резултати' }, clicks: { en: 'Clicks', bg: 'Кликове' }, cost: { en: 'Money spent', bg: 'Похарчени пари' },
+  conversions: { en: 'Results counted', bg: 'Преброени резултати' }, primary_conversion_actions: { en: 'Result counters switched on as "Primary"', bg: 'Броячи на резултати, включени като „Primary“' }, clicks: { en: 'Clicks', bg: 'Кликове' }, cost: { en: 'Money spent', bg: 'Похарчени пари' },
   expected_conversions: { en: 'Results we would expect, cautiously', bg: 'Резултати, които бихме очаквали, предпазливо' }, site_key_events: { en: 'Results counted by the website (Google Analytics)', bg: 'Резултати, преброени от сайта (Google Analytics)' },
   conversion_action_status: { en: 'Status of the result counter', bg: 'Статус на брояча на резултати' }, ad_approval: { en: 'Google\'s decision on the ad', bg: 'Решение на Google за рекламата' },
   impressions_per_day: { en: 'Times shown per day, now', bg: 'Показвания на ден, сега' }, impressions_per_day_usual: { en: 'Times shown per day, usually', bg: 'Показвания на ден, обикновено' },
@@ -341,7 +341,7 @@ export function evidenceRow(t: Trace, lang: Lang): { metric: string; value: stri
 }
 
 const KIND: Record<string, T> = {
-  tracking_stopped: { en: 'Results stopped being counted', bg: 'Резултатите спряха да се броят' }, ads_disapproved: { en: 'Ad rejected by Google', bg: 'Реклама, отхвърлена от Google' },
+  tracking_stopped: { en: 'Results stopped being counted', bg: 'Резултатите спряха да се броят' }, tracking_missing: { en: 'Nothing is set up to count results', bg: 'Нищо не е настроено да брои резултати' }, ads_disapproved: { en: 'Ad rejected by Google', bg: 'Реклама, отхвърлена от Google' },
   budget_overpace: { en: 'Spending above the agreed budget', bg: 'Разход над договорения бюджет' }, budget_limited_winner: { en: 'Good campaign short of budget', bg: 'Добра кампания с недостатъчен бюджет' },
   wasted_search_term: { en: 'Search that costs money and brings nothing', bg: 'Търсене, което струва пари и не носи нищо' }, campaign_over_target: { en: 'Campaign more expensive than the goal', bg: 'Кампания, по-скъпа от целта' },
   goal: { en: 'Goal', bg: 'Цел' }, source: { en: 'Data', bg: 'Данни' },

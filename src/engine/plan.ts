@@ -76,7 +76,8 @@ export function provisionalGoal(snap: Snapshot, clientId: string, params: Params
   const need = params.minConvCompare;
   const evidence = [tr('cost', a.cost, 'eur', 'daily rows, all campaigns', from, to, 'sum(cost)'), tr('conversions', a.conversions, 'count', 'daily rows, all campaigns', from, to, 'sum(conversions)')];
   if (a.conversions < need || a.cost <= 0 || !ctx.sourceOk(clientId)) return { goal: null, reason: 'too_few_conversions', have: a.conversions, need, evidence };
-  const kind = c.vertical === 'ecommerce' && a.convValue > 0 ? 'roas' as const : 'cpa' as const;
+  // a ratio that rounds to 0 is no target (round 44: a real shop with a few cents of value in 12 weeks); such a shop is judged by cost per result
+  const kind = c.vertical === 'ecommerce' && r2(a.convValue / a.cost) > 0 ? 'roas' as const : 'cpa' as const;
   const target = r2(kind === 'cpa' ? a.cost / a.conversions : a.convValue / a.cost);
   const monthlyBudget = Math.max(1, Math.round(recent.days ? recent.cost / recent.days * M : a.cost / a.days * M));
   if (kind === 'roas') evidence.push(tr('conversion_value', a.convValue, 'eur', 'daily rows, all campaigns', from, to, 'sum(conversion value)'));

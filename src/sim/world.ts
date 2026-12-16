@@ -10,7 +10,7 @@ import { rng, type Rng } from '../stats/rng';
 import { addDays, weekday, type Snapshot, type Client, type Goal, type Campaign, type DailyRow,
   type SearchTermRow, type ChangeEvent, type Ad, type ConversionAction, type Ga4Daily, type Vertical } from '../schema/index';
 
-export type CaseKind = 'tracking_stopped' | 'ads_disapproved' | 'budget_overpace'
+export type CaseKind = 'tracking_stopped' | 'tracking_missing' | 'ads_disapproved' | 'budget_overpace'
   | 'budget_limited_winner' | 'wasted_search_term' | 'campaign_over_target';
 export const BROKEN: CaseKind[] = ['tracking_stopped', 'ads_disapproved', 'budget_overpace'];
 

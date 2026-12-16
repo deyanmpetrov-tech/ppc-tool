@@ -155,6 +155,40 @@ export function trackingStopped(ctx: Ctx): CheckOut {
   return out;
 }
 
+/**
+ * Broken: the ads cost money, but nothing in the account is set up to count a result — no conversion action
+ * is both switched on and "Primary" — and in 12 weeks not one result was counted. Read directly from the
+ * account, so it is a fact, not a test (no p-value). The "stopped" check cannot see this: there was never a
+ * last counted day. Found on the first run against real accounts (round 44).
+ */
+export function trackingMissing(ctx: Ctx): CheckOut {
+  const out: CheckOut = { candidates: [], refusals: [], tests: 0 };
+  const y = addDays(ctx.snap.asOf, -1), from = addDays(y, -ctx.params.windowDays + 1), longFrom = addDays(y, -83);
+  for (const c of ctx.snap.clients) {
+    if (!ctx.sourceOk(c.id)) continue;
+    const actions = ctx.snap.conversionActions.filter((a) => a.clientId === c.id), primaryEnabled = actions.filter((a) => a.primary && a.status === 'enabled').length;
+    if (primaryEnabled > 0) continue;
+    const recent = ctx.aggClient(c.id, from, y, true), long = ctx.aggClient(c.id, longFrom, y, true);
+    if (long.conversions > 0 || recent.cost <= 0) continue;
+    const stake = r2(recent.cost / ctx.params.windowDays * M);
+    if (stake < ctx.params.minMonthlyValue) continue; // too little spend to be worth a card today
+    out.candidates.push({
+      id: `tracking_missing:${c.id}`, kind: 'tracking_missing', cls: 'broken', clientId: c.id, campaignId: null, term: null,
+      facts: { stake, cost: r2(recent.cost), clicks: recent.clicks, days: ctx.params.windowDays, from, to: y, longFrom, conversions: 0, actions: actions.length, primaryEnabled,
+        secondaryEnabled: actions.filter((a) => !a.primary && a.status === 'enabled').length, primaryOff: actions.filter((a) => a.primary && a.status !== 'enabled').length },
+      evidence: [
+        tr('cost', recent.cost, 'eur', 'daily rows, all campaigns', from, y, 'sum(cost)'),
+        tr('clicks', recent.clicks, 'count', 'daily rows, all campaigns', from, y, 'sum(clicks)'),
+        tr('conversions', long.conversions, 'count', 'daily rows, all campaigns', longFrom, y, 'sum(conversions)'),
+        tr('primary_conversion_actions', primaryEnabled, 'count', 'conversion actions', ctx.snap.asOf, ctx.snap.asOf, 'count(status = enabled and primary = true)'),
+      ],
+      strength: 'fact', pValue: null, action: { type: 'fix_tracking', clientId: c.id }, value: null, valueReasonKey: 'value_unknown_tracking',
+      effortMin: 20, readOn: addDays(ctx.snap.asOf, 7), method: 'fact_restored', restartsLearning: false, gateOk: true,
+    });
+  }
+  return out;
+}
+
 /** Broken: an ad was rejected and the campaign is shown much less. */
 export function adsDisapproved(ctx: Ctx): CheckOut {
   const out: CheckOut = { candidates: [], refusals: [], tests: 0 };
@@ -464,4 +498,4 @@ export function campaignOverTarget(ctx: Ctx): CheckOut {
   return out;
 }
 
-export const ALL_CHECKS = [trackingStopped, adsDisapproved, budgetOverpace, budgetLimitedWinner, wastedSearchTerm, campaignOverTarget];
+export const ALL_CHECKS = [trackingStopped, trackingMissing, adsDisapproved, budgetOverpace, budgetLimitedWinner, wastedSearchTerm, campaignOverTarget];

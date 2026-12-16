@@ -57,7 +57,7 @@ const StoredAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('set_budget'), campaignId: Ref, dailyBudget: Num.positive().max(1e5) }).strict(),
   z.object({ type: z.literal('add_negative'), campaignId: Ref, term: Term }).strict(), z.object({ type: z.literal('set_target'), campaignId: Ref, target: Num.positive() }).strict(),
 ]);
-const StoredProposal = z.object({ id: Ref, kind: z.enum(['tracking_stopped', 'ads_disapproved', 'budget_overpace', 'budget_limited_winner', 'wasted_search_term', 'campaign_over_target']), cls: z.enum(['broken', 'opportunity']),
+const StoredProposal = z.object({ id: Ref, kind: z.enum(['tracking_stopped', 'tracking_missing', 'ads_disapproved', 'budget_overpace', 'budget_limited_winner', 'wasted_search_term', 'campaign_over_target']), cls: z.enum(['broken', 'opportunity']),
   clientId: Ref, campaignId: Ref.nullable(), term: Term.nullable(), facts: z.record(z.string().max(40), z.union([Num, Txt])),
   evidence: z.array(z.object({ metric: Txt, value: z.union([Num, Txt]), unit: z.enum(['eur', 'count', 'share', 'ratio', 'text', 'days']), query: Txt, from: IsoDate, to: IsoDate, formula: Txt }).strict()).max(20),
   strength: z.enum(['fact', 'strong', 'moderate']), pValue: z.number().min(0).max(1).nullable(), action: StoredAction,
