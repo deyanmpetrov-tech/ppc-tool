@@ -81,3 +81,14 @@ describe('spend with nothing set up to count results', () => {
     }
   });
 });
+
+describe('goals set in the desk, without a media plan', () => {
+  it('the texts about a missing goal or the agreed budget do not say it must come from a media plan', async () => {
+    const { ui } = await import('../src/ui/text');
+    for (const lang of ['en', 'bg'] as const) {
+      const none = ui('goalNone', lang), help = ui('goalHelp', lang);
+      expect(none, lang).not.toMatch(/media plan|медия плана/); expect(none, lang).toMatch(lang === 'en' ? /"Goal"/ : /„Цел“/);
+      expect(help, lang).toMatch(lang === 'en' ? /client's page/ : /страницата/);
+    }
+  });
+});
