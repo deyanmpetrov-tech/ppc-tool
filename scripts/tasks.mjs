@@ -56,7 +56,7 @@ await run('after a decision, "Next decision" opens the next open item', 'mouse',
 await run('a double click records one decision; after the last decision focus is never on Undo and a second Enter undoes nothing', 'mouse', async (a) => { const v = await a.vm();
   const open = v.today.filter((x) => x.status === 'open'); const first = open[0];
   await a.click(`.list .mini[data-id="${first.id.replace(/"/g, '\\"')}"]`); await a.page.dblclick(`${card(first.id)} [data-act="approve"]`); await a.page.waitForSelector(`${card(first.id)} [data-act="undo"]`); await a.page.waitForTimeout(300);
-  if (await a.page.locator('[role="alert"]').count()) throw new Error('double click showed an error'); if ((await a.vm()).today.find((x) => x.id === first.id).status !== 'approved') throw new Error('double click did not leave one approval');
+  if (await a.page.locator('.st-refused').count()) throw new Error('double click showed an error'); if ((await a.vm()).today.find((x) => x.id === first.id).status !== 'approved') throw new Error('double click did not leave one approval');
   for (const it of open.slice(1)) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.click(`${card(it.id)} [data-act="approve"]`); await a.page.waitForSelector(`${card(it.id)} [data-act="undo"]`); }
   const last = open[open.length - 1]; await a.page.waitForTimeout(150);
   const act = await a.page.evaluate(() => document.activeElement?.getAttribute('data-act')); if (act === 'undo') throw new Error('focus on Undo after the last decision');
@@ -71,7 +71,7 @@ await run('a save that reached the desk but whose answer hangs is shown as saved
   await a.page.route('**/api/decide', async (r) => { calls++; const resp = await r.fetch(); if (calls === 1) await new Promise((res) => setTimeout(res, 12000)); try { await r.fulfill({ response: resp }); } catch { /* the page gave up first */ } });
   await a.click(`.list .mini[data-id="${id.replace(/"/g, '\\"')}"]`); await a.click(`${card(id)} [data-act="approve"]`);
   await a.page.waitForSelector(`${card(id)} [data-act="undo"]`, { timeout: 16000 });
-  if (await a.page.locator(`${card(id)} [role="alert"]`).count()) throw new Error('a saved decision was reported as not saved');
+  if (await a.page.locator(`${card(id)} .st-refused, .pagenotice.st-refused`).count()) throw new Error('a saved decision was reported as not saved');
   if ((await a.vm()).today.find((x) => x.id === id).status !== 'approved') throw new Error('decision not recorded');
   if (calls < 2) throw new Error('the page did not send the press again');
   await a.page.unroute('**/api/decide'); });
@@ -84,6 +84,16 @@ await run('in a small window a wide table scrolls in a labelled region and stays
   await a.click('a.tab[href="#/clients"]'); await a.page.waitForSelector('table.clients');
   const r = await a.page.evaluate(() => { const tb = document.querySelector('table.clients'); const w = tb?.parentElement; return { role: tb?.getAttribute('role'), wrap: w?.classList.contains('tablewrap'), sideways: document.documentElement.scrollWidth - innerWidth }; });
   if (r.role) throw new Error('the table lost its table role: ' + r.role); if (!r.wrap) throw new Error('no scrolling wrapper'); if (r.sideways > 2) throw new Error('page scrolls sideways by ' + r.sideways); });
+await run('a decision saved after pressing Back is shown as a page notice; focus is not moved on the new page', 'mouse', async (a) => { const v = await a.vm(), id = v.today[0].id;
+  await a.click('a.tab[href="#/clients"]'); await a.page.waitForSelector('table.clients'); await a.click('a.tab[href="#/today"]'); await a.page.waitForSelector(card(id));
+  await a.page.route('**/api/decide', async (r) => { const resp = await r.fetch(); await new Promise((res) => setTimeout(res, 1500)); try { await r.fulfill({ response: resp }); } catch { /* gone */ } });
+  await a.click(`${card(id)} [data-act="approve"]`); await a.page.goBack(); await a.page.waitForSelector('table.clients');
+  await a.page.locator('table.clients a').first().focus(); const before = await a.page.evaluate(() => document.activeElement?.textContent);
+  await a.page.waitForSelector('.pagenotice', { timeout: 8000 });
+  if ((await a.page.evaluate(() => document.activeElement?.textContent)) !== before) throw new Error('focus was moved on the page the person went to');
+  if (!/I will do this/.test(await a.page.locator('.pagenotice').innerText())) throw new Error('the notice does not say what was recorded');
+  if ((await a.vm()).today.find((x) => x.id === id).status !== 'approved') throw new Error('decision not recorded');
+  await a.page.unroute('**/api/decide'); });
 await run('every card shows its numbered steps, open and after "I will do this"', 'mouse', async (a) => { const v = await a.vm();
   for (const it of v.today) { await a.click(`.list .mini[data-id="${it.id.replace(/"/g, '\\"')}"]`); await a.page.waitForSelector(card(it.id));
     if ((await a.page.locator(`${card(it.id)} ol.steps li`).count()) < 1) throw new Error('no steps on ' + it.id); }
@@ -119,7 +129,7 @@ await run('shortcuts can be switched off, never fire from the top bar, and Escap
   const term = a.page.locator('table.clients .termbtn').first(); await term.focus(); if (!(await a.page.locator('.tip:visible').count())) throw new Error('explanation not shown on focus'); await a.key('Escape');
   if (await a.page.locator('.tip:visible').count()) throw new Error('Escape did not close the explanation');
   void id; });
-await run('focus follows navigation; a failed save or Undo is shown beside its button in plain words and keeps focus there', 'keyboard', async (a) => {
+await run('focus follows navigation; a failed save or Undo is shown beside its button, spoken once, and keeps focus there', 'keyboard', async (a) => {
   await a.page.locator('a.tab').nth(1).focus(); await a.key('Enter'); await a.page.waitForSelector('table.clients');
   if (await a.page.evaluate(() => document.activeElement?.tagName) !== 'H1') throw new Error('focus was lost after opening Clients');
   await a.page.goto(a.desk.base + '/?lang=en'); await a.page.waitForSelector('.actions');
@@ -128,7 +138,8 @@ await run('focus follows navigation; a failed save or Undo is shown beside its b
   const msg = await a.page.locator('.actions .st-refused').innerText();
   if (!/Not saved/.test(msg) || /token|fetch|html/i.test(msg)) throw new Error('raw error shown: ' + msg);
   if ((await a.page.evaluate(() => document.activeElement?.getAttribute('data-act'))) !== 'approve') throw new Error('focus did not return to the button that failed');
-  if (!(await a.page.evaluate(() => { const id = document.activeElement?.getAttribute('aria-describedby'); return !!id && !!document.getElementById(id)?.textContent; }))) throw new Error('the error is not tied to the focused button');
+  await a.page.waitForTimeout(100); if (!/Not saved/.test(await a.page.evaluate(() => document.getElementById('live')?.textContent ?? ''))) throw new Error('the error was not spoken');
+  if (await a.page.locator('[role="alert"]').count()) throw new Error('the error is also an alert, so it would be spoken twice');
   await a.page.unroute('**/api/decide');
   // a failed Undo is shown on the decided card too, and focus stays on Undo
   await a.page.locator('[data-act="approve"]').first().click(); await a.page.waitForSelector('[data-act="undo"]');

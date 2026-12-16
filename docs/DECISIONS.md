@@ -624,3 +624,11 @@ trend left to improve).
 The owner chose a final round with the designer and the senior PPC, then the final documents. The round
 found and fixed a restart bug in stored decisions (D31-1). Work stops here with the stopping rule not
 formally met; what is open is listed in SCORECARD.md and docs/SUMMARY.bg.md.
+
+## D59 — One saving path instead of patches (2026-12-16)
+Designer rounds 27–39 each found one or two high findings in saving (slow answers, Back, double or missing
+announcements), most in my previous round's fix. The owner chose to simplify. Decisions, goals and
+settings now share runSave() and report(): one save at a time, the same request resent once after a slow
+answer, a read-back after any failure, one spoken result through the live region (no alert roles), and a
+page notice without moving focus when the person has left the page. Removed: the 10-second re-check,
+per-type error fields, alert bookkeeping. Rejected: continuing to patch each case.
